@@ -16,7 +16,9 @@ section and a rate  coefficient [convflat()].
 #include "fele.h"
 #include "hydroconst.h"
 #include "hydromath.h"
+#include "buildinfo.h"
 #include <cmath>
+#include <ctime>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
@@ -31,7 +33,12 @@ using namespace std;
  * @brief Convolution yielding a plasma rate coefficient
  *
  * The convolution is carried out numerically. Input data do not have to be
- * spaced equidistantly.
+ * spaced equidistantly. Lines starting with '#' are treated as comments and
+ * skipped. An optional third column may hold the statistical uncertainty of
+ * the rate coefficients or cross sections; if present, the uncertainties of
+ * the resulting plasma rate coefficient (and of alpha*kt^3/2) are propagated
+ * by standard error propagation (independent errors) and written to the
+ * output file in the columns following each of the corresponding values.
  */
 void RRDRconvolve_PlasmaRateCoeff(void) {
   string line, filename;
@@ -49,7 +56,14 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   cout << "\n coefficients in cm^3/s. Before being convoluted the latter";
   cout << "\n are converted in to cross sections by division by the electron";
   cout << "\n velocity. The convolution is carried out numerically. Energies";
-  cout << "\n do not have to be spaced equidistantly.\n";
+  cout << "\n do not have to be spaced equidistantly. Lines starting with"
+       << "'#'";
+  cout << "\n are treated as comments and skipped. An optional third";
+  cout << "\n column may contain the statistical uncertainty of the rate";
+  cout << "\n coefficients or cross sections. If present, the uncertainties of";
+  cout << "\n the resulting plasma rate coefficient and of alpha*kt^3/2 are";
+  cout << "\n propagated (assuming independent errors) and written to the";
+  cout << "\n output file in the columns directly following each value.\n";
 
   cout << "\n The calculation of semiclassical RR rate coefficients with";
   cout << "\n Stobbe corrections from the corresponding cross section";
@@ -58,9 +72,12 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   cout << "\n Convolute what?";
   cout << "\n   1: rate coefficients from file";
   cout << "\n   2: cross sections from file (electron ion collisions)";
-  cout << "\n   3: semiclassical RR cross section with Stobbe corrections";
-  cout << "\n   4: cross sections from file (nulear reactions) \n";
-  while ((choice < 1) || (choice > 4)) {
+  cout << "\n   3: semiclassical RR cross section with Stobbe corrections (SCL)";
+  cout << "\n   4: RR cross section from nonrelativistic dipole approximation (NRD)";
+  cout << "\n   5: RR cross section from relativistic dipole approximation (DID)";
+  cout << "\n   6: RR cross section from fully retradrd relativistic calculation (DIR)";
+  cout << "\n   7: cross sections from file (nulear reactions) \n";
+  while ((choice < 1) || (choice > 7)) {
     cout << "\n Make a choice .............................................: ";
     cin >> choice;
   }
@@ -69,7 +86,7 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   double mm = 1.0;                 // mass ratio (reduced mass)/m1;
   int xsec_mode = 0;
   switch (choice) {
-  case 4:
+  case 7:
     xsec_mode = 1;
     double m2;
     cout << "\n Give target mass in atomic mass units ....: ";
@@ -82,6 +99,9 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
     cout << " energies (in eV) and cross sections ..: ";
     cin >> filename;
     break;
+  case 6:
+  case 5:
+  case 4:
   case 3:
     calcAlphaRRplasma();
     return;
@@ -99,39 +119,62 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
     break;
   }
 
+  // read the file into memory, counting only data lines: lines whose first
+  // non-whitespace character is '#' are comments and are skipped, as are
+  // blank lines
+  std::vector<string> rawlines;
   fin.open(filename);
   while (getline(fin, line))
-    n++;
+    rawlines.push_back(line);
   fin.close();
-  int nlines = n;
+  int nlines = 0;
+  for (const string &l : rawlines) {
+    size_t pos = l.find_first_not_of(" \t\r");
+    if (pos == string::npos || l[pos] == '#')
+      continue;
+    nlines++;
+  }
   std::vector<double> ecm(nlines);
   std::vector<double> alpha(nlines);
-  fin.open(filename);
-  for (n = 0; n < nlines; n++) {
-    getline(fin, line);
-    istringstream ss(line);
+  std::vector<double> sig(nlines, 0.0); // optional statistical uncertainties
+  bool has_input_errors = false;        // true if a 3rd (uncertainty) column exists
+  n = 0;
+  for (const string &l : rawlines) {
+    size_t pos = l.find_first_not_of(" \t\r");
+    if (pos == string::npos || l[pos] == '#')
+      continue;
+    istringstream ss(l);
     ss >> ecm[n] >> alpha[n];
+    if (ss >> sig[n])
+      has_input_errors = true;
     cout << setw(10) << uppercase << defaultfloat << setprecision(4) << ecm[n]
          << " " << setw(10) << uppercase << defaultfloat << setprecision(4)
          << alpha[n] << "\n";
+    n++;
   }
-  fin.close();
   cout << "\n " << setw(5) << nlines << " lines read !\n";
+  if (nlines < 2) {
+    cerr << "\n Error: at least two data lines are required (found "
+         << nlines << ").\n";
+    return;
+  }
 
   if (ehi <= elo) {
     elo = ecm[0];
     ehi = ecm[nlines - 1];
   }
   double tmin, tmax, dt, t, kt;
+  string infile = filename; // save the input file name ('filename' is reused below)
   cout << "\n Give name of output file ..................................: ";
   cin >> filename;
+  string outfile = filename;
   fout.open(filename);
-  fout << "         T           kT         alpha alpha*kt^3/2\n\n";
 
   int steps;
   cout << "\n Read temperatures from file? Give filename (0=no file) ....: ";
   cin >> filename;
   int read_temp = (filename != "0");
+  string tempfile = filename;
   if (read_temp) {
     ftemp.open(filename);
     if (!ftemp.is_open()) {
@@ -154,6 +197,52 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
     steps = int((tmax - tmin) / dt);
   }
 
+  // write the file header
+  time_t rawtime;
+  struct tm *timeinfo;
+  time(&rawtime);
+  timeinfo = localtime(&rawtime);
+  fout << "#################################################################################################"
+       << endl;
+  fout << "### Plasma rate coefficient from tabulated data convolved with a Maxwellian"
+       << endl;
+  fout << "###" << endl;
+  fout << "###      hydrocal revision : " << HYDROCAL_REVISION << endl;
+  fout << "###               filename : " << outfile << endl;
+  fout << "###      start date & time : " << asctime(timeinfo);
+  fout << "###" << endl;
+  switch (choice) {
+  case 1:
+    fout << "###                  input : rate coefficients in cm^3/s (electron-ion recombination)\n";
+    break;
+  case 2:
+    fout << "###                  input : cross sections in cm^2 (electron-ion recombination)\n";
+    break;
+  default:
+    fout << "###                  input : cross sections in cm^2 (nuclear reactions)\n";
+  }
+  fout << "###             input file : " << infile << endl;
+  fout << "###        min energy (eV) : " << defaultfloat << setprecision(4) << elo << endl;
+  fout << "###        max energy (eV) : " << defaultfloat << setprecision(4) << ehi << endl;
+  fout << "###        no. of data pts : " << nlines << endl;
+  fout << "###    input uncertainties : "
+       << (has_input_errors ? "yes" : "no") << endl;
+  fout << "###          mass ratio mm : " << setprecision(6) << mm << endl;
+  fout << "###   projectile mass (eV) : " << setprecision(6) << m1 << endl;
+  if (read_temp) {
+    fout << "###       temperature file : " << tempfile << endl;
+    fout << "###    no. of temperatures : " << steps + 1 << endl;
+  } else {
+    fout << "###        log10(kTmin/eV) : " << setprecision(4) << tmin << endl;
+    fout << "###        log10(kTmax/eV) : " << setprecision(4) << tmax << endl;
+    fout << "###    no. of temperatures : " << steps + 1 << endl;
+  }
+  fout << "#################################################################################################"
+       << endl;
+  fout << "###  T (K) [1]  kT (eV) [2]  alpha (cm^3/s) [3]  d_alpha (cm^3/s) [4]"
+       << "  alpha*kt^3/2 [5]  d_(alpha*kt^3/2) [6]\n";
+  fout << "###-----------------------------------------------------------------------------------------------\n";
+
   for (int i = 0; i <= steps; i++) {
     if (read_temp) {
       getline(ftemp, line);
@@ -168,6 +257,11 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
     if (xsec_mode)
       f *= sqrt(ecm[0]);
     double sum = ecm[0] < elo ? 0.0 : delta * f * alpha[0];
+    // standard error propagation: the sum is a linear combination of the
+    // input values, so (with independent errors) the variance of the
+    // contribution of each point is the square of the weighted uncertainty
+    double sumsig2 = ecm[0] < elo ? 0.0
+                                  : (delta * f * sig[0]) * (delta * f * sig[0]);
     for (n = 1; n < nlines - 1; n++) {
       if ((elo < ecm[n]) && (ecm[n] < ehi)) {
         delta = 0.5 * (ecm[n + 1] - ecm[n - 1]);
@@ -175,6 +269,7 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
         if (xsec_mode)
           f *= sqrt(ecm[n]);
         sum += delta * f * alpha[n];
+        sumsig2 += (delta * f * sig[n]) * (delta * f * sig[n]);
       }
     }
     if (ecm[nlines - 1] <= ehi) {
@@ -183,16 +278,22 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
       if (xsec_mode)
         f *= sqrt(ecm[nlines - 1]);
       sum += delta * f * alpha[nlines - 1];
+      sumsig2 += (delta * f * sig[nlines - 1]) * (delta * f * sig[nlines - 1]);
     }
-    sum *= 2.0 * mm * sqrt(mm / hydroconst::pi);
+    double gfac = 2.0 * mm * sqrt(mm / hydroconst::pi);
     if (xsec_mode)
-      sum *= sqrt(2.0 / m1) * hydroconst::clight_cm_s * 100.0;
+      gfac *= sqrt(2.0 / m1) * hydroconst::clight_cm_s * 100.0;
+    sum *= gfac;
+    double ssum = gfac * sqrt(sumsig2); // uncertainty of alpha*kt^3/2
+    double salpha = ssum / kt / sqrt(kt); // uncertainty of alpha
     fout << setw(10) << uppercase << defaultfloat << setprecision(4)
          << kt / hydroconst::kB_eV_K << "   " << setw(10) << uppercase
          << defaultfloat << setprecision(4) << kt << "    " << setw(10)
          << uppercase << defaultfloat << setprecision(4) << sum / kt / sqrt(kt)
          << "   " << setw(10) << uppercase << defaultfloat << setprecision(4)
-         << sum << "\n";
+         << salpha << "   " << setw(10) << uppercase << defaultfloat
+         << setprecision(4) << sum << "   " << setw(10) << uppercase
+         << defaultfloat << setprecision(4) << ssum << "\n";
   }
   fout.close();
   if (read_temp)
