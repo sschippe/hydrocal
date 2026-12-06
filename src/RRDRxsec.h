@@ -187,6 +187,15 @@ double betaRRplasmaSCL(double kt, double z, int nmin, int nmax, int nele);
 void calc_sigmaRR(void);
 
 ///////////////////////////////////////////////////////////////
+/**
+ * @brief prints the legend of the RR cross section models SCL, NRD, DID, DIR
+ *
+ * Shared by all menus that offer these models (RR cross sections,
+ * merged-beams and plasma rate coefficients).
+ */
+void print_cross_section_models(void);
+
+///////////////////////////////////////////////////////////////
 /** 
  * @brief initializes arrays for interpolation
  */

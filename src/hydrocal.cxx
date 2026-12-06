@@ -63,31 +63,6 @@ using namespace std;
 
 /////////////////////////////////////////////////////////////////////////////
 /**
- * Reads a menu choice from stdin.
- *
- * At end of input the program ends cleanly.  Before, scanf left the old
- * value in place and the menus asked again without end, writing prompts at
- * full speed.  Text that is not a number is discarded and returned as -1,
- * which every menu treats as an invalid choice.
- */
-static int read_menu_choice(void) {
-  int choice = -1;
-  int nread = scanf("%d", &choice);
-  if (nread == EOF) {
-    printf("\n\n End of input, hydrocal quits.\n");
-    exit(0);
-  }
-  if (nread != 1) {
-    int ch;
-    while ((ch = getchar()) != '\n' && ch != EOF)
-      ;
-    return -1;
-  }
-  return choice;
-}
-
-/////////////////////////////////////////////////////////////////////////////
-/**
  * mathematical functions (menu item 1)\n
  * <ol>
  * <li>some basic mathematical functions (calls #TestMath)</li>
@@ -357,16 +332,19 @@ void RRxsec_group(void) {
 /**
  * merged-beams and plasma recombination rate coefficients (menu item 6)\n
  * <ol>
- * <li> merged beams rate coefficients from RR and DR cross sections
- * (calls #calc_alpha)</li>
+ * <li> merged-beams rate coefficients from theoretical cross sections: RR
+ * SCL/NRD/DID/DIR, DR theory file, or x-y data file (calls #calc_alpha)</li>
  * <li> Monte-Carlo simulation of merged-beams recombination rate coefficients
  * (calls #CoolerMonteCarlo)</li>
- * <li> Toroid decvonvolution of merged-beams recombination rate coefficients
+ * <li> toroid deconvolution of merged-beams rate coefficients
  * (calls #CoolerDeconvolve)</li>
- * <li> plasma rate coefficients from RR and DR cross sections
- * (calls #calc_alpha)</li>
- * <li> plasma rate coefficients from experimental data
+ * <li> plasma rate coefficients from theoretical cross sections: adaptive
+ * Gauss quadrature, convolves DR resonances (calls #calc_alpha)</li>
+ * <li> plasma rate coefficients from tabulated data or RR cross sections:
+ * grid convolution, sigma evaluated once, error propagation
  * (calls #RRDRconvolve_PlasmaRateCoeff)</li>
+ * <li> plasma rate coefficients from ADAS ADF09 files</li>
+ * <li> electron energy distributions (calls #test_fele)</li>
  * </ol>
  */
 
@@ -374,13 +352,17 @@ void ratecoeff_group(void) {
   int i = 1, choice = 0;
   do {
     printf("\n\n RR and DR rate coefficients group: \n\n");
-    printf(
-        " 1) Merged-beams rate coefficients from RR and DR cross sections\n");
+    printf(" Merged-beams experiments:\n");
+    printf(" 1) Merged-beams rate coeff. from theoretical cross sections\n");
+    printf("    (RR SCL/NRD/DID/DIR, DR theory file, or x-y data file)\n");
     printf(" 2) Monte-Carlo simulation of RR and DR in an electron cooler\n");
     printf(" 3) Cooler deconvolution of experimental merged-beams rate "
            "coefficients\n");
-    printf(" 4) Plasma rate coefficients from RR and DR cross sections\n");
-    printf(" 5) Plasma rate coefficients from experimental data\n");
+    printf(" Plasma (thermal) environments:\n");
+    printf(" 4) Plasma rate coeff. from theoretical cross sections\n");
+    printf("    (Gauss quadrature, adaptive per kT; convolves DR resonances)\n");
+    printf(" 5) Plasma rate coeff. from tabulated data or RR cross sections\n");
+    printf("    (grid convolution: sigma once, fast for slow models; errors)\n");
     printf(" 6) Plasma rate coefficients from ADAS ADF09 files\n");
     printf(" 7) Electron energy distributions\n");
 
@@ -484,16 +466,16 @@ void modelspe_group(void) {
 /**
  * convolutions (menu item 8)\n
  * <ol>
- * <li>merged-beams rate coefficients from RR and DR cross sections
- * (calls #calc_alpha)</li>
- * <li>plasma rate coefficients from RR and DR cross sections
- * (calls #calc_alpha)</li>
- * <li>plasma rate coefficients from experimental data
- * (calls #RRDRconvolve_PlasmaRateCoeff)</li>
- * <li>convolutions of energy dependent cross sections
- * (x,y-data, calls #RRDRconvolve_MBrateCoeff)</li>
- * <li>convolutions of energy dependent rate coefficients
- * (x,y-data, calls #RRDRconvolve_MBrateCoeff)</li>
+ * <li>merged-beams rate coefficients from theoretical cross sections
+ * (= group 6, item 1; calls #calc_alpha)</li>
+ * <li>plasma rate coefficients from theoretical cross sections
+ * (= group 6, item 4; calls #calc_alpha)</li>
+ * <li>plasma rate coefficients from tabulated data or RR cross sections
+ * (= group 6, item 5; calls #RRDRconvolve_PlasmaRateCoeff)</li>
+ * <li>merged-beams convolution of cross sections from an x-y file
+ * (calls #RRDRconvolve_MBrateCoeff)</li>
+ * <li>merged-beams convolution of rate coefficients from an x-y file
+ * (calls #RRDRconvolve_MBrateCoeff)</li>
  * <li>sum of peaks (peak parameters, calls #sum_of_peaks)</li>
  * </ol>
  */
@@ -501,13 +483,16 @@ void convolution_group(void) {
   int i = 1, choice = 0;
   do {
     printf("\n\n Convolution group: \n\n");
-    printf(" 1) Merged-beams rate coeff. from RR and DR cross sections\n");
-    printf(" 2) Plasma rate coefficients from RR and DR cross sections\n");
-    printf(" 3) Plasma rate coefficients from experimental data\n");
-    printf(" 4) Convolutions of energy dependent cross sections\n");
-    printf("    contained as x-y columns in a file\n");
-    printf(" 5) Convolutions of energy dependent rate coeff.\n");
-    printf("    contained as x-y columns in a file\n");
+    printf(" Rate coefficients:\n");
+    printf(" 1) Merged-beams rate coeff. from theoretical cross sections\n");
+    printf("    (= group 6, item 1)\n");
+    printf(" 2) Plasma rate coeff. from theoretical cross sections\n");
+    printf("    (= group 6, item 4)\n");
+    printf(" 3) Plasma rate coeff. from tabulated data or RR cross sections\n");
+    printf("    (= group 6, item 5)\n");
+    printf(" Convolutions of tabulated x-y data:\n");
+    printf(" 4) Merged-beams convolution of cross sections from an x-y file\n");
+    printf(" 5) Merged-beams convolution of rate coefficients from an x-y file\n");
     printf(" 6) Sum of peaks with peak parameters from a file\n");
 
   error:
