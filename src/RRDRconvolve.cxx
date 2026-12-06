@@ -1,15 +1,19 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file RRDRconvolve.cxx
  *
- * @brief Recombination rate coefficients from tabulated RR or DR cross sections
+ * @brief convolutions of cross sections with electron energy distributions
  *
-// SPDX-License-Identifier: MIT
+ * @author Stefan Schippers
  *
- * The convolution is with
- * - either an isotropic Maxwellian yield a plasma rate coefficient as function
-of electron temperature [convolute_alpha()]
- * - or a flattened or gaussian energy distribution yielding a convoluted cross
-section and a rate  coefficient [convflat()].
+ * RRDRconvolve_PlasmaRateCoeff() computes Maxwellian plasma rate
+ * coefficients from rate coefficients or cross sections read from a file,
+ * from the analytic SCL cross section, or from SCL/NRD/DID/DIR cross
+ * sections evaluated once on an energy grid.
+ *
+ * RRDRconvolve_MBrateCoeff() convolves x-y data with a flattened
+ * Maxwellian, a Gaussian, or a normalized trapezoid electron energy
+ * distribution, yielding a merged-beams rate coefficient.
  */
 
 #include "RRDRconvolve.h"
@@ -75,17 +79,27 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   cout << "\n numerically like the cross sections read from a file.\n";
 
   cout << "\n Convolute what?";
-  cout << "\n   1: rate coefficients from file";
-  cout << "\n   2: cross sections from file (electron ion collisions)";
-  cout << "\n   3: RR cross section Bethe&Salpeter with Stobbe corrections (SCL), analytic convolution";
-  cout << "\n   4: RR cross section Bethe&Salpeter with Stobbe corrections (SCL), numerical convolution";
-  cout << "\n   5: RR cross section from nonrelativistic dipole approximation (NRD), numerical";
-  cout << "\n   6: RR cross section from relativistic dipole approximation (DID), numerical (slow)";
-  cout << "\n   7: RR cross section from fully retarded relativistic calculation (DIR), numerical (very slow)";
-  cout << "\n   8: cross sections from file (nuclear reactions) \n";
+  cout << "\n Cross section models used in options 3-7:";
+  print_cross_section_models();
+  cout << "\n   1: plasma rate coefficient from rate coefficients in a file (e-i)";
+  cout << "\n   2: plasma rate coefficient from cross sections in a file (e-i)";
+  cout << "\n   3: SCL cross section, analytic Maxwellian convolution (exact)";
+  cout << "\n   4: SCL cross section on an energy grid, numerical convolution";
+  cout << "\n   5: NRD cross section on an energy grid, numerical convolution";
+  cout << "\n   6: DID cross section on an energy grid, numerical convolution";
+  cout << "\n      (slow)";
+  cout << "\n   7: DIR cross section on an energy grid, numerical convolution";
+  cout << "\n      (very slow)";
+  cout << "\n   8: nuclear reaction cross sections from file";
+  cout << "\n Note: options 4-7 evaluate the cross section once on the grid and";
+  cout << "\n reuse it for all temperatures - the faster route for the slow";
+  cout << "\n DID/DIR models. The same integral is also available from 'Plasma";
+  cout << "\n rate coeff. from theoretical cross sections' (group 6 item 4):";
+  cout << "\n adaptive Gauss quadrature re-evaluates sigma at every temperature";
+  cout << "\n and is the only scheme that can convolve narrow DR resonances.";
   while ((choice < 1) || (choice > 8)) {
     cout << "\n Make a choice .............................................: ";
-    cin >> choice;
+    choice = read_menu_choice();
   }
 
   double m1 = hydroconst::mec2_eV; // projectile mass
@@ -477,13 +491,15 @@ void RRDRconvolve_MBrateCoeff(int datatype) {
   cout << "\n Energy (eV), convoluted cross section (cm^2),";
   cout << "\n rate coeffient (cm^3/s), and convolution width (eV).\n";
 
-  int choice;
+  int choice = 0;
   cout << "\n Convolute with?";
   cout << "\n   1: flattened Maxwellian (or isotropic with FWHM ~ E^0.5)";
   cout << "\n   2: normalized Gaussian (FWHM energy independent)";
   cout << "\n   3: normalized trapezoid";
-  cout << "\n      Make a choice ......................................: ";
-  cin >> choice;
+  while ((choice < 1) || (choice > 3)) {
+    cout << "\n Make a choice .............................................: ";
+    choice = read_menu_choice();
+  }
 
   string filename, filenameout, line;
   ifstream fenergy;

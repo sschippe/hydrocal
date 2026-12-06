@@ -1,9 +1,8 @@
+// SPDX-License-Identifier: MIT
 /**
  * @file RRDRconvolve.h
  *
  * @brief Convolutions of RR and DR cross sections
- *
-// SPDX-License-Identifier: MIT
  */
 #pragma once
 
