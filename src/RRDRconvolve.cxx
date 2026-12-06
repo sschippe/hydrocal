@@ -173,6 +173,11 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
     break;
   }
 
+  MaxwellianConvolution conv;
+  conv.m1_eV = m1;
+  conv.mm = mm;
+  conv.xsec_mode = xsec_mode;
+
   std::vector<double> ecm, alpha;
   std::vector<double> sig; // optional statistical uncertainties
   int nlines = 0;
@@ -362,7 +367,7 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
       ssum = 0.0;
     } else {
       double delta = 0.5 * (ecm[1] - ecm[0]);
-      double f = sqrt(ecm[0]) * exp(-ecm[0] * mm / kt);
+      double f = conv.kernel(ecm[0], kt);
       if (xsec_mode)
         f *= sqrt(ecm[0]);
       sum = ecm[0] < elo ? 0.0 : delta * f * alpha[0];
@@ -374,7 +379,7 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
       for (n = 1; n < nlines - 1; n++) {
         if ((elo < ecm[n]) && (ecm[n] < ehi)) {
           delta = 0.5 * (ecm[n + 1] - ecm[n - 1]);
-          f = sqrt(ecm[n]) * exp(-ecm[n] * mm / kt);
+          f = conv.kernel(ecm[n], kt);
           if (xsec_mode)
             f *= sqrt(ecm[n]);
           sum += delta * f * alpha[n];
@@ -383,23 +388,24 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
       }
       if (ecm[nlines - 1] <= ehi) {
         delta = 0.5 * (ecm[nlines - 1] - ecm[nlines - 2]);
-        f = sqrt(ecm[nlines - 1]) * exp(-ecm[nlines - 1] * mm / kt);
+        f = conv.kernel(ecm[nlines - 1], kt);
         if (xsec_mode)
           f *= sqrt(ecm[nlines - 1]);
         sum += delta * f * alpha[nlines - 1];
         sumsig2 += (delta * f * sig[nlines - 1]) * (delta * f * sig[nlines - 1]);
       }
-      double gfac = 2.0 * mm * sqrt(mm / hydroconst::pi);
-      if (xsec_mode)
-        gfac *= sqrt(2.0 / m1) * hydroconst::clight_cm_s;
+      double gfac = conv.prefactor();
+      if (conv.xsec_mode)
+        gfac *= conv.velocity_factor();
       sum *= gfac;
       ssum = gfac * sqrt(sumsig2); // uncertainty of alpha*kt^3/2
     }
-    double salpha = ssum / kt / sqrt(kt); // uncertainty of alpha
+    double salpha = conv.to_alpha(ssum, kt); // uncertainty of alpha
     fout << setw(10) << uppercase << defaultfloat << setprecision(4)
          << kt / hydroconst::kB_eV_K << "   " << setw(10) << uppercase
          << defaultfloat << setprecision(4) << kt << "    " << setw(10)
-         << uppercase << defaultfloat << setprecision(4) << sum / kt / sqrt(kt);
+         << uppercase << defaultfloat << setprecision(4)
+         << conv.to_alpha(sum, kt);
     if (choice == 1 || choice == 2)
       fout << "   " << setw(10) << uppercase << defaultfloat << setprecision(4)
            << salpha;
@@ -523,16 +529,15 @@ void RRDRconvolve_MBrateCoeff(int datatype) {
   // drop rows with negative raw energy (before the unit conversion), then
   // apply the unit conversions
   double elo = 1E99, ehi = -1E99;
+  MaxwellianConvolution conv; // electron as projectile (all defaults)
   int nkept = 0;
   for (n = 0; n < nlines; n++) {
     if (ecm[n] < 0)
       continue;
     ecm[nkept] = ecm[n] * e_unit; // energies are now in eV
     xsec[nkept] = xsec[n];
-    if (datatype == 2) {
-      xsec[nkept] /= (hydroconst::clight_cm_s *
-                      sqrt(2.0 * ecm[nkept] / hydroconst::mec2_eV));
-    }
+    if (datatype == 2)
+      xsec[nkept] /= conv.velocity(ecm[nkept]);
     xsec[nkept] *= cs_unit; // cross sections are now in cm^2
     if (ecm[nkept] < elo)
       elo = ecm[nkept];
@@ -754,4 +759,29 @@ bool read_xy_file(const std::string &filename, std::vector<double> &x,
   }
   fin.close();
   return true;
+}
+
+/////////////////////////////////////////////////////////////////////
+/**
+ * @brief mass, prefactor, velocity and kernel expressions of the Maxwellian
+ * plasma convolution (see the declaration in RRDRconvolve.h)
+ */
+double MaxwellianConvolution::prefactor() const {
+  return 2.0 * mm * sqrt(mm / hydroconst::pi);
+}
+
+double MaxwellianConvolution::velocity_factor() const {
+  return xsec_mode ? sqrt(2.0 / m1_eV) * hydroconst::clight_cm_s : 1.0;
+}
+
+double MaxwellianConvolution::velocity(double E_eV) const {
+  return hydroconst::clight_cm_s * sqrt(2.0 * E_eV / m1_eV);
+}
+
+double MaxwellianConvolution::kernel(double E_eV, double kt) const {
+  return sqrt(E_eV) * exp(-E_eV * mm / kt);
+}
+
+double MaxwellianConvolution::to_alpha(double sum, double kt) const {
+  return sum / kt / sqrt(kt); // evaluated left to right
 }
