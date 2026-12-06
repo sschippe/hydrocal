@@ -129,8 +129,13 @@ case "$name" in
     if [ ! -f "$logdir/$name/Ds3p32DiracRR.sig" ]; then
       echo "FAILED (missing Ds3p32DiracRR.sig)" > "$result_file"; exit 1
     fi
-    diff -q "$logdir/$name/Ds3p32DiracRR.sig" "$refdir/Ds3p32DiracRR.sig" >/dev/null 2>&1
+    # Compare data lines only: the header carries the revision counter and
+    # a start date & time stamp, which change between runs (as in U92RR).
+    grep -v '^#' "$logdir/$name/Ds3p32DiracRR.sig" > "$logdir/$name/Ds3p32DiracRR.sig.clean"
+    grep -v '^#' "$refdir/Ds3p32DiracRR.sig" > "$logdir/$name/Ds3p32DiracRR.sig.ref"
+    diff -q "$logdir/$name/Ds3p32DiracRR.sig.clean" "$logdir/$name/Ds3p32DiracRR.sig.ref" >/dev/null 2>&1
     rc=$?
+    rm -f "$logdir/$name/Ds3p32DiracRR.sig.clean" "$logdir/$name/Ds3p32DiracRR.sig.ref"
     if [ $rc -eq 0 ]; then echo "ok" > "$result_file"
     else echo "FAILED (data differs)" > "$result_file"
     fi
