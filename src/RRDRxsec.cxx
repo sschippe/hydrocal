@@ -638,6 +638,20 @@ double betaRRplasmaSCL(double kt, double z, int nmin, int nmax, int nele) {
 
 //////////////////////////////////////////////////////////////////////
 /**
+ * @brief prints the legend of the RR cross section models SCL, NRD, DID, DIR
+ *
+ * Shared by all menus that offer these models (RR cross sections,
+ * merged-beams and plasma rate coefficients).
+ */
+void print_cross_section_models(void) {
+  printf("\n   SCL  semiclassical: Bethe & Salpeter with Stobbe (Gaunt) factors");
+  printf("\n   NRD  nonrelativistic dipole approximation");
+  printf("\n   DID  relativistic (Dirac) dipole approximation");
+  printf("\n   DIR  relativistic (Dirac), fully retarded");
+}
+
+//////////////////////////////////////////////////////////////////////
+/**
  * @brief entry to interactive RR calculations
  */
 void calc_sigmaRR(void) {
