@@ -12,6 +12,7 @@ of electron temperature [convolute_alpha()]
 section and a rate  coefficient [convflat()].
  */
 
+#include "RRDRconvolve.h"
 #include "RRDRxsec.h"
 #include "fele.h"
 #include "hydroconst.h"
@@ -42,7 +43,7 @@ using namespace std;
  */
 void RRDRconvolve_PlasmaRateCoeff(void) {
   string line, filename;
-  ifstream fin, ftemp;
+  ifstream ftemp;
   ofstream fout;
   int n = 0, choice = 0;
   double elo = 0.0, ehi = 0.0;
@@ -196,37 +197,10 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
     }
     cout << "\n " << setw(5) << nlines << " cross sections calculated !\n";
   } else if (!analytic) {
-    // read the file into memory, counting only data lines: lines whose first
-    // non-whitespace character is '#' are comments and are skipped, as are
-    // blank lines
-    std::vector<string> rawlines;
-    fin.open(filename);
-    while (getline(fin, line))
-      rawlines.push_back(line);
-    fin.close();
-    for (const string &l : rawlines) {
-      size_t pos = l.find_first_not_of(" \t\r");
-      if (pos == string::npos || l[pos] == '#')
-        continue;
-      nlines++;
-    }
-    ecm.resize(nlines);
-    alpha.resize(nlines);
-    sig.assign(nlines, 0.0);
-    n = 0;
-    for (const string &l : rawlines) {
-      size_t pos = l.find_first_not_of(" \t\r");
-      if (pos == string::npos || l[pos] == '#')
-        continue;
-      istringstream ss(l);
-      ss >> ecm[n] >> alpha[n];
-      if (ss >> sig[n])
-        has_input_errors = true;
-      cout << setw(10) << uppercase << defaultfloat << setprecision(4) << ecm[n]
-           << " " << setw(10) << uppercase << defaultfloat << setprecision(4)
-           << alpha[n] << "\n";
-      n++;
-    }
+    // read the file into memory: lines whose first non-whitespace character
+    // is '#' are comments and are skipped, as are blank lines
+    read_xy_file(filename, ecm, alpha, &sig, &has_input_errors, true, false);
+    nlines = (int)ecm.size();
     cout << "\n " << setw(5) << nlines << " lines read !\n";
   }
   if (!analytic && nlines < 2) {
@@ -506,30 +480,23 @@ void RRDRconvolve_MBrateCoeff(int datatype) {
   cin >> choice;
 
   string filename, filenameout, line;
-  ifstream fin, fenergy;
+  ifstream fenergy;
   ofstream fout;
   double e_unit, cs_unit, tolerance;
   int fin_exists = 0;
 
+  int nlines = 0, n;
+  vector<double> ecm, xsec;
   while (!fin_exists) {
     cout << "\n Unconvoluted cross sections are now read from a file.";
-    cout << "\n ATTENTION: The file must not contain empty lines!";
+    cout << "\n Lines starting with '#' and empty lines are skipped.";
     cout << "\n Give name of input file..................................: ";
     cin >> filename;
-    fin.open(filename);
-    if (fin.is_open())
+    if (read_xy_file(filename, ecm, xsec, nullptr, nullptr, false, true)) {
+      nlines = (int)ecm.size();
       fin_exists = 1;
-  }
-
-  int nlines = 0, n;
-  while (getline(fin, line)) {
-    if (line[0] == '#') {
-      cout << "# " << line << "\n";
-    } else {
-      nlines++;
     }
   }
-  fin.close();
 
   cout << "\n Give energy unit in eV ..................................: ";
   cin >> e_unit;
@@ -553,41 +520,39 @@ void RRDRconvolve_MBrateCoeff(int datatype) {
   cout << "\n Give tolerance (<=0 means no check) .....................: ";
   cin >> tolerance;
 
+  // drop rows with negative raw energy (before the unit conversion), then
+  // apply the unit conversions
   double elo = 1E99, ehi = -1E99;
-  vector<double> ecm(nlines, 0.0);
-  vector<double> xsec(nlines, 0.0);
-
-  fin.open(filename);
+  int nkept = 0;
   for (n = 0; n < nlines; n++) {
-    getline(fin, line);
-    if (line[0] == '#') {
-      n--;
+    if (ecm[n] < 0)
       continue;
-    } // skip comment lines
-    istringstream ss(line);
-    ss >> ecm[n] >> xsec[n];
-    if (ecm[n] < 0) {
-      nlines--;
-      n--;
-      continue;
-    }
-    ecm[n] *= e_unit; // energies are now in eV
+    ecm[nkept] = ecm[n] * e_unit; // energies are now in eV
+    xsec[nkept] = xsec[n];
     if (datatype == 2) {
-      xsec[n] /=
-          (hydroconst::clight_cm_s * sqrt(2.0 * ecm[n] / hydroconst::mec2_eV));
+      xsec[nkept] /= (hydroconst::clight_cm_s *
+                      sqrt(2.0 * ecm[nkept] / hydroconst::mec2_eV));
     }
-    xsec[n] *= cs_unit; // cross sections are now in cm^2
-    if (ecm[n] < elo)
-      elo = ecm[n];
-    if (ecm[n] > ehi)
-      ehi = ecm[n];
+    xsec[nkept] *= cs_unit; // cross sections are now in cm^2
+    if (ecm[nkept] < elo)
+      elo = ecm[nkept];
+    if (ecm[nkept] > ehi)
+      ehi = ecm[nkept];
+    nkept++;
   }
-  fin.close();
-  cout << "\n Unconvoluted cross sections read at " << nlines + 1
+  nlines = nkept;
+  ecm.resize(nlines);
+  xsec.resize(nlines);
+  cout << "\n Unconvoluted cross sections read at " << nlines
        << " energies";
   cout << "\n                             ranging from " << uppercase
        << defaultfloat << setprecision(6) << elo << " to " << uppercase
        << defaultfloat << setprecision(6) << ehi << " eV.\n";
+
+  if (nlines < 2) {
+    cout << "\n Error: at least two data lines are required.\n";
+    return;
+  }
 
   // calculate second derivative for spline interpolation below
   vector<double> dderiv(nlines, 0.0);
@@ -737,4 +702,56 @@ void RRDRconvolve_MBrateCoeff(int datatype) {
   if (read_energy)
     fenergy.close();
   cout << "\n\n";
+}
+
+/////////////////////////////////////////////////////////////////////
+/**
+ * @brief reads x-y data from a file, with an optional third error column
+ *
+ * Single pass over the file: a line whose first non-whitespace character
+ * is '#' is a comment and is skipped (echoed to the console if
+ * echo_comments is set); blank lines are skipped silently. Data lines are
+ * parsed into x and y, and, if err is not nullptr, into *err as well
+ * (*has_errors is set to true as soon as any data line has a third value).
+ * If echo_data is set, each data line is echoed to the console.
+ *
+ * A data line with fewer values than expected leaves the missing ones at
+ * 0 (the values are initialized to 0 before the read, and a failed
+ * extraction does not change them).
+ *
+ * @return false, with x and y left empty, if the file cannot be opened
+ */
+bool read_xy_file(const std::string &filename, std::vector<double> &x,
+                  std::vector<double> &y, std::vector<double> *err,
+                  bool *has_errors, bool echo_data, bool echo_comments) {
+  ifstream fin(filename);
+  if (!fin.is_open())
+    return false;
+  string line;
+  while (getline(fin, line)) {
+    size_t pos = line.find_first_not_of(" \t\r");
+    if (pos == string::npos)
+      continue; // blank line
+    if (line[pos] == '#') {
+      if (echo_comments)
+        cout << "# " << line << "\n";
+      continue;
+    }
+    istringstream ss(line);
+    double nx = 0, ny = 0, nz = 0;
+    ss >> nx >> ny;
+    if (err != nullptr) {
+      if (ss >> nz)
+        *has_errors = true;
+      err->push_back(nz);
+    }
+    x.push_back(nx);
+    y.push_back(ny);
+    if (echo_data)
+      cout << setw(10) << uppercase << defaultfloat << setprecision(4) << nx
+           << " " << setw(10) << uppercase << defaultfloat << setprecision(4)
+           << ny << "\n";
+  }
+  fin.close();
+  return true;
 }
