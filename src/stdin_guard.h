@@ -76,6 +76,29 @@ inline void hydrocal_install_stdin_guard(void) {
 
 #ifndef HYDROCAL_NO_SCANF_GUARD
 #define scanf hydrocal_scanf
+
+/// Reads a menu choice from stdin.
+///
+/// At end of input the program ends cleanly.  Before, scanf left the old
+/// value in place and the menus asked again without end, writing prompts at
+/// full speed.  Text that is not a number is discarded and returned as -1,
+/// which every menu treats as an invalid choice.
+inline int read_menu_choice(void) {
+  int choice = -1;
+  int nread = scanf("%d", &choice);
+  if (nread == EOF) {
+    printf("\n\n End of input, hydrocal quits.\n");
+    exit(0);
+  }
+  if (nread != 1) {
+    int ch;
+    while ((ch = getchar()) != '\n' && ch != EOF)
+      ;
+    return -1;
+  }
+  return choice;
+}
+
 #endif
 
 #endif // HYDROCAL_STDIN_GUARD_H
