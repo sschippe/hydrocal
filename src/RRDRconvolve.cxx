@@ -90,10 +90,8 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   cout << "\n   3: SCL cross section, analytic Maxwellian convolution (exact)";
   cout << "\n   4: SCL cross section on an energy grid, numerical convolution";
   cout << "\n   5: NRD cross section on an energy grid, numerical convolution";
-  cout << "\n   6: DID cross section on an energy grid, numerical convolution";
-  cout << "\n      (slow)";
-  cout << "\n   7: DIR cross section on an energy grid, numerical convolution";
-  cout << "\n      (very slow)";
+  cout << "\n   6: DID cross section on an energy grid, numerical convolution (slow)";
+  cout << "\n   7: DIR cross section on an energy grid, numerical convolution (very slow)";
   cout << "\n   8: nuclear reaction cross sections from file";
   while ((choice < 1) || (choice > 8)) {
     cout << "\n Make a choice (0 quits) ...................................: ";
