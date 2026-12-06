@@ -300,12 +300,19 @@ int calc_alpha(int fselect) {
   string marker;
 
   printf("\n\n Which cross section to use ?");
-  printf("\n   1: RR semiclassical, i.e. Bethe & Salpeter with Gaunt factors (SCL)");
-  printf("\n   2: RR nonrelativistic dipole approximation (NRD)");
-  printf("\n   3: RR relativistic (Dirac) dipole approximation (DID)");
-  printf("\n   4: RR relativistic (Dirac) fully retarded (DIR)");
-  printf("\n   5: binned or individual DR resonances from file");
-  printf("\n   6: as function of energy (as x-, y- columns in file)");
+  printf("\n Cross section models used in options 1-4:");
+  print_cross_section_models();
+  printf("\n   1: RR cross section, SCL");
+  printf("\n   2: RR cross section, NRD");
+  printf("\n   3: RR cross section, DID");
+  printf("\n   4: RR cross section, DIR (very slow)");
+  printf("\n   5: DR theory file (binned or individual resonances)");
+  printf("\n   6: x-y data file (merged-beams convolution)");
+  printf("\n Note: this path convolves with adaptive Gauss quadrature (sigma is");
+  printf("\n re-evaluated at every temperature; narrow DR resonances can be");
+  printf("\n handled). For RR only, 'Plasma rate coeff. from tabulated data or");
+  printf("\n RR cross sections' (group 6 item 5) evaluates sigma once on a");
+  printf("\n grid - faster for slow models.");
   printf("\n                                    make a choice : ");
   scanf("%d", &sselect);
 
