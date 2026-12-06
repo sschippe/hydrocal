@@ -313,10 +313,13 @@ int calc_alpha(int fselect) {
   printf("\n handled). For RR only, 'Plasma rate coeff. from tabulated data or");
   printf("\n RR cross sections' (group 6 item 5) evaluates sigma once on a");
   printf("\n grid - faster for slow models.");
-  printf("\n                                    make a choice : ");
+  printf("\n                          make a choice (0 quits) : ");
   scanf("%d", &sselect);
 
   switch (sselect) {
+  case 0:
+    return 0;
+    break;
   case 1:
     sigma = &sigmarrscl;
     marker.assign("SCL");
@@ -403,10 +406,8 @@ int calc_alpha(int fselect) {
     return 0;
     break;
   default:
-    sigma = &sigmarrscl;
-    extension = ".cdr";
-    marker.assign("SCL");
-    sselect = 1;
+    return 0;
+    break;
   } // end switch (sselect)
 
   vector<double> energy(npts, 0.0);

@@ -197,14 +197,14 @@ If you use hydrocal in your research, please cite the software itself:
                   and radiative transition rates},
   version      = {1.0.4},
   year         = {2026},
-  month        = oct,
+  month        = nov,
   publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.23105742},
-  url          = {https://doi.org/10.5281/zenodo.23105742},
+  doi          = {10.5281/zenodo.24189550},
+  url          = {https://doi.org/10.5281/zenodo.24189550},
   license      = {MIT},
   repository   = {github.com/sschippe/hydrocal},
   orcid        = {0000-0002-6166-7138},
-  note         = {Revision 2135; release \url{https://github.com/sschippe/hydrocal/releases/tag/v1.0.3}}
+  note         = {Revision 2139; release \url{https://github.com/sschippe/hydrocal/releases/tag/v1.0.4}}
 }
 ```
 

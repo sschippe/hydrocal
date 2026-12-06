@@ -12,12 +12,12 @@ authors:
     given-names: "Stefan"
     affiliation: "Institute of Experimental Physics I, Justus-Liebig-Universitaet Giessen, Heinrich-Buff-Ring 16, 35392 Giessen, Germany"
     orcid: "https://orcid.org/0000-0002-6166-7138"
-version: "1.0.3"
-date-released: "2026-10-02"
+version: "1.0.4"
+date-released: "2026-11-13"
 license: MIT
-doi: "10.5281/zenodo.23105742"
+doi: "10.5281/zenodo.24189550"
 repository-code: "https://github.com/sschippe/hydrocal"
-url: "https://github.com/sschippe/hydrocal/releases/tag/v1.0.3"
+url: "https://github.com/sschippe/hydrocal/releases/tag/v1.0.4"
 keywords:
   - atomic physics
   - hydrogenic ions
