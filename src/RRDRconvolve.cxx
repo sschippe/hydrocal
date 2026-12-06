@@ -65,19 +65,24 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   cout << "\n propagated (assuming independent errors) and written to the";
   cout << "\n output file in the columns directly following each value.\n";
 
-  cout << "\n The calculation of semiclassical RR rate coefficients with";
-  cout << "\n Stobbe corrections from the corresponding cross section";
+  cout << "\n The calculation of the plasma rate coefficients from";
+  cout << "\n semiclassical RR cross sections with Stobbe corrections (option 3)";
   cout << "\n is carried out analytically without numerical convolution.\n";
+
+  cout << "\n The RR cross sections of options 4-7 (SCL, NRD, DID, DIR)";
+  cout << "\n are calculated internally on an energy grid and convolved";
+  cout << "\n numerically like the cross sections read from a file.\n";
 
   cout << "\n Convolute what?";
   cout << "\n   1: rate coefficients from file";
   cout << "\n   2: cross sections from file (electron ion collisions)";
-  cout << "\n   3: semiclassical RR cross section with Stobbe corrections (SCL)";
-  cout << "\n   4: RR cross section from nonrelativistic dipole approximation (NRD)";
-  cout << "\n   5: RR cross section from relativistic dipole approximation (DID)";
-  cout << "\n   6: RR cross section from fully retradrd relativistic calculation (DIR)";
-  cout << "\n   7: cross sections from file (nulear reactions) \n";
-  while ((choice < 1) || (choice > 7)) {
+  cout << "\n   3: RR cross section Bethe&Salpeter with Stobbe corrections (SCL), analytic convolution";
+  cout << "\n   4: RR cross section Bethe&Salpeter with Stobbe corrections (SCL), numerical convolution";
+  cout << "\n   5: RR cross section from nonrelativistic dipole approximation (NRD), numerical";
+  cout << "\n   6: RR cross section from relativistic dipole approximation (DID), numerical (slow)";
+  cout << "\n   7: RR cross section from fully retarded relativistic calculation (DIR), numerical (very slow)";
+  cout << "\n   8: cross sections from file (nuclear reactions) \n";
+  while ((choice < 1) || (choice > 8)) {
     cout << "\n Make a choice .............................................: ";
     cin >> choice;
   }
@@ -85,8 +90,14 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   double m1 = hydroconst::mec2_eV; // projectile mass
   double mm = 1.0;                 // mass ratio (reduced mass)/m1;
   int xsec_mode = 0;
+  // for choices 4-7: RR cross sections generated on an energy grid
+  bool gen_xsec = false;
+  SIGMARR sigfn = nullptr;
+  double z = 0.0, emin = 0.0, emax = 0.0, edelta = 0.0;
+  int nmin = 0, lmin = 0, nmax = 0, nele = 0;
+  std::vector<double> fraction(2, 1.0);
   switch (choice) {
-  case 7:
+  case 8:
     xsec_mode = 1;
     double m2;
     cout << "\n Give target mass in atomic mass units ....: ";
@@ -99,13 +110,44 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
     cout << " energies (in eV) and cross sections ..: ";
     cin >> filename;
     break;
-  case 6:
-  case 5:
-  case 4:
   case 3:
     calcAlphaRRplasma();
     return;
+  case 4:
+  case 5:
+  case 6:
+  case 7: {
+    gen_xsec = true;
+    xsec_mode = 1; // electron-ion recombination: projectile is the electron
+    switch (choice) {
+    case 4:
+      sigfn = (SIGMARR)sigmarrscl;
+      break;
+    case 5:
+      sigfn = (SIGMARR)sigmarrnrd;
+      break;
+    case 6:
+      sigfn = (SIGMARR)sigmarrdid;
+      break;
+    default:
+      sigfn = (SIGMARR)sigmarrdir;
+      break;
+    }
+    cout << "\n Give effective nuclear charge ....................: ";
+    cin >> z;
+    z = fabs(z);
+    cout << "\n Give nmin, lmin, nmax ............................: ";
+    cin >> nmin >> lmin >> nmax;
+    cout << "\n Give number of electrons in minimum n,l shell ....: ";
+    cin >> nele;
+    // fraction of holes in the minimum n,l subshell; all subshells above it
+    // are assumed to be empty, the ones below to be filled
+    fraction[0] = 1.0 - nele / (4.0 * lmin + 2.0);
+    cout << "\n Give energy range emin, emax, delta in eV";
+    cout << " (emin<0: log scale) ..: ";
+    cin >> emin >> emax >> edelta;
     break;
+  }
   case 2:
     xsec_mode = 1;
     cout << "\n Give name of file containing";
@@ -119,40 +161,63 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
     break;
   }
 
-  // read the file into memory, counting only data lines: lines whose first
-  // non-whitespace character is '#' are comments and are skipped, as are
-  // blank lines
-  std::vector<string> rawlines;
-  fin.open(filename);
-  while (getline(fin, line))
-    rawlines.push_back(line);
-  fin.close();
+  std::vector<double> ecm, alpha;
+  std::vector<double> sig; // optional statistical uncertainties
   int nlines = 0;
-  for (const string &l : rawlines) {
-    size_t pos = l.find_first_not_of(" \t\r");
-    if (pos == string::npos || l[pos] == '#')
-      continue;
-    nlines++;
+  bool has_input_errors = false; // true if a 3rd (uncertainty) column exists
+  if (gen_xsec) {
+    // calculate the RR cross sections on an energy grid
+    nlines = int((emax - emin) / edelta) + 1;
+    ecm.resize(nlines);
+    alpha.resize(nlines);
+    sig.assign(nlines, 0.0);
+    cout << "\n " << nlines << " cross sections will be calculated.\n";
+    for (n = 0; n < nlines; n++) {
+      double eV = emin + n * edelta;
+      if (emin < 0)
+        eV = exp(log(10.0) * eV);
+      ecm[n] = eV;
+      // the sigmarr* functions return E*sigma (eV cm^2)
+      alpha[n] = sigfn(eV, z, fraction, 0, nmin, nmax, lmin) / eV;
+      cout << setw(10) << uppercase << defaultfloat << setprecision(4) << eV
+           << " " << setw(10) << uppercase << defaultfloat << setprecision(4)
+           << alpha[n] << "\n";
+    }
+    cout << "\n " << setw(5) << nlines << " cross sections calculated !\n";
+  } else {
+    // read the file into memory, counting only data lines: lines whose first
+    // non-whitespace character is '#' are comments and are skipped, as are
+    // blank lines
+    std::vector<string> rawlines;
+    fin.open(filename);
+    while (getline(fin, line))
+      rawlines.push_back(line);
+    fin.close();
+    for (const string &l : rawlines) {
+      size_t pos = l.find_first_not_of(" \t\r");
+      if (pos == string::npos || l[pos] == '#')
+        continue;
+      nlines++;
+    }
+    ecm.resize(nlines);
+    alpha.resize(nlines);
+    sig.assign(nlines, 0.0);
+    n = 0;
+    for (const string &l : rawlines) {
+      size_t pos = l.find_first_not_of(" \t\r");
+      if (pos == string::npos || l[pos] == '#')
+        continue;
+      istringstream ss(l);
+      ss >> ecm[n] >> alpha[n];
+      if (ss >> sig[n])
+        has_input_errors = true;
+      cout << setw(10) << uppercase << defaultfloat << setprecision(4) << ecm[n]
+           << " " << setw(10) << uppercase << defaultfloat << setprecision(4)
+           << alpha[n] << "\n";
+      n++;
+    }
+    cout << "\n " << setw(5) << nlines << " lines read !\n";
   }
-  std::vector<double> ecm(nlines);
-  std::vector<double> alpha(nlines);
-  std::vector<double> sig(nlines, 0.0); // optional statistical uncertainties
-  bool has_input_errors = false;        // true if a 3rd (uncertainty) column exists
-  n = 0;
-  for (const string &l : rawlines) {
-    size_t pos = l.find_first_not_of(" \t\r");
-    if (pos == string::npos || l[pos] == '#')
-      continue;
-    istringstream ss(l);
-    ss >> ecm[n] >> alpha[n];
-    if (ss >> sig[n])
-      has_input_errors = true;
-    cout << setw(10) << uppercase << defaultfloat << setprecision(4) << ecm[n]
-         << " " << setw(10) << uppercase << defaultfloat << setprecision(4)
-         << alpha[n] << "\n";
-    n++;
-  }
-  cout << "\n " << setw(5) << nlines << " lines read !\n";
   if (nlines < 2) {
     cerr << "\n Error: at least two data lines are required (found "
          << nlines << ").\n";
@@ -204,8 +269,14 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   timeinfo = localtime(&rawtime);
   fout << "#################################################################################################"
        << endl;
-  fout << "### Plasma rate coefficient from tabulated data convolved with a Maxwellian"
-       << endl;
+  if (gen_xsec)
+    fout << "### Plasma rate coefficient from "
+         << (choice == 4 ? "SCL" : choice == 5 ? "NRD"
+             : choice == 6 ? "DID" : "DIR")
+         << " cross sections convolved with a Maxwellian" << endl;
+  else
+    fout << "### Plasma rate coefficient from tabulated data convolved with a Maxwellian"
+         << endl;
   fout << "###" << endl;
   fout << "###      hydrocal revision : " << HYDROCAL_REVISION << endl;
   fout << "###               filename : " << outfile << endl;
@@ -218,10 +289,33 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   case 2:
     fout << "###                  input : cross sections in cm^2 (electron-ion recombination)\n";
     break;
+  case 4:
+    fout << "###                  input : RR cross sections in cm^2, semiclassical with Stobbe corrections (SCL)\n";
+    break;
+  case 5:
+    fout << "###                  input : RR cross sections in cm^2, nonrelativistic dipole approx. (NRD)\n";
+    break;
+  case 6:
+    fout << "###                  input : RR cross sections in cm^2, relativistic dipole approx. (DID)\n";
+    break;
+  case 7:
+    fout << "###                  input : RR cross sections in cm^2, fully retarded relativistic (DIR)\n";
+    break;
   default:
     fout << "###                  input : cross sections in cm^2 (nuclear reactions)\n";
   }
-  fout << "###             input file : " << infile << endl;
+  if (gen_xsec) {
+    fout << "###          nuclear charge : " << setprecision(6) << z << endl;
+    fout << "###                   nmin : " << nmin << endl;
+    fout << "###                   lmin : " << lmin << endl;
+    fout << "###                   nmax : " << nmax << endl;
+    fout << "### nele (nmin,lmin shell) : " << nele << endl;
+    fout << "###   energy grid (emin,de) : " << setprecision(4) << emin
+         << ", " << edelta << (emin < 0 ? " (log scale)" : " (linear scale)")
+         << endl;
+  } else {
+    fout << "###             input file : " << infile << endl;
+  }
   fout << "###        min energy (eV) : " << defaultfloat << setprecision(4) << elo << endl;
   fout << "###        max energy (eV) : " << defaultfloat << setprecision(4) << ehi << endl;
   fout << "###        no. of data pts : " << nlines << endl;
@@ -282,7 +376,7 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
     }
     double gfac = 2.0 * mm * sqrt(mm / hydroconst::pi);
     if (xsec_mode)
-      gfac *= sqrt(2.0 / m1) * hydroconst::clight_cm_s * 100.0;
+      gfac *= sqrt(2.0 / m1) * hydroconst::clight_cm_s;
     sum *= gfac;
     double ssum = gfac * sqrt(sumsig2); // uncertainty of alpha*kt^3/2
     double salpha = ssum / kt / sqrt(kt); // uncertainty of alpha
