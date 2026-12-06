@@ -665,6 +665,8 @@ void calc_sigmaRR(void) {
   int dir_max_no_channels = 99;  // for DIR convergence check
 
   cout << "\n Select type of RR calculation ?\n";
+  cout << "\n Cross section models used in options 2-5, 8, 11-14:";
+  print_cross_section_models();
   cout << "\n  1:  Bethe & Salpeter without Gaunt factors (BS)";
   cout << "\n  2:  semiclassical calculation, i.e. Bethe & Salpeter with Gaunt factors (SCL)";
   cout << "\n  3:  nonrelativistic dipole approximation (NRD)";
