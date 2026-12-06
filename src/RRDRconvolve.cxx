@@ -90,6 +90,8 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   double m1 = hydroconst::mec2_eV; // projectile mass
   double mm = 1.0;                 // mass ratio (reduced mass)/m1;
   int xsec_mode = 0;
+  // for choice 3: analytic Maxwellian convolution of the SCL cross section
+  bool analytic = false;
   // for choices 4-7: RR cross sections generated on an energy grid
   bool gen_xsec = false;
   SIGMARR sigfn = nullptr;
@@ -110,9 +112,18 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
     cout << " energies (in eV) and cross sections ..: ";
     cin >> filename;
     break;
-  case 3:
-    calcAlphaRRplasma();
-    return;
+  case 3: {
+    analytic = true;
+    xsec_mode = 1; // electron-ion recombination: projectile is the electron
+    cout << "\n Give effective nuclear charge ....................: ";
+    cin >> z;
+    z = fabs(z);
+    cout << "\n Give nmin, nmax ..................................: ";
+    cin >> nmin >> nmax;
+    cout << "\n Give number of electrons already in nmin-shell ...: ";
+    cin >> nele;
+    break;
+  }
   case 4:
   case 5:
   case 6:
@@ -184,7 +195,7 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
            << alpha[n] << "\n";
     }
     cout << "\n " << setw(5) << nlines << " cross sections calculated !\n";
-  } else {
+  } else if (!analytic) {
     // read the file into memory, counting only data lines: lines whose first
     // non-whitespace character is '#' are comments and are skipped, as are
     // blank lines
@@ -218,13 +229,13 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
     }
     cout << "\n " << setw(5) << nlines << " lines read !\n";
   }
-  if (nlines < 2) {
+  if (!analytic && nlines < 2) {
     cerr << "\n Error: at least two data lines are required (found "
          << nlines << ").\n";
     return;
   }
 
-  if (ehi <= elo) {
+  if (!analytic) {
     elo = ecm[0];
     ehi = ecm[nlines - 1];
   }
@@ -269,7 +280,10 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   timeinfo = localtime(&rawtime);
   fout << "#################################################################################################"
        << endl;
-  if (gen_xsec)
+  if (analytic)
+    fout << "### Plasma rate coefficient from SCL cross sections, analytic Maxwellian convolution"
+         << endl;
+  else if (gen_xsec)
     fout << "### Plasma rate coefficient from "
          << (choice == 4 ? "SCL" : choice == 5 ? "NRD"
              : choice == 6 ? "DID" : "DIR")
@@ -289,6 +303,9 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   case 2:
     fout << "###                  input : cross sections in cm^2 (electron-ion recombination)\n";
     break;
+  case 3:
+    fout << "###                  input : RR cross sections in cm^2, semiclassical with Stobbe corrections (SCL), analytic\n";
+    break;
   case 4:
     fout << "###                  input : RR cross sections in cm^2, semiclassical with Stobbe corrections (SCL)\n";
     break;
@@ -304,23 +321,33 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   default:
     fout << "###                  input : cross sections in cm^2 (nuclear reactions)\n";
   }
-  if (gen_xsec) {
-    fout << "###          nuclear charge : " << setprecision(6) << z << endl;
+  if (gen_xsec || analytic) {
+    fout << "###         nuclear charge : " << setprecision(6) << z << endl;
     fout << "###                   nmin : " << nmin << endl;
-    fout << "###                   lmin : " << lmin << endl;
+    if (gen_xsec)
+      fout << "###                   lmin : " << lmin << endl;
     fout << "###                   nmax : " << nmax << endl;
-    fout << "### nele (nmin,lmin shell) : " << nele << endl;
-    fout << "###   energy grid (emin,de) : " << setprecision(4) << emin
-         << ", " << edelta << (emin < 0 ? " (log scale)" : " (linear scale)")
-         << endl;
+    if (gen_xsec)
+      fout << "### nele (nmin,lmin shell) : " << nele << endl;
+    else
+      fout << "###      nele (nmin shell) : " << nele << endl;
+    if (gen_xsec) {
+      // for a log grid the spacing refers to log10(E/eV)
+      fout << "###           grid spacing : " << setprecision(4) << edelta << endl;
+      fout << "###             grid scale : " << (emin < 0 ? "log10" : "linear")
+           << endl;
+    }
   } else {
     fout << "###             input file : " << infile << endl;
   }
-  fout << "###        min energy (eV) : " << defaultfloat << setprecision(4) << elo << endl;
-  fout << "###        max energy (eV) : " << defaultfloat << setprecision(4) << ehi << endl;
-  fout << "###        no. of data pts : " << nlines << endl;
-  fout << "###    input uncertainties : "
-       << (has_input_errors ? "yes" : "no") << endl;
+  if (!analytic) {
+    fout << "###        min energy (eV) : " << defaultfloat << setprecision(4) << elo << endl;
+    fout << "###        max energy (eV) : " << defaultfloat << setprecision(4) << ehi << endl;
+    fout << "###        no. of data pts : " << nlines << endl;
+  }
+  if (choice == 1 || choice == 2)
+    fout << "###    input uncertainties : "
+         << (has_input_errors ? "yes" : "no") << endl;
   fout << "###          mass ratio mm : " << setprecision(6) << mm << endl;
   fout << "###   projectile mass (eV) : " << setprecision(6) << m1 << endl;
   if (read_temp) {
@@ -333,8 +360,15 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   }
   fout << "#################################################################################################"
        << endl;
-  fout << "###  T (K) [1]  kT (eV) [2]  alpha (cm^3/s) [3]  d_alpha (cm^3/s) [4]"
-       << "  alpha*kt^3/2 [5]  d_(alpha*kt^3/2) [6]\n";
+  fout << "###  T (K) [1]  kT (eV) [2]  alpha (cm^3/s) [3]";
+  if (choice == 1 || choice == 2)
+    fout << "  d_alpha (cm^3/s) [4]  alpha*kt^3/2 [5]  d_(alpha*kt^3/2) [6]";
+  else
+    fout << "  alpha*kt^3/2 [4]";
+  if (analytic)
+    fout << "  beta (cm^3/s) [5]  kt^(5/2)*beta [6]\n";
+  else
+    fout << "\n";
   fout << "###-----------------------------------------------------------------------------------------------\n";
 
   for (int i = 0; i <= steps; i++) {
@@ -346,48 +380,67 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
       t = tmin + i * dt;
       kt = exp(log(10.0) * t);
     }
-    double delta = 0.5 * (ecm[1] - ecm[0]);
-    double f = sqrt(ecm[0]) * exp(-ecm[0] * mm / kt);
-    if (xsec_mode)
-      f *= sqrt(ecm[0]);
-    double sum = ecm[0] < elo ? 0.0 : delta * f * alpha[0];
-    // standard error propagation: the sum is a linear combination of the
-    // input values, so (with independent errors) the variance of the
-    // contribution of each point is the square of the weighted uncertainty
-    double sumsig2 = ecm[0] < elo ? 0.0
-                                  : (delta * f * sig[0]) * (delta * f * sig[0]);
-    for (n = 1; n < nlines - 1; n++) {
-      if ((elo < ecm[n]) && (ecm[n] < ehi)) {
-        delta = 0.5 * (ecm[n + 1] - ecm[n - 1]);
-        f = sqrt(ecm[n]) * exp(-ecm[n] * mm / kt);
-        if (xsec_mode)
-          f *= sqrt(ecm[n]);
-        sum += delta * f * alpha[n];
-        sumsig2 += (delta * f * sig[n]) * (delta * f * sig[n]);
-      }
-    }
-    if (ecm[nlines - 1] <= ehi) {
-      delta = 0.5 * (ecm[nlines - 1] - ecm[nlines - 2]);
-      f = sqrt(ecm[nlines - 1]) * exp(-ecm[nlines - 1] * mm / kt);
+    double sum, ssum;
+    if (analytic) {
+      // closed-form Maxwellian average of the SCL cross section; no
+      // numerical convolution, hence no propagated uncertainty
+      sum = alphaRRplasmaSCL(kt, z, nmin, nmax, nele) * kt * sqrt(kt);
+      ssum = 0.0;
+    } else {
+      double delta = 0.5 * (ecm[1] - ecm[0]);
+      double f = sqrt(ecm[0]) * exp(-ecm[0] * mm / kt);
       if (xsec_mode)
-        f *= sqrt(ecm[nlines - 1]);
-      sum += delta * f * alpha[nlines - 1];
-      sumsig2 += (delta * f * sig[nlines - 1]) * (delta * f * sig[nlines - 1]);
+        f *= sqrt(ecm[0]);
+      sum = ecm[0] < elo ? 0.0 : delta * f * alpha[0];
+      // standard error propagation: the sum is a linear combination of the
+      // input values, so (with independent errors) the variance of the
+      // contribution of each point is the square of the weighted uncertainty
+      double sumsig2 = ecm[0] < elo ? 0.0
+                                    : (delta * f * sig[0]) * (delta * f * sig[0]);
+      for (n = 1; n < nlines - 1; n++) {
+        if ((elo < ecm[n]) && (ecm[n] < ehi)) {
+          delta = 0.5 * (ecm[n + 1] - ecm[n - 1]);
+          f = sqrt(ecm[n]) * exp(-ecm[n] * mm / kt);
+          if (xsec_mode)
+            f *= sqrt(ecm[n]);
+          sum += delta * f * alpha[n];
+          sumsig2 += (delta * f * sig[n]) * (delta * f * sig[n]);
+        }
+      }
+      if (ecm[nlines - 1] <= ehi) {
+        delta = 0.5 * (ecm[nlines - 1] - ecm[nlines - 2]);
+        f = sqrt(ecm[nlines - 1]) * exp(-ecm[nlines - 1] * mm / kt);
+        if (xsec_mode)
+          f *= sqrt(ecm[nlines - 1]);
+        sum += delta * f * alpha[nlines - 1];
+        sumsig2 += (delta * f * sig[nlines - 1]) * (delta * f * sig[nlines - 1]);
+      }
+      double gfac = 2.0 * mm * sqrt(mm / hydroconst::pi);
+      if (xsec_mode)
+        gfac *= sqrt(2.0 / m1) * hydroconst::clight_cm_s;
+      sum *= gfac;
+      ssum = gfac * sqrt(sumsig2); // uncertainty of alpha*kt^3/2
     }
-    double gfac = 2.0 * mm * sqrt(mm / hydroconst::pi);
-    if (xsec_mode)
-      gfac *= sqrt(2.0 / m1) * hydroconst::clight_cm_s;
-    sum *= gfac;
-    double ssum = gfac * sqrt(sumsig2); // uncertainty of alpha*kt^3/2
     double salpha = ssum / kt / sqrt(kt); // uncertainty of alpha
     fout << setw(10) << uppercase << defaultfloat << setprecision(4)
          << kt / hydroconst::kB_eV_K << "   " << setw(10) << uppercase
          << defaultfloat << setprecision(4) << kt << "    " << setw(10)
-         << uppercase << defaultfloat << setprecision(4) << sum / kt / sqrt(kt)
-         << "   " << setw(10) << uppercase << defaultfloat << setprecision(4)
-         << salpha << "   " << setw(10) << uppercase << defaultfloat
-         << setprecision(4) << sum << "   " << setw(10) << uppercase
-         << defaultfloat << setprecision(4) << ssum << "\n";
+         << uppercase << defaultfloat << setprecision(4) << sum / kt / sqrt(kt);
+    if (choice == 1 || choice == 2)
+      fout << "   " << setw(10) << uppercase << defaultfloat << setprecision(4)
+           << salpha;
+    fout << "   " << setw(10) << uppercase << defaultfloat << setprecision(4)
+         << sum;
+    if (analytic) {
+      double beta = betaRRplasmaSCL(kt, z, nmin, nmax, nele);
+      fout << "   " << setw(10) << uppercase << defaultfloat << setprecision(4)
+           << beta << "   " << setw(10) << uppercase << defaultfloat
+           << setprecision(4) << beta * kt * kt * sqrt(kt);
+    } else if (choice == 1 || choice == 2) {
+      fout << "   " << setw(10) << uppercase << defaultfloat << setprecision(4)
+           << ssum;
+    }
+    fout << "\n";
   }
   fout.close();
   if (read_temp)

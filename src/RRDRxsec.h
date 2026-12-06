@@ -187,12 +187,6 @@ double betaRRplasmaSCL(double kt, double z, int nmin, int nmax, int nele);
 void calc_sigmaRR(void);
 
 ///////////////////////////////////////////////////////////////
-/**
- * @brief calculate RR rate coefficient from cross section stored in file
- */
-void calcAlphaRRplasma(void);
-
-///////////////////////////////////////////////////////////////
 /** 
  * @brief initializes arrays for interpolation
  */
