@@ -75,14 +75,18 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   cout << "\n is carried out analytically without numerical convolution.\n";
 
   cout << "\n The RR cross sections of options 4-7 (SCL, NRD, DID, DIR)";
-  cout << "\n are calculated internally on an energy grid and convolved";
-  cout << "\n numerically like the cross sections read from a file.\n";
-
+  cout << "\n are calculated internally once on an energy grid and convolved";
+  cout << "\n numerically like the cross sections read from a file.";
+  cout << "\n This is the faster route for the slow DID/DIR models."; 
+  cout << "\n The same integral is also available from 'Plasma";
+  cout << "\n rate coeff. from theoretical cross sections' (group 6 item 4):";
+  cout << "\n adaptive Gauss quadrature re-evaluates sigma at every temperature";
+  cout << "\n and is the only scheme that can convolve narrow DR resonances.\n";
   cout << "\n Convolute what?";
   cout << "\n Cross section models used in options 3-7:";
   print_cross_section_models();
-  cout << "\n   1: plasma rate coefficient from rate coefficients in a file (e-i)";
-  cout << "\n   2: plasma rate coefficient from cross sections in a file (e-i)";
+  cout << "\n   1: plasma rate coefficient from rate coefficients in a file";
+  cout << "\n   2: plasma rate coefficient from cross sections in a file";
   cout << "\n   3: SCL cross section, analytic Maxwellian convolution (exact)";
   cout << "\n   4: SCL cross section on an energy grid, numerical convolution";
   cout << "\n   5: NRD cross section on an energy grid, numerical convolution";
@@ -91,15 +95,10 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   cout << "\n   7: DIR cross section on an energy grid, numerical convolution";
   cout << "\n      (very slow)";
   cout << "\n   8: nuclear reaction cross sections from file";
-  cout << "\n Note: options 4-7 evaluate the cross section once on the grid and";
-  cout << "\n reuse it for all temperatures - the faster route for the slow";
-  cout << "\n DID/DIR models. The same integral is also available from 'Plasma";
-  cout << "\n rate coeff. from theoretical cross sections' (group 6 item 4):";
-  cout << "\n adaptive Gauss quadrature re-evaluates sigma at every temperature";
-  cout << "\n and is the only scheme that can convolve narrow DR resonances.";
   while ((choice < 1) || (choice > 8)) {
-    cout << "\n Make a choice .............................................: ";
+    cout << "\n Make a choice (0 quits) ...................................: ";
     choice = read_menu_choice();
+    if (choice==0) return;
   }
 
   double m1 = hydroconst::mec2_eV; // projectile mass
