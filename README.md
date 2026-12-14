@@ -119,7 +119,7 @@ Each test case in `doc/examples/` is a `.hcin` input file.
 
 ## Tests
 
-16 CTest cases compare output against the reference data in `doc/examples/`:
+17 CTest cases compare output against the reference data in `doc/examples/`:
 
 ```bash
 ctest --test-dir build --output-on-failure

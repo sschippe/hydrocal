@@ -1,0 +1,21 @@
+# Normalize text files to LF in the repository and in checkouts, so that
+# scripts and sources are not corrupted on Windows clones.
+* text=auto eol=lf
+
+# Shell scripts must stay LF and executable
+*.sh text eol=lf
+*.bash text eol=lf
+
+# Fortran sources (autostructure, JAC)
+*.f text
+*.f95 text
+
+# Binaries
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.exe binary
+*.dll binary
+*.a binary
+*.so binary

@@ -12,7 +12,6 @@ build-win/
 
 # Auto-generated files
 buildinfo.h
-src/stubs/buildinfo.h
 doc/buildinfo.txt
 
 # Output files
@@ -64,9 +63,3 @@ hydrocal_win.zip
 doc/html/
 doc/latex/
 .aider*
-
-# Web interface
-web/.venv/
-web/jobs/
-web/**/__pycache__/
-.pytest_cache/

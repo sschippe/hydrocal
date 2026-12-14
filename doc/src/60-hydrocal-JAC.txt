@@ -16,7 +16,7 @@
  * JAC is a modern, fully-relativistic atomic code being developed under the lead of Stephan Fritzsche (HI Jena).
  * Comprehensive information (and the code)  is available at [github.com/OpenJAC](https://github.com/OpenJAC/JAC.jl).
  *
- * The [JAC User Guide](../../JAC/Fritzsche_UserGuide-JAC.pdf) provides theoretical background and, in itself, is a comprehensive collection of atomic-physics knowledge.
+ * The [JAC User Guide](https://github.com/OpenJAC/JAC.jl/blob/master/docs/UserGuide-Jac.pdf) (maintained at [github.com/OpenJAC](https://github.com/OpenJAC/JAC.jl)) provides theoretical background and, in itself, is a comprehensive collection of atomic-physics knowledge.
  *
  * JAC is coded in the programming language [Julia](https://julialang.org) which runs on many platforms, among others, Linux and Windows. 
  * 
