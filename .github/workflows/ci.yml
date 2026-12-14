@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  linux:
+    name: Linux build & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install optional dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libboost-all-dev libflint-dev libfltk1.4-dev libcairo2-dev
+      - name: Configure
+        run: cmake -B build -S . -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build -j
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  windows-cross:
+    name: Windows cross-build (mingw-w64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install mingw-w64
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-x86-64
+      - name: Configure
+        run: >
+          cmake -B build-win -S .
+          -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw-x86_64.cmake
+          -DCMAKE_BUILD_TYPE=Release
+      - name: Build and package
+        run: cmake --build build-win --target win-zip -j
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: hydrocal_win
+          path: hydrocal_win.zip
