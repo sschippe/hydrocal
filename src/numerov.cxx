@@ -11,10 +11,13 @@
  */
 
 #include "numerov.h"
+#include "outputheader.h"
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <sstream>
+#include <string>
 
 using namespace std;
 
@@ -195,6 +198,18 @@ void WritePsi(double xlo, double xhi, double dx, int npts, double *V,
   }
 
   ofstream of(filename);
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  outputheader::write(
+      of,
+      "Normalized wave function Psi(x) and potential V(x) from Numerov "
+      "integration",
+      string(filename),
+      {{"x range [xlo, xhi]", fnum(xlo) + " .. " + fnum(xhi)},
+       {"number of grid points", to_string(npts)}});
   double xout = xlo;
   for (n = 0; n < npts; n++) {
     double x = xlo + n * dx;

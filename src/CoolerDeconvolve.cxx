@@ -27,6 +27,8 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
+#include <string>
 #include <vector>
 #include "stdin_guard.h"
 
@@ -67,13 +69,6 @@ bool EcmCooler(double &Ecm, double z, COOLER cooler, double cooling_energy,
  * (doi: 10.1103/PhysRevA.53.1413)
  */
 void CoolerDeconvolve(void) {
-  // *****************************  time stamp
-  // **************************************
-  time_t rawtime;
-  struct tm *timeinfo;
-  time(&rawtime);
-  timeinfo = localtime(&rawtime);
-
   // ****************************** read data
   // *******************************************
   string filename;
@@ -298,36 +293,31 @@ void CoolerDeconvolve(void) {
     outfilename.append("."); // no extension present: append separator
   outfilename.append("dcv");
   fout.open(outfilename, fstream::out);
-  fout << "####################################################################"
-          "##########################"
-       << endl;
-  fout << "### Cooler deconvolution of rate-coefficient data from an "
-          "electron-ion merged-beams experiment"
-       << endl;
-  fout << "###" << endl;
-  fout << "###  hydrocal revision     : " << HYDROCAL_REVISION
-       << endl; // defined in buildinfo.h
-  fout << "###               filename : " << outfilename << endl;
-  fout << "###         input filename : " << filename << endl;
-  fout << "###    number of data sets : " << npts << endl;
-  fout << "###      start date & time : " << asctime(timeinfo);
-  cooler.Print(fout);
-  fout << "###    cooling energy (eV) : " << cooling_energy << endl;
-  fout << "###           ion mass (u) : " << ion_mass << endl;
-  fout << "### min Ecm step size (cm) : " << dEcm_min << endl;
-  fout << "### integr. step size (cm) : " << dz << endl;
-  fout << "###          accuracy goal : " << eps << endl;
-  fout << "###   number of iterations : " << iteration_counter << endl;
-  fout << "###  max no. of iterations : " << maxiter << endl;
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  vector<outputheader::line_t> meta;
+  meta.push_back({"input filename", filename});
+  meta.push_back({"number of data sets", to_string(npts)});
+  cooler.Print(meta);
+  meta.push_back({"cooling energy (eV)", fnum(cooling_energy)});
+  meta.push_back({"ion mass (u)", fnum(ion_mass)});
+  meta.push_back({"min Ecm step size (cm)", fnum(dEcm_min)});
+  meta.push_back({"integr. step size (cm)", fnum(dz)});
+  meta.push_back({"accuracy goal", fnum(eps)});
+  meta.push_back({"number of iterations", to_string(iteration_counter)});
+  meta.push_back({"max no. of iterations", to_string(maxiter)});
   if (iteration_counter >= maxiter) {
-    fout << "###   max number of iterations exceeded, iteration has not "
-            "converged to the desired accuracy"
-         << endl;
+    meta.push_back({"note", "max number of iterations exceeded, iteration "
+                             "has not converged to the desired accuracy"});
   }
-  fout << "####################################################################"
-          "########################################"
-          "####################################################################"
-       << endl;
+  outputheader::write(
+      fout,
+      "Cooler deconvolution of rate-coefficient data from an electron-ion "
+      "merged-beams experiment",
+      outfilename, meta);
   fout << "### CM energy (eV) [1]   alpha_deconv (cm3/s) [2]   error_deconv "
           "(cm3/s) [3]   alpha_orig (cm3/s) [4]   "
           "error_orig (cm3/s) [5]   alpha_test (cm3/s) [6]   "

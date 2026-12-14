@@ -1,25 +1,29 @@
-###########################################################
-### hydcrocal cooler recombination rate-coefficient
-### revision           : 2139
-### filename           : U92RR.crr
-### kTpar (meV)        :    0.045
-### kTperp (meV)       :    1.000
-### RR calculation type: SCL
-### nuclear charge z   : 92.00
+####################################################################################################
+### Cooler recombination rate-coefficient
+###
+###           hydrocal version : 1.0.5
+###          hydrocal revision : 2152
+###                     git id : v1.0.4-28-g2350065-dirty
+###                   filename : U92RR.crr
+###          start date & time : Mon Dec 14 17:12:32 2026
+###                kTpar (meV) :    0.045
+###               kTperp (meV) :    1.000
+###        RR calculation type : SCL
+###           nuclear charge z : 92.00
 ### lowest occupied subshell
-###      nmin          : 1
-###      lmin          : 0
-###      nele          : 0
+###                       nmin : 1
+###                       lmin : 0
+###                       nele : 0
 ### highest occupied subshell
-###      nmax          : 999
+###                       nmax : 999
 ### parameters of numerical integration
-###    Legendre points : 12
-###    Laguerre points : 4
+###            Legendre points : 12
+###            Laguerre points : 4
 ### input for energy range
-###    emin : -5.000000   (=    1e-05 eV)
-###    emax : 3.000000   (=     1000 eV)
-###  edelta : 0.100000   ( 10 points per decade)
-###########################################################
+###                       emin : -5.000000   (= 0.000010 eV)
+###                       emax : 3.000000   (= 1000.000000 eV)
+###                     edelta : 0.100000   (10 points per decade)
+###
 ###  E (eV) [1]   alpha (cm3/s) [2]   norm [3]
 ###--------------------------------------------------------
        1e-05,       4.92338e-07,     0.999514

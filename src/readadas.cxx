@@ -13,6 +13,7 @@
 #include "hydroconst.h"
 #include "hydromath.h"
 #include "buildinfo.h"
+#include "outputheader.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -354,47 +355,42 @@ void ADASadf09::write_ratecoef() {
     return;
   }
 
-  time_t rawtime;
-  time(&rawtime);
-
-  fout << "####################################################################"
-          "############"
-       << endl;
-  fout << "### Total DR rate coefficient (cm^3/s) from ADAS ADF09 file" << endl;
-  fout << "###" << endl;
-  fout << "###  hydrocal revision     : " << HYDROCAL_REVISION << endl;
-  fout << "###               filename : " << outname << endl;
-  fout << "###      start date & time : " << asctime(localtime(&rawtime));
-  fout << "###             ADF09 file : " << s_filename << endl;
-  fout << "###     isoelectronic seq. : " << c3_isoseq << endl;
-  fout << "###       nuclear charge Z : " << ui_nuccharge << endl;
-  fout << "###               coupling : " << c3_coupling << endl;
-  fout << "###        resolved levels : " << ui_nlvl << endl;
-  fout << "###     original temp. pts : " << vd_te.size() << endl;
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  vector<outputheader::line_t> meta;
+  meta.push_back({"ADF09 file", s_filename});
+  meta.push_back({"isoelectronic seq.", string(c3_isoseq)});
+  meta.push_back({"nuclear charge Z", to_string(ui_nuccharge)});
+  meta.push_back({"coupling", string(c3_coupling)});
+  meta.push_back({"resolved levels", to_string(ui_nlvl)});
+  meta.push_back({"original temp. pts", to_string(vd_te.size())});
   if (logscale_flag) {
-    fout << "###          log10(Tmin/K) : " << Tmin << endl;
-    fout << "###          log10(Tmax/K) : " << Tmax << endl;
-    fout << "###                Tdelta  : " << Tdelta << endl;
+    meta.push_back({"log10(Tmin/K)", fnum(Tmin)});
+    meta.push_back({"log10(Tmax/K)", fnum(Tmax)});
+    meta.push_back({"Tdelta", fnum(Tdelta)});
+  } else {
+    meta.push_back({"Tmin (K)", fnum(Tmin)});
+    meta.push_back({"Tmax (K)", fnum(Tmax)});
+    meta.push_back({"Tdelta (K)", fnum(Tdelta)});
   }
-  else {
-    fout << "###               Tmin (K) : " << Tmax << endl;
-    fout << "###               Tmax (K) : " << Tmax << endl;
-    fout << "###             Tdelta (K) : " << Tdelta << endl;
-  }
-  fout << "###     no. of grid points : " << npts << endl;
-  fout << "###               column 1 : Temperature (K)" << endl;
-  fout << "###               column 2 : Temperature (eV)" << endl;
-  fout << "###               column 3 : DR rate coefficient summed over resolved levels "
-          "(cm^3/s)"
-       << endl;
+  meta.push_back({"no. of grid points", to_string(npts)});
+  meta.push_back({"column 1", "Temperature (K)"});
+  meta.push_back({"column 2", "Temperature (eV)"});
+  meta.push_back({"column 3",
+                  "DR rate coefficient summed over resolved levels (cm^3/s)"});
   if (!vd_alft.empty()) {
-    fout << "###               column 4 : Total DR rate coefficient including unresolved Rydberg levels"
-            "table (cm^3/s)"
-         << endl;
+    meta.push_back(
+        {"column 4",
+         "Total DR rate coefficient including unresolved Rydberg levels "
+         "table (cm^3/s)"});
   }
-  fout << "####################################################################"
-          "############"
-       << endl;
+  outputheader::write(fout,
+                      "Total DR rate coefficient (cm^3/s) from ADAS ADF09 "
+                      "file",
+                      outname, meta);
   fout << "# T (K) [1]   kT (eV) [2]   alpha_sum (cm^3/s) [3]";
   if (!vd_alft.empty())
     fout << "   alpha_alft (cm^3/s) [4]";

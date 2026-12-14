@@ -13,6 +13,7 @@
 #include "LevelPopulations.h"
 #include "autoso1.h"
 #include "buildinfo.h"
+#include "outputheader.h"
 #include "hydromath.h"
 #include "hydroconst.h"
 #include "matrix.h"
@@ -286,35 +287,25 @@ int compute_level_populations(const string &filename, const LevelPopParams &para
   const size_t population_columns = 2 + plot_levels.size();
   const size_t columns = level_columns + population_columns;
 
-  time_t rawtime;
-  time(&rawtime);
-  struct tm *timeinfo = localtime(&rawtime);
-  auto metadata = [&](const string &label, const string &value) {
-    output_file << "###" << setw(27) << label << " : " << value << "\n";
-  };
   auto scientific_string = [](double value) {
     ostringstream value_string;
     value_string << scientific << setprecision(6) << value;
     return value_string.str();
   };
-  char start_date[32];
-  strftime(start_date, sizeof(start_date), "%Y-%m-%d %H:%M:%S", timeinfo);
-  output_file << "###" << string(98, '#') << "\n";
-  output_file << "### Level population dynamics from radiative rates\n";
-  output_file << "###\n";
-  metadata("hydrocal revision", HYDROCAL_REVISION);
-  metadata("filename", output_filename);
-  metadata("input filename", filename);
-  metadata("number of data sets", to_string(max(nlevels, ntimes)));
-  metadata("start date & time", start_date);
-  metadata("number of levels", to_string(nlevels));
-  metadata("plotted levels", to_string(plot_levels.size()));
-  metadata("electron temperature (eV)", temperature_string.str());
-  metadata("first time point (s)", scientific_string(params.t_start));
-  metadata("last time point (s)", scientific_string(params.t_end));
-  metadata("number of time points", to_string(ntimes));
-  metadata("minimum lifetime (s)", scientific_string(params.lifetime_min));
-  output_file << "###" << string(98, '#') << "\n";
+  vector<outputheader::line_t> meta = {
+      {"input filename", filename},
+      {"number of data sets", to_string(max(nlevels, ntimes))},
+      {"number of levels", to_string(nlevels)},
+      {"plotted levels", to_string(plot_levels.size())},
+      {"electron temperature (eV)", temperature_string.str()},
+      {"first time point (s)", scientific_string(params.t_start)},
+      {"last time point (s)", scientific_string(params.t_end)},
+      {"number of time points", to_string(ntimes)},
+      {"minimum lifetime (s)", scientific_string(params.lifetime_min)},
+  };
+  outputheader::write(output_file,
+                      "Level population dynamics from radiative rates",
+                      output_filename, meta);
   output_file << "### K [1]   LV [2]   T [3]   configuration + label [4]"
                  "   (EK-E1)/eV [5]   lifetime/s [6]   time/s [7]";
   for (size_t k = 0; k < plot_levels.size(); k++)

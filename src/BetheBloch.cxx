@@ -10,11 +10,13 @@
  *
  */
 #include "hydroconst.h"
+#include "outputheader.h"
 #include <cstdlib>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <math.h>
+#include <sstream>
 #include <string>
 #include <vector>
 #include "stdin_guard.h"
@@ -250,6 +252,26 @@ int BetheBloch() {
   cin >> filename;
   cout << endl << endl;
   ofstream fout(filename);
+
+  string composition;
+  ostringstream comp;
+  for (int n = 1; n <= number_of_composits; n++) {
+    if (n > 1)
+      comp << ", ";
+    comp << "Z=" << zt[n] << ", A=" << at[n] << ", w=" << wt[n];
+  }
+  composition = comp.str();
+  outputheader::write(
+      fout,
+      "Bethe-Bloch energy loss and stopping power of a heavy charged "
+      "particle in dense matter",
+      filename,
+      {{"projectile charge", std::to_string(zp)},
+       {"projectile mass (u)", std::to_string(ap)},
+       {"initial energy (MeV)", std::to_string(ep0)},
+       {"step width (um)", std::to_string(dx * 1e4)},
+       {"target density (g/cm^3)", std::to_string(density)},
+       {"target composition", composition}});
   fout << "       x            E         DELTA E        -dE/dx     ";
   for (int n = 1; (n <= number_of_composits) && (number_of_composits > 1);
        n++) {

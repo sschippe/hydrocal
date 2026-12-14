@@ -1,3 +1,16 @@
+####################################################################################################
+### n-resolved field ionization survival probabilities averaged over l
+###
+###           hydrocal version : 1.0.5
+###          hydrocal revision : 2152
+###                     git id : v1.0.4-28-g2350065-dirty
+###                   filename : S3soft.fn
+###          start date & time : Mon Dec 14 17:15:01 2026
+###                       qion : 3
+###                 ecool (eV) : 450
+###                  ncascstep : 0
+###       previous calculation : S3soft_c.fnl
+###
     1            1
     2            1
     3            1

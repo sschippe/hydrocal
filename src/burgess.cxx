@@ -12,10 +12,12 @@
  *
  */
 #include "hydroconst.h"
+#include "outputheader.h"
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <math.h>
+#include <sstream>
 #include <stdio.h>
 #include <string>
 #include "stdin_guard.h"
@@ -216,6 +218,24 @@ void BurgessPIxsec(void) {
   printf("\n The effective quantum number is ........ nu = %7.4f\n", nu);
 
   fout.open(filename);
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  outputheader::write(
+      fout,
+      "Outer shell photoionization of ions with one open nl^w shell "
+      "(Burgess formula)",
+      filename,
+      {{"n", to_string(n)},
+       {"l", to_string(l)},
+       {"w", to_string(w)},
+       {"ionization energy (eV)", fnum(eI)},
+       {"charge state z", fnum(z)},
+       {"quantum defect mu0", fnum(mu0)},
+       {"mu1 (linear term)", fnum(mu1)},
+       {"max electron energy (Ryd)", fnum(emax)}});
   cout << "\n";
   for (e = 0.0; e <= 1.02 * emax; e += 0.05 * emax) {
     mu = mu0 + e * mu1;

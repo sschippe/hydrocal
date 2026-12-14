@@ -40,6 +40,8 @@ file.
 #include <iostream>
 #include <omp.h>
 #include <random> // random number generators and distributions
+#include <sstream>
+#include <string>
 #include "stdin_guard.h"
 
 using namespace std;
@@ -360,12 +362,6 @@ void CoolerMonteCarlo(void) {
   cout << endl << " Give the number of Monte-Carlo iterations .............: ";
   cin >> nMC;
 
-  // *****************************  time stamp
-  // **************************************
-  time_t rawtime;
-  struct tm *timeinfo;
-  time(&rawtime);
-  timeinfo = localtime(&rawtime);
   // ********************* open output file and write header
   // ************************
   string outfilename, extension;
@@ -381,72 +377,65 @@ void CoolerMonteCarlo(void) {
   outfilename += extension;
 
   fout.open(outfilename, fstream::out);
-  fout << "####################################################################"
-          "########################################"
-          "###########"
-       << endl;
-  if (distri_flag) {
-    fout << "### CM-energy distribution from a Monte-Carlo simulation of an "
-            "electron-ion merged-beams experiment"
-         << endl;
-  } else {
-    fout << "### Rate coefficients from a Monte-Carlo simulation of an "
-            "electron-ion merged-beams experiment"
-         << endl;
-  }
-  fout << "###" << endl;
-  fout << "###            Publication : Eur. Phys. J. D 78, 122 (2024)" << endl;
-  fout << "###                    DOI : https://doi.org/10.1140/epjd/s10053-024-00914-7" << endl;
-  fout << "###" << endl;
-  fout << "###      hydrocal revision : " << HYDROCAL_REVISION
-       << endl; // defined in buildinfo.h
-  fout << "###               filename : " << outfilename << endl;
-  fout << "###      start date & time : " << asctime(timeinfo);
-  cooler.Print(fout);
-  fout << "###            DR filename : " << theo_filename << endl;
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  vector<outputheader::line_t> meta;
+  meta.push_back({"Publication", "Eur. Phys. J. D 78, 122 (2024)"});
+  meta.push_back(
+      {"DOI", "https://doi.org/10.1140/epjd/s10053-024-00914-7"});
+  cooler.Print(meta);
+  meta.push_back({"DR filename", theo_filename});
   if (!RRonly_flag) {
-    fout << "###           level number : " << level_number << endl;
-    fout << "###   DR energy shift (eV) : " << eDRshift << endl;
+    meta.push_back({"level number", to_string(level_number)});
+    meta.push_back({"DR energy shift (eV)", fnum(eDRshift)});
   }
-  if (fast_flag) {
-    fout << "###              electrons : faster then ions" << endl;
-  } else {
-    fout << "###              electrons : slower then ions" << endl;
-  }
+  meta.push_back({"electrons", fast_flag ? "faster than ions"
+                                         : "slower than ions"});
   if (distri_flag) {
-    fout << "### nominal CM energy (eV) : " << eCMdistri << endl;
+    meta.push_back({"nominal CM energy (eV)", fnum(eCMdistri)});
     double Elab = fast_flag ? EscFromEcm(eCMdistri, Ecool, ion_mass)
                             : EscFromEcm(-eCMdistri, Ecool, ion_mass);
-    fout << "###     -> LAB energy (eV) : " << Elab << endl;
+    meta.push_back({"LAB energy (eV)", fnum(Elab)});
   } else {
-    fout << "###            RR Zeff     : " << RRzeff << endl;
-    fout << "###            RR nmin     : " << RRnmin << endl;
-    fout << "###            RR lmin     : " << RRlmin << endl;
-    fout << "###            RR nele     : " << RRnele << endl;
-    fout << "###            RR nmax     : " << RRnmax << endl;
+    meta.push_back({"RR Zeff", fnum(RRzeff)});
+    meta.push_back({"RR nmin", to_string(RRnmin)});
+    meta.push_back({"RR lmin", to_string(RRlmin)});
+    meta.push_back({"RR nele", to_string(RRnele)});
+    meta.push_back({"RR nmax", to_string(RRnmax)});
   }
-  fout << "###    cooling energy (eV) : " << Ecool << endl;
-  fout << "###    ion mass (u)        : " << ion_mass << endl;
-  fout << "###    ion charge          : " << ion_charge << endl;
-  fout << "###    ion delta_p/p       : " << ion_deltap_over_p << endl;
-  fout << "###    ion gamma           : " << ion_gamma << endl;
-  fout << "###    ion beta            : " << ion_beta << endl;
-  fout << "###    ion delta_beta/beta : " << ion_delta_beta / ion_beta << endl;
-  fout << "###    ion kTperp (meV)    : " << ion_ktperp * 1000.0 << endl;
-  fout << "###  electron kTpar  (meV) : " << ele_ktpar * 1000.0 << endl;
-  fout << "###  electron kTperp (meV) : " << ele_ktperp * 1000.0 << endl;
+  meta.push_back({"cooling energy (eV)", fnum(Ecool)});
+  meta.push_back({"ion mass (u)", fnum(ion_mass)});
+  meta.push_back({"ion charge", fnum(ion_charge)});
+  meta.push_back({"ion delta_p/p", fnum(ion_deltap_over_p)});
+  meta.push_back({"ion gamma", fnum(ion_gamma)});
+  meta.push_back({"ion beta", fnum(ion_beta)});
+  meta.push_back({"ion delta_beta/beta", fnum(ion_delta_beta / ion_beta)});
+  meta.push_back({"ion kTperp (meV)", fnum(ion_ktperp * 1000.0)});
+  meta.push_back({"electron kTpar (meV)", fnum(ele_ktpar * 1000.0)});
+  meta.push_back({"electron kTperp (meV)", fnum(ele_ktperp * 1000.0)});
   if ((RRonly_flag) && (eCMmin < 0.0)) {
-    fout << "### log min CM energy (eV) : " << eCMmin << endl;
-    fout << "### log max CM energy (eV) : " << eCMmax << endl;
+    meta.push_back({"log min CM energy (eV)", fnum(eCMmin)});
+    meta.push_back({"log max CM energy (eV)", fnum(eCMmax)});
   } else {
-    fout << "###     min CM energy (eV) : " << eCMmin << endl;
-    fout << "###     max CM energy (eV) : " << eCMmax << endl;
+    meta.push_back({"min CM energy (eV)", fnum(eCMmin)});
+    meta.push_back({"max CM energy (eV)", fnum(eCMmax)});
   }
-  fout << "###     eCM bin width (eV) : " << eCMbinwidth << endl;
-  fout << "### max output energy (eV) : " << eCMoutmax << endl;
-  fout << "###     no. of energy bins : " << nbin << endl;
-  fout << "###            random seed : " << seed << endl;
-  fout << "### Monte-Carlo iterations : " << nMC << endl;
+  meta.push_back({"eCM bin width (eV)", fnum(eCMbinwidth)});
+  meta.push_back({"max output energy (eV)", fnum(eCMoutmax)});
+  meta.push_back({"no. of energy bins", to_string(nbin)});
+  meta.push_back({"random seed", to_string(seed)});
+  meta.push_back({"Monte-Carlo iterations", to_string(nMC)});
+  outputheader::write(
+      fout,
+      distri_flag
+          ? "CM-energy distribution from a Monte-Carlo simulation of an "
+            "electron-ion merged-beams experiment"
+          : "Rate coefficients from a Monte-Carlo simulation of an "
+            "electron-ion merged-beams experiment",
+      outfilename, meta);
   if (!distri_flag) {
     fout << "##################################################################"
             "########################################"

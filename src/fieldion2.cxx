@@ -13,9 +13,11 @@
 #include "hydroconst.h"
 #include "hydromath.h"
 #include "numerov.h"
+#include "outputheader.h"
 #include <fstream>
 #include <iomanip>
 #include <math.h>
+#include <sstream>
 #include <vector>
 #include "stdin_guard.h"
 
@@ -402,6 +404,18 @@ double match(double xlo, double xhi, double dx, double *xmatch, double Z2,
     printf("                     phaseshift : %15.10g\n", phaseshift);
 
     ofstream fout("Nunbound.dat");
+    auto fnum = [](double v) {
+      ostringstream s;
+      s << v;
+      return s.str();
+    };
+    outputheader::write(
+        fout,
+        "Normalized unbound wave function from field-ionization calculation",
+        "Nunbound.dat",
+        {{"electron energy E (a.u.)", fnum(E)},
+         {"field strength F (a.u.)", fnum(F)},
+         {"m", to_string(m)}});
     double x = xlo, y, xout = xlo, dxout = 0.01;
     for (int n = 0; n < npts - 1; n++) {
       if (x >= xout) {

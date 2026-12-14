@@ -8,6 +8,7 @@
 #include "fele.h"
 #include "hydroconst.h"
 #include "hydromath.h"
+#include "outputheader.h"
 #include <cmath>
 #include <cstring>
 #include <fstream>
@@ -160,13 +161,14 @@ void convolve_TOPbase_PI(void) {
     cout << "\n Give name of output file ................................: ";
     cin >> filename;
     fout.open(filename);
-    if (raw_flag) {
-      fout << "# TOPbase raw PI cross sections\n";
-    } else {
-      fout << "# TOPbase interpolated PI cross sections\n";
-    }
-    fout << "# " << asymb[Znucl - 1] << Qcharge << "+ " << term_string
-         << " (statistical weight: " << Ssearch * (2 * Lsearch + 1) << ")\n";
+    outputheader::write(
+        fout,
+        string("TOPbase photoionization cross sections, ") +
+            (raw_flag ? "raw data" : "linearly interpolated"),
+        filename,
+        {{"ion", asymb[Znucl - 1] + to_string(Qcharge) + "+"},
+         {"term", term_string},
+         {"statistical weight", to_string(Ssearch * (2 * Lsearch + 1))}});
     fout << "      Erel           s" << term_string << "\n";
     fout << "      (eV)           (Mb)\n";
     if (raw_flag) {
@@ -240,9 +242,14 @@ void convolve_TOPbase_PI(void) {
        << " energies.\n";
   cout << "\n Progress: ";
   fout.open(filename);
-  fout << "# TOPbase convoluted PI cross sections\n";
-  fout << "# " << asymb[Znucl - 1] << Qcharge << "+ " << term_string
-       << " (statistical weight: " << Ssearch * (2 * Lsearch + 1) << ")\n";
+  outputheader::write(
+      fout,
+      "TOPbase photoionization cross sections convolved with a Gaussian",
+      filename,
+      {{"ion", asymb[Znucl - 1] + to_string(Qcharge) + "+"},
+       {"term", term_string},
+       {"statistical weight", to_string(Ssearch * (2 * Lsearch + 1))},
+       {"fwhm mode", to_string(fwhm_mode)}});
   fout << "      Erel           fwhm        s" << term_string << "\n";
   fout << "      (eV)           (eV)        (Mb)\n";
 

@@ -1,3 +1,15 @@
+####################################################################################################
+### Lifetimes of hydrogenic ions (nonrelativistic dipole rates)
+###
+###           hydrocal version : 1.0.5
+###          hydrocal revision : 2152
+###                     git id : v1.0.4-28-g2350065-dirty
+###                   filename : Hlifetimes.tau
+###          start date & time : Mon Dec 14 17:12:34 2026
+###             nuclear charge : 1
+###                      max n : 10
+###                     output : lifetimes in s
+###
             1           0           0           0           0           0           0           0           0           0
             1  1.59533e-09           0           0           0           0           0           0           0           0
   1.58303e-07  5.26858e-09  1.54592e-08           0           0           0           0           0           0           0

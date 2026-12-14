@@ -14,11 +14,14 @@
 #include "fele.h"
 #include "hydroconst.h"
 #include "lifetime.h"
+#include "outputheader.h"
 #include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <iomanip>
+#include <sstream>
+#include <string>
 #include <iostream>
 #include <vector>
 #include "stdin_guard.h"
@@ -215,44 +218,42 @@ new_nmax:
   filename = fn + ".str";
   fout.open(filename);
 
-  fout << "kTpar                : " << setw(10) << fixed << setprecision(5)
-       << ktpar * 1000 << " meV\n";
-  fout << "kTperp               : " << setw(10) << setprecision(5)
-       << ktperp * 1000 << " meV\n";
-  fout << "ion charge state     : " << setw(10) << setprecision(5) << q << "\n";
-  fout << "core radiative rate  : " << setw(10) << setprecision(4)
-       << defaultfloat << arI << " /s \n";
+  auto fnum = [](int prec, double v, const char *unit = 0) {
+    ostringstream s;
+    s << setw(10) << fixed << setprecision(prec) << v;
+    if (unit)
+      s << " " << unit;
+    return s.str();
+  };
+  vector<outputheader::line_t> meta;
+  meta.push_back({"kTpar", fnum(5, ktpar * 1000, "meV")});
+  meta.push_back({"kTperp", fnum(5, ktperp * 1000, "meV")});
+  meta.push_back({"ion charge state", fnum(5, q)});
+  meta.push_back({"core radiative rate", fnum(4, arI, "/s")});
   if (hydrogenic) {
-    fout << "type II rad. rates   : hydrogenic\n";
-    fout << "ion core filled up to: n = " << setw(2) << ncore
-         << ", l = " << setw(2) << lcore << "\n";
-    fout << "highest final shell  : n = " << setw(2) << nmin - 1 << "\n";
+    meta.push_back({"type II rad. rates", "hydrogenic"});
+    meta.push_back({"ion core filled up to",
+                    "n = " + to_string(ncore) + ", l = " + to_string(lcore)});
+    meta.push_back({"highest final shell", "n = " + to_string(nmin - 1)});
   } else {
-    fout << "type II rad. rate    : " << setw(10) << setprecision(4) << arII
-         << " /s \n";
+    meta.push_back({"type II rad. rate", fnum(4, arII, "/s")});
   }
-  fout << "Aa0                  : " << setw(10) << setprecision(4) << aa0
-       << " /s \n";
+  meta.push_back({"Aa0", fnum(4, aa0, "/s")});
   if (model == 1) {
-    fout << "l-decay coefficient 1: " << setw(10) << setprecision(4) << ld1
-         << "\n";
-    fout << "l-decay coefficient 2: " << setw(10) << setprecision(4) << ld2
-         << "\n";
-    fout << "l-decay coefficient 3: " << setw(10) << setprecision(4) << ld3
-         << "\n";
-    fout << "l-decay coefficient 4: " << setw(10) << setprecision(4) << ld4
-         << "\n";
+    meta.push_back({"l-decay coefficient 1", fnum(4, ld1)});
+    meta.push_back({"l-decay coefficient 2", fnum(4, ld2)});
+    meta.push_back({"l-decay coefficient 3", fnum(4, ld3)});
+    meta.push_back({"l-decay coefficient 4", fnum(4, ld4)});
   }
-  fout << "factor               : " << setw(10) << setprecision(4) << factor
-       << " eV2 cm2 s\n";
-  fout << "series limit         : " << setw(10) << setprecision(5) << fixed
-       << slim << " eV\n";
+  meta.push_back({"factor", fnum(4, factor, "eV2 cm2 s")});
+  meta.push_back({"series limit", fnum(5, slim, "eV")});
   for (l = 0; l < defmax; l++)
-    fout << "q-defect for l  = " << setw(2) << l << " : " << setw(10)
-         << setprecision(5) << fixed << qdef[l] << "\n";
-  fout << "q-defect for l >= " << setw(2) << defmax << " : " << setw(10)
-       << setprecision(5) << fixed << qdef[defmax] << "\n";
-  fout << "\n\n In the follwing listed are:";
+    meta.push_back({"q-defect for l = " + to_string(l), fnum(5, qdef[l])});
+  meta.push_back({"q-defect for l >= " + to_string(defmax),
+                  fnum(5, qdef[defmax])});
+  outputheader::write(
+      fout, "Line strengths for dielectronic recombination", filename, meta);
+  fout << "\n In the following listed are:";
   fout << "\n       n: main quantum number";
   fout << "\n   E(eV): resonance energy in eV";
   fout << "\n      sn: DR resonance strength in eVcm^2";
@@ -291,9 +292,14 @@ new_nmax:
     lexpdecay[l] = (ldecayflag) ? exp(ldecay) : -1.0;
   }
 
-  if (nAa) { // ouput of Stark mixed autonionization rates for n = nAa
+  if (nAa) { // output of Stark mixed autoionization rates for n = nAa
     fnAnkm = fn + ".Ankm";
     fAnkm.open(fnAnkm);
+    outputheader::write(fAnkm,
+                        "Stark-mixed autoionization rates Aa(m,k) for "
+                        "n = nAa",
+                        fnAnkm,
+                        {{"n", to_string(nAa)}});
 
     double aa, j1 = 0.5 * (nAa - 1);
     for (int m = 0; m < nAa; m++) {
@@ -467,6 +473,13 @@ new_nmax:
 
   filename = fn + ".spe";
   fout.open(filename);
+  outputheader::write(
+      fout, "DR rate coefficient spectrum (convoluted with electron beam)",
+      filename,
+      {{"kTpar", fnum(5, ktpar * 1000, "meV")},
+       {"kTperp", fnum(5, ktperp * 1000, "meV")},
+       {"ion charge state", fnum(5, q)},
+       {"field mixing", field ? "yes" : "no"}});
   for (i = 0; i < epts; i++) {
     if (energy[i] == 0)
       continue;

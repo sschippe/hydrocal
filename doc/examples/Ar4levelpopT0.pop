@@ -1,11 +1,13 @@
-#####################################################################################################
+####################################################################################################
 ### Level population dynamics from radiative rates
 ###
-###          hydrocal revision : 2144
+###           hydrocal version : 1.0.5
+###          hydrocal revision : 2152
+###                     git id : v1.0.4-28-g2350065-dirty
 ###                   filename : Ar4levelpopT0.pop
+###          start date & time : Mon Dec 14 17:16:50 2026
 ###             input filename : Ar4levelpop.oic
 ###        number of data sets : 131
-###          start date & time : 2026-11-19 13:49:45
 ###           number of levels : 92
 ###             plotted levels : 3
 ###  electron temperature (eV) : 0
@@ -13,7 +15,7 @@
 ###        last time point (s) : 1.000000e+03
 ###      number of time points : 131
 ###       minimum lifetime (s) : 1.000000e+00
-#####################################################################################################
+###
 ### K [1]   LV [2]   T [3]   configuration + label [4]   (EK-E1)/eV [5]   lifetime/s [6]   time/s [7]   2s2 2p6 3s2 3p2 3P0 [8]   2s2 2p6 3s2 3p2 3P1 [9]   2s2 2p6 3s2 3p2 3P2 [10]   total [11]
 ###------------------------------------------------------------------
 1, 83, 28, 2s2 2p6 3s2 3p2 3P0, 0.000000e+00, Infinity, 1.00000000e-10, 1.80303639e-02, 5.34239855e-02, 8.74400512e-02, 1.00000000e+00

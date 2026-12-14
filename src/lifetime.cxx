@@ -15,11 +15,13 @@ related quantities
  */
 #include "hydroconst.h"
 #include "osci.h"
+#include "outputheader.h"
 #include <cstring>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <math.h>
+#include <sstream>
 #include <string>
 #include <vector>
 #include "stdin_guard.h"
@@ -116,6 +118,18 @@ void all_lifetimes(void) {
   ofstream fout;
   filename += ".tau";
   fout.open(filename);
+
+  ostringstream zout;
+  zout << z;
+  outputheader::write(
+      fout, "Lifetimes of hydrogenic ions (nonrelativistic dipole rates)",
+      filename,
+      {{"nuclear charge", zout.str()},
+       {"max n", to_string(nmax)},
+       {"output",
+        choice == 2    ? "lifetimes relative to the maximum value per n"
+        : choice == 3  ? "transition rates in 1/s"
+                       : "lifetimes in s"}});
 
   std::vector<double> tau(nmax);
 

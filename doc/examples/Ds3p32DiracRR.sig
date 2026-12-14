@@ -1,19 +1,20 @@
-#################################################################################################
+####################################################################################################
 ### Cross sections for radiative recombination (RR) of bare ions
 ###
-###            Publication : Atoms 14, 89 (2006)
-###                    DOI : https://doi.org/10.3390/atoms14120089
+###           hydrocal version : 1.0.5
+###          hydrocal revision : 2152
+###                     git id : v1.0.4-28-g2350065-dirty
+###                   filename : Ds3p32DiracRR.sig
+###          start date & time : Mon Dec 14 17:13:21 2026
+###                Publication : Atoms 14, 89 (2026)
+###                        DOI : https://doi.org/10.3390/atoms14120089
+###                calculation : comparison: Dirac fully retarded (DIR) vs. Ichihara & Eichler (IE)
+###         cross section type : RR-DIR/RR-IE
+###             nuclear charge : 110.00
+###                          n : 3
+###                          l : 1
+###                          j : 1.5
 ###
-###      hydrocal revision : 2146
-###               filename : Ds3p32DiracRR
-###      start date & time : Tue Nov 24 09:14:16 2026
-###
-### comparison: Dirac fully retarded (DIR) vs. Ichihara & Eichler (IE)
-###     cross section type : RR-DIR/RR-IE
-###         nuclear charge : 110.00
-###                      n :   3
-###                      l :   1
-###                      j : 1.50
 ###############################################################################
 ###  Ecm (eV) [1]  sDIR (cm^2) [2]   sIE (cm^2) [3]  sDIR/sIE [4]
 ###-------------------------------------------------------------------

@@ -1,39 +1,41 @@
-##############################################################################################
+####################################################################################################
 ### Cooler deconvolution of rate-coefficient data from an electron-ion merged-beams experiment
 ###
-###      hydrocal revision : 2135
-###               filename : Ne2deconv.dcv
-###         input filename : Ne2deconv.inp
-###    number of data sets : 818
-###      start date & time : Tue Oct  6 17:12:05 2026
-###           storage ring : CRY
-### ring circumference (m) : 54.17
-###   solonoid length (cm) : 90
-###    cathode radius (cm) : 0.2
-###       expansion factor : 33
-###       beam radius (cm) : 1.14891
-###  electron current (mA) : 20
-###    cathode voltage (V) : 577.6
-###    energy scanned with : drift-tube
-### drift-tube length (cm) : 90
-### drift-tube radius (cm) : 3.8
-###            Publication : Chin. Phys. C 49, 64001 (2025)
-###                    DOI : https://doi.org/10.1088/1674-1137/adbf81
-###       drifttube layout : new (after Oct.2023)
-###            Publication : Eur. Phys. J. Spec. Top. (2026)
-###                    DOI : https://doi.org/10.1140/epjs/s11734-026-02357-0
-###             drift tube : yes
-### nonzero B-field angles : yes
-###   nominal overlap (cm) : 70
-###       max overlap (cm) : 150
-###    cooling energy (eV) : 533.033
-###           ion mass (u) : 20.9717
-### min Ecm step size (cm) : 0.0003509
-### integr. step size (cm) : 0.01
-###          accuracy goal : 1e-06
-###   number of iterations : 23
-###  max no. of iterations : 2000
-################################################################################################################################################################################
+###           hydrocal version : 1.0.5
+###          hydrocal revision : 2152
+###                     git id : v1.0.4-28-g2350065-dirty
+###                   filename : Ne2deconv.dcv
+###          start date & time : Mon Dec 14 17:16:07 2026
+###             input filename : Ne2deconv.inp
+###        number of data sets : 818
+###               storage ring : CRY
+###     ring circumference (m) : 54.17
+###       solenoid length (cm) : 90
+###        cathode radius (cm) : 0.2
+###           expansion factor : 33
+###           beam radius (cm) : 1.14891
+###      electron current (mA) : 20
+###        cathode voltage (V) : 577.6
+###        energy scanned with : drift-tube
+###     drift-tube length (cm) : 90
+###     drift-tube radius (cm) : 3.8
+###                Publication : Chin. Phys. C 49, 64001 (2025)
+###                        DOI : https://doi.org/10.1088/1674-1137/adbf81
+###          drift-tube layout : new (after Oct. 2023)
+###                Publication : Eur. Phys. J. Spec. Top. 235, 3577 (2026)
+###                        DOI : https://doi.org/10.1140/epjs/s11734-026-02357-0
+###                 drift tube : yes
+###     nonzero B-field angles : yes
+###       nominal overlap (cm) : 70
+###           max overlap (cm) : 150
+###        cooling energy (eV) : 533.033
+###               ion mass (u) : 20.9717
+###     min Ecm step size (cm) : 0.0003509
+###     integr. step size (cm) : 0.01
+###              accuracy goal : 1e-06
+###       number of iterations : 23
+###      max no. of iterations : 2000
+###
 ### CM energy (eV) [1]   alpha_deconv (cm3/s) [2]   error_deconv (cm3/s) [3]   alpha_orig (cm3/s) [4]   error_orig (cm3/s) [5]   alpha_test (cm3/s) [6]   |1-alpha_test/alpha_orig| [7]
 ###-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 0, 7.00695e-11, 2.62916e-11, 1.21e-10, 8.898e-12, 1.21e-10, 6.38378e-14

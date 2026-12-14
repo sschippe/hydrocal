@@ -1,58 +1,60 @@
-#######################################################################################################################
+####################################################################################################
 ### Rate coefficients from a Monte-Carlo simulation of an electron-ion merged-beams experiment
 ###
-###            Publication : Eur. Phys. J. D 78, 122 (2024)
-###                    DOI : https://doi.org/10.1140/epjd/s10053-024-00914-7
+###           hydrocal version : 1.0.5
+###          hydrocal revision : 2152
+###                     git id : v1.0.4-28-g2350065-dirty
+###                   filename : O2DN11.mcr
+###          start date & time : Mon Dec 14 17:15:01 2026
+###                Publication : Eur. Phys. J. D 78, 122 (2024)
+###                        DOI : https://doi.org/10.1140/epjd/s10053-024-00914-7
+###               storage ring : CRY
+###     ring circumference (m) : 54.17
+###       solenoid length (cm) : 90
+###        cathode radius (cm) : 0.2
+###           expansion factor : 50
+###           beam radius (cm) : 1.41421
+###      electron current (mA) : 20
+###        cathode voltage (V) : 756.589
+###        energy scanned with : cathode
+###     drift-tube length (cm) : 90
+###     drift-tube radius (cm) : 3.8
+###                Publication : Chin. Phys. C 49, 64001 (2025)
+###                        DOI : https://doi.org/10.1088/1674-1137/adbf81
+###          drift-tube layout : new (after Oct. 2023)
+###                Publication : Eur. Phys. J. Spec. Top. 235, 3577 (2026)
+###                        DOI : https://doi.org/10.1140/epjs/s11734-026-02357-0
+###                 drift tube : yes
+###     nonzero B-field angles : yes
+###       nominal overlap (cm) : 90
+###           max overlap (cm) : 150
+###                DR filename : O2DN1.bdr
+###               level number : 1
+###       DR energy shift (eV) : 0
+###                  electrons : faster than ions
+###                    RR Zeff : 2
+###                    RR nmin : 2
+###                    RR lmin : 1
+###                    RR nele : 2
+###                    RR nmax : 16
+###        cooling energy (eV) : 723
+###               ion mass (u) : 16
+###                 ion charge : 2
+###              ion delta_p/p : 5e-05
+###                  ion gamma : 1.00141
+###                   ion beta : 0.053139
+###        ion delta_beta/beta : 4.98588e-05
+###           ion kTperp (meV) : 30000
+###       electron kTpar (meV) : 0.078
+###      electron kTperp (meV) : 2.1
+###         min CM energy (eV) : 0.002381
+###         max CM energy (eV) : 199.997
+###         eCM bin width (eV) : 0.00476199
+###     max output energy (eV) : 50
+###         no. of energy bins : 41998
+###                random seed : 4021931556
+###     Monte-Carlo iterations : 20000
 ###
-###  hydrocal SVN revision : 2089:2097M
-###               filename : O2DN11.mcr
-###      start date & time : Thu Aug  6 14:45:44 2026
-###           storage ring : CRY
-### ring circumference (m) : 54.17
-###   solonoid length (cm) : 90
-###    cathode radius (cm) : 0.2
-###       expansion factor : 50
-###       beam radius (cm) : 1.41421
-###  electron current (mA) : 20
-###    cathode voltage (V) : 756.589
-###    energy scanned with : cathode
-### drift-tube length (cm) : 90
-### drift-tube radius (cm) : 3.8
-###            Publication : Chin. Phys. C 49, 64001 (2025)
-###                    DOI : https://doi.org/10.1088/1674-1137/adbf81
-###       drifttube layout : new (after Oct.2023)
-###            Publication : Eur. Phys. J. Spec. Top. (2026)
-###                    DOI : https://doi.org/10.1140/epjs/s11734-026-02357-0
-###             drift tube : yes
-### nonzero B-field angles : yes
-###   nominal overlap (cm) : 90
-###       max overlap (cm) : 150
-###            DR filename : O2DN1.bdr
-###           level number : 1
-###   DR energy shift (eV) : 0
-###              electrons : faster then ions
-###            RR Zeff     : 2
-###            RR nmin     : 2
-###            RR lmin     : 1
-###            RR nele     : 2
-###            RR nmax     : 16
-###    cooling energy (eV) : 723
-###    ion mass (u)        : 16
-###    ion charge          : 2
-###    ion delta_p/p       : 5e-05
-###    ion gamma           : 1.00141
-###    ion beta            : 0.053139
-###    ion delta_beta/beta : 4.98588e-05
-###    ion kTperp (meV)    : 30000
-###  electron kTpar  (meV) : 0.078
-###  electron kTperp (meV) : 2.1
-###     min CM energy (eV) : 0.002381
-###     max CM energy (eV) : 199.997
-###     eCM bin width (eV) : 0.00476199
-### max output energy (eV) : 50
-###     no. of energy bins : 41998
-###            random seed : 2151904852
-### Monte-Carlo iterations : 20000
 #############################################################################################################################################################
 ### LAB energy (eV) [1]   CM energy (eV) [2]   alpha DR (cm3/s) [3]   alpha RR (cm3/s) [4]   alpha RR+DR (cm3/s) [5]   Rate per 1e6 ions (Hz) [6]   norm [7] 
 ###----------------------------------------------------------------------------------------------------------------------------------------------------------

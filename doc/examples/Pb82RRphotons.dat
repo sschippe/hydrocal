@@ -1,3 +1,23 @@
+####################################################################################################
+### Spectrum created as a sum of peaks
+###
+###           hydrocal version : 1.0.5
+###          hydrocal revision : 2152
+###                     git id : v1.0.4-28-g2350065-dirty
+###                   filename : Pb82RRphotons.dat
+###          start date & time : Mon Dec 14 17:25:31 2026
+###            peak input file : Pb82RRphotons.RRlines
+###                 peak shape : Voigt
+###            number of peaks : 358
+###          convolution width : 100
+###             peak emin (eV) : 5004.5
+###             peak emax (eV) : 101581
+###           output emin (eV) : 0
+###           output emax (eV) : 105000
+###         output edelta (eV) : 10
+###
+###      energy (eV) [1]   sum of peaks (cm^2/eV) [2]
+###--------------------------------------------------
                    0           4.9332e-20
                   10          4.94112e-20
                   20          4.94906e-20

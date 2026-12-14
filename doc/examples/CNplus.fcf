@@ -1,15 +1,19 @@
-#############################################################################################
-### Vibrational spectra from Franck-Condon factors of the harmonic and the Morse potentials 
-### used BOOST multiprecision arithmetic for Morse Franck-Condon factors
-###  hydrocal SVN revision : 2089:2097M
-###               filename : CNplus.fcf
-###      start date & time : Thu Aug  6 14:42:47 2026
-###     mass of atom 1 (u) : 12
-###     mass of atom 2 (u) : 14.003
-###                 max v1 : 2
-###                 max v2 : 8
-###                 T  (K) : 5000
-###                kT (eV) : 0.430867
+####################################################################################################
+### Vibrational spectra from Franck-Condon factors of the harmonic and the Morse potentials
+###
+###           hydrocal version : 1.0.5
+###          hydrocal revision : 2152
+###                     git id : v1.0.4-28-g2350065-dirty
+###                   filename : CNplus.fcf
+###          start date & time : Mon Dec 14 17:16:50 2026
+###         mass of atom 1 (u) : 12
+###         mass of atom 2 (u) : 14.003
+###                     max v1 : 2
+###                     max v2 : 8
+###                      T (K) : 5000
+###                    kT (eV) : 0.430867
+###                 arithmetic : BOOST multiprecision for Morse Franck-Condon factors
+###
 ###  ini pop harmo level 0 : 0.51997
 ###  ini pop harmo level 1 : 0.303214
 ###  ini pop harmo level 2 : 0.176815

@@ -22,6 +22,7 @@
 #include "hydroconst.h"
 #include "hydromath.h"
 #include "buildinfo.h"
+#include "outputheader.h"
 #include <cmath>
 #include <ctime>
 #include <fstream>
@@ -264,92 +265,100 @@ void RRDRconvolve_PlasmaRateCoeff(void) {
   }
 
   // write the file header
-  time_t rawtime;
-  struct tm *timeinfo;
-  time(&rawtime);
-  timeinfo = localtime(&rawtime);
-  fout << "#################################################################################################"
-       << endl;
+  auto fnum = [](int prec, double v) {
+    ostringstream s;
+    s << defaultfloat << setprecision(prec) << v;
+    return s.str();
+  };
+  string description;
   if (analytic)
-    fout << "### Plasma rate coefficient from SCL cross sections, analytic Maxwellian convolution"
-         << endl;
+    description =
+        "Plasma rate coefficient from SCL cross sections, analytic "
+        "Maxwellian convolution";
   else if (gen_xsec)
-    fout << "### Plasma rate coefficient from "
-         << (choice == 4 ? "SCL" : choice == 5 ? "NRD"
-             : choice == 6 ? "DID" : "DIR")
-         << " cross sections convolved with a Maxwellian" << endl;
+    description = string("Plasma rate coefficient from ") +
+                  (choice == 4 ? "SCL" : choice == 5 ? "NRD"
+                      : choice == 6 ? "DID" : "DIR") +
+                  " cross sections convolved with a Maxwellian";
   else
-    fout << "### Plasma rate coefficient from tabulated data convolved with a Maxwellian"
-         << endl;
-  fout << "###" << endl;
-  fout << "###      hydrocal revision : " << HYDROCAL_REVISION << endl;
-  fout << "###               filename : " << outfile << endl;
-  fout << "###      start date & time : " << asctime(timeinfo);
-  fout << "###" << endl;
+    description =
+        "Plasma rate coefficient from tabulated data convolved with a "
+        "Maxwellian";
+  vector<outputheader::line_t> meta;
   switch (choice) {
   case 1:
-    fout << "###                  input : rate coefficients in cm^3/s (electron-ion recombination)\n";
+    meta.push_back({"input",
+                    "rate coefficients in cm^3/s (electron-ion "
+                    "recombination)"});
     break;
   case 2:
-    fout << "###                  input : cross sections in cm^2 (electron-ion recombination)\n";
+    meta.push_back({"input",
+                    "cross sections in cm^2 (electron-ion recombination)"});
     break;
   case 3:
-    fout << "###                  input : RR cross sections in cm^2, semiclassical with Stobbe corrections (SCL), analytic\n";
+    meta.push_back({"input",
+                    "RR cross sections in cm^2, semiclassical with Stobbe "
+                    "corrections (SCL), analytic"});
     break;
   case 4:
-    fout << "###                  input : RR cross sections in cm^2, semiclassical with Stobbe corrections (SCL)\n";
+    meta.push_back({"input",
+                    "RR cross sections in cm^2, semiclassical with Stobbe "
+                    "corrections (SCL)"});
     break;
   case 5:
-    fout << "###                  input : RR cross sections in cm^2, nonrelativistic dipole approx. (NRD)\n";
+    meta.push_back({"input",
+                    "RR cross sections in cm^2, nonrelativistic dipole "
+                    "approx. (NRD)"});
     break;
   case 6:
-    fout << "###                  input : RR cross sections in cm^2, relativistic dipole approx. (DID)\n";
+    meta.push_back({"input",
+                    "RR cross sections in cm^2, relativistic dipole "
+                    "approx. (DID)"});
     break;
   case 7:
-    fout << "###                  input : RR cross sections in cm^2, fully retarded relativistic (DIR)\n";
+    meta.push_back({"input",
+                    "RR cross sections in cm^2, fully retarded "
+                    "relativistic (DIR)"});
     break;
   default:
-    fout << "###                  input : cross sections in cm^2 (nuclear reactions)\n";
+    meta.push_back({"input", "cross sections in cm^2 (nuclear reactions)"});
   }
   if (gen_xsec || analytic) {
-    fout << "###         nuclear charge : " << setprecision(6) << z << endl;
-    fout << "###                   nmin : " << nmin << endl;
+    meta.push_back({"nuclear charge", fnum(6, z)});
+    meta.push_back({"nmin", to_string(nmin)});
     if (gen_xsec)
-      fout << "###                   lmin : " << lmin << endl;
-    fout << "###                   nmax : " << nmax << endl;
+      meta.push_back({"lmin", to_string(lmin)});
+    meta.push_back({"nmax", to_string(nmax)});
     if (gen_xsec)
-      fout << "### nele (nmin,lmin shell) : " << nele << endl;
+      meta.push_back({"nele (nmin,lmin shell)", to_string(nele)});
     else
-      fout << "###      nele (nmin shell) : " << nele << endl;
+      meta.push_back({"nele (nmin shell)", to_string(nele)});
     if (gen_xsec) {
       // for a log grid the spacing refers to log10(E/eV)
-      fout << "###           grid spacing : " << setprecision(4) << edelta << endl;
-      fout << "###             grid scale : " << (emin < 0 ? "log10" : "linear")
-           << endl;
+      meta.push_back({"grid spacing", fnum(4, edelta)});
+      meta.push_back({"grid scale", emin < 0 ? "log10" : "linear"});
     }
   } else {
-    fout << "###             input file : " << infile << endl;
+    meta.push_back({"input file", infile});
   }
   if (!analytic) {
-    fout << "###        min energy (eV) : " << defaultfloat << setprecision(4) << elo << endl;
-    fout << "###        max energy (eV) : " << defaultfloat << setprecision(4) << ehi << endl;
-    fout << "###        no. of data pts : " << nlines << endl;
+    meta.push_back({"min energy (eV)", fnum(4, elo)});
+    meta.push_back({"max energy (eV)", fnum(4, ehi)});
+    meta.push_back({"no. of data pts", to_string(nlines)});
   }
   if (choice == 1 || choice == 2)
-    fout << "###    input uncertainties : "
-         << (has_input_errors ? "yes" : "no") << endl;
-  fout << "###          mass ratio mm : " << setprecision(6) << mm << endl;
-  fout << "###   projectile mass (eV) : " << setprecision(6) << m1 << endl;
+    meta.push_back({"input uncertainties", has_input_errors ? "yes" : "no"});
+  meta.push_back({"mass ratio mm", fnum(6, mm)});
+  meta.push_back({"projectile mass (eV)", fnum(6, m1)});
   if (read_temp) {
-    fout << "###       temperature file : " << tempfile << endl;
-    fout << "###    no. of temperatures : " << steps + 1 << endl;
+    meta.push_back({"temperature file", tempfile});
+    meta.push_back({"no. of temperatures", to_string(steps + 1)});
   } else {
-    fout << "###        log10(kTmin/eV) : " << setprecision(4) << tmin << endl;
-    fout << "###        log10(kTmax/eV) : " << setprecision(4) << tmax << endl;
-    fout << "###    no. of temperatures : " << steps + 1 << endl;
+    meta.push_back({"log10(kTmin/eV)", fnum(4, tmin)});
+    meta.push_back({"log10(kTmax/eV)", fnum(4, tmax)});
+    meta.push_back({"no. of temperatures", to_string(steps + 1)});
   }
-  fout << "#################################################################################################"
-       << endl;
+  outputheader::write(fout, description, outfile, meta);
   fout << "###  T (K) [1]  kT (eV) [2]  alpha (cm^3/s) [3]";
   if (choice == 1 || choice == 2)
     fout << "  d_alpha (cm^3/s) [4]  alpha*kt^3/2 [5]  d_(alpha*kt^3/2) [6]";
@@ -636,6 +645,17 @@ void RRDRconvolve_MBrateCoeff(int datatype) {
   cin >> filenameout;
   cout << "\n Progress: ";
   fout.open(filenameout);
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  outputheader::write(
+      fout, "Convolved cross sections and merged-beams rate coefficients",
+      filenameout,
+      {{"min energy (eV)", fnum(elo)},
+       {"max energy (eV)", fnum(ehi)},
+       {"no. of energies", to_string(steps + 1)}});
   fout << "      Erel           sigma           alpha                  FWHM\n";
   fout << "      (eV)           (cm^2)          (cm^3/s)               (eV)\n";
 

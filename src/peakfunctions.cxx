@@ -12,6 +12,7 @@
 #include "Faddeeva_w.h"
 #include "hydroconst.h"
 #include "hydromath.h"
+#include "outputheader.h"
 #include "readxsec.h"
 #include <cmath>
 #include <complex>
@@ -21,6 +22,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 
 #undef useBOOST
 #if __has_include(<boost/math/quadrature/gauss_kronrod.hpp>)
@@ -127,6 +129,51 @@ void sum_of_peaks(void) {
   printf("\n Give name of output file ................................: ");
   cin >> filenameout;
   fout.open(filenameout);
+
+  auto shape_name = [](int shape) -> string {
+    switch (shape) {
+    case PEAK_delta:
+      return "delta";
+    case PEAK_Lorentz:
+      return "Lorentz";
+    case PEAK_Lorentz_Steih:
+      return "Lorentz (Steih)";
+    case PEAK_Lorentz_Amaro:
+      return "Lorentz (Amaro)";
+    case PEAK_Fano:
+      return "Fano";
+    case PEAK_FanoVoigt:
+      return "Fano-Voigt";
+    case PEAK_Gauss:
+      return "Gaussian";
+    case PEAK_Voigt:
+      return "Voigt";
+    case PEAK_P04:
+      return "P04 exit slit";
+    case PEAK_P04_Lorentz:
+      return "Lorentz convolved with P04 exit slit";
+    default:
+      return "unknown";
+    }
+  };
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  outputheader::write(
+      fout, "Spectrum created as a sum of peaks", filenameout,
+      {{"peak input file", peak_filename},
+       {"peak shape", shape_name(peak_shape)},
+       {"number of peaks", to_string(npeaks)},
+       {"convolution width", fnum(wConvolution)},
+       {"peak emin (eV)", fnum(emin)},
+       {"peak emax (eV)", fnum(emax)},
+       {"output emin (eV)", fnum(xmin)},
+       {"output emax (eV)", fnum(xmax)},
+       {"output edelta (eV)", fnum(xdelta)}});
+  fout << "###      energy (eV) [1]   sum of peaks (cm^2/eV) [2]\n";
+  fout << "###--------------------------------------------------\n";
 
   if (peak_shape == PEAK_Gauss) {
     printf("\n Calculating sum of Gauss peaks ...");

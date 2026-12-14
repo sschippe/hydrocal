@@ -37,6 +37,8 @@
 #endif
 #include "matrix.h"
 #include "buildinfo.h"
+#include "outputheader.h"
+#include <sstream>
 #include "stdin_guard.h"
 
 using namespace std;
@@ -306,24 +308,14 @@ int ConvertStrzDataFile(void) {
   }
   string ascfilename = filename + ".asc";
 
-  // time stamp
-  time_t rawtime;
-  struct tm *timeinfo;
-  time(&rawtime);
-  timeinfo = localtime(&rawtime);
-
   struct Parameter {
     string name;
     string value;
   };
   vector<Parameter> params;
-  params.push_back(
-      {"hydrocal revision", HYDROCAL_REVISION}); // defined in buildinfo.h
-  string outstr = asctime(timeinfo);
-  outstr.resize(outstr.size() - 1); // remove newline character
-  params.push_back({"date & time of conversion", outstr});
   params.push_back({"STRZ filename", filename});
   params.push_back({"ascii filename", ascfilename});
+  string outstr;
 
   // first the standard header is read
   HEADERstddat headerstd;
@@ -518,13 +510,13 @@ int ConvertStrzDataFile(void) {
     params.push_back({"divider of signal", to_string(EXPdivSIG)});
     params.push_back({"divider of ion current", to_string(EXPdivIcur)});
     params.push_back(
-        {"ion current conversion (0.1 nA/KHz)", to_string(EXPconv)});
+        {"ion curr. range 0.1 nA/KHz", to_string(EXPconv)});
     params.push_back(
-        {"ion current conversion (1.0 nA/KHz)", to_string(EXPconv1)});
+        {"ion curr. range 1.0 nA/KHz", to_string(EXPconv1)});
     params.push_back(
-        {"ion current conversion (10.0 nA/KHz)", to_string(EXPconv10)});
+        {"ion curr. range 10 nA/KHz", to_string(EXPconv10)});
     params.push_back(
-        {"ion current conversion (100.0 nA/KHz)", to_string(EXPconv100)});
+        {"ion curr. range 100 nA/KHz", to_string(EXPconv100)});
     params.push_back({"decoder counts divided by", to_string(EXPdecdiv)});
     params.push_back({"position step size (mm)", to_string(EXPdecmm)});
 
@@ -597,10 +589,10 @@ int ConvertStrzDataFile(void) {
     params.push_back({"detection efficiency (%)", to_string(EXPeff)});
     params.push_back({"ele current range ID", to_string(EXPeconvR)});
     params.push_back(
-        {"ele current conversion factor (Hz /f.s.)", to_string(EXPeconvFS)});
+        {"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
     params.push_back(
-        {"ion current conversion factor (Hz /f.s.)", to_string(EXPiconvFS)});
+        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
     params.push_back({"decoder counts divided by", to_string(EXPdecdiv)});
     params.push_back({"position step size (mm)", to_string(EXPdecmm)});
     params.push_back({"lens voltage (V)", to_string(SHDulinse)});
@@ -679,22 +671,22 @@ int ConvertStrzDataFile(void) {
     params.push_back({"min energy (eV)", to_string(EXPelo)});
     params.push_back({"max energy (eV)", to_string(EXPehi)});
     params.push_back(
-        {"waiting time before measurement gate (ms)", to_string(EXPtwait)});
+        {"wait before meas. gate (ms)", to_string(EXPtwait)});
     params.push_back(
-        {"duration of measurement gate (ms)", to_string(EXPtmeas)});
+        {"meas. gate duration (ms)", to_string(EXPtmeas)});
     params.push_back({"ion charge", to_string(EXPionQ)});
     params.push_back({"ion charge", to_string(EXPionQ)});
     params.push_back({"ion mass (u)", to_string(EXPionA)});
     params.push_back({"ion energy (keV)", to_string(EXPionE)});
     params.push_back({"detection efficiency (%)", to_string(EXPeff)});
     params.push_back(
-        {"time base exponent n (2**(-n) MHz)", to_string(EXPtimbas)});
+        {"time base exponent n", to_string(EXPtimbas)});
     params.push_back({"ele current range ID", to_string(EXPeconvR)});
     params.push_back(
-        {"ele current conversion factor (Hz /f.s.)", to_string(EXPeconvFS)});
+        {"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
     params.push_back(
-        {"ion current conversion factor (Hz /f.s.)", to_string(EXPiconvFS)});
+        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
     params.push_back({"lens voltage (V)", to_string(SHDulinse)});
     params.push_back({"scaling factor spectrum 5", to_string(SHDs5scal)});
 
@@ -774,15 +766,15 @@ int ConvertStrzDataFile(void) {
     params.push_back({"ion energy (keV)", to_string(EXPionE)});
     params.push_back({"detection efficiency (%)", to_string(EXPeff)});
     params.push_back(
-        {"time base exponent n (2**(-n) MHz)", to_string(EXPtimbas)});
+        {"time base exponent n", to_string(EXPtimbas)});
     params.push_back({"ele current range ID", to_string(EXPeconvR)});
     params.push_back(
-        {"ele current conversion factor (Hz /f.s.)", to_string(EXPeconvFS)});
+        {"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
     params.push_back(
-        {"ion current conversion factor (Hz /f.s.)", to_string(EXPiconvFS)});
+        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
     params.push_back(
-        {"counts from angular encoder divided by", to_string(EXPdecdiv)});
+        {"angular encoder divided by", to_string(EXPdecdiv)});
     params.push_back({"pulses per 10 mm", to_string(EXPdecmm)});
     params.push_back({"scaling factor spectrum 5", to_string(SHDs5scal)});
 
@@ -790,11 +782,11 @@ int ConvertStrzDataFile(void) {
     params.push_back({"error dead time (us)", to_string(SHDdtmerr)});
     params.push_back({"dead time (us)", to_string(SHDdeadtm)});
     params.push_back({"error dead time (us)", to_string(SHDdtmerr)});
-    params.push_back({"error kinectic factor (%)", to_string(SHDerrkf)});
+    params.push_back({"error kinetic factor (%)", to_string(SHDerrkf)});
     params.push_back({"error electron current (%)", to_string(SHDerrec)});
     params.push_back({"error ion current (%)", to_string(SHDerric)});
     params.push_back({"error channel width (%)", to_string(SHDerrcw)});
-    params.push_back({"error detection efficiency (%)", to_string(SHDerrde)});
+    params.push_back({"error det. efficiency (%)", to_string(SHDerrde)});
 
     params.push_back({"length of single spectrum", to_string(SHDslen)});
     params.push_back({"run time", to_string(SHDruntim)});
@@ -881,24 +873,24 @@ int ConvertStrzDataFile(void) {
       params.push_back({"1st number of channels", to_string(EXPnchan1)});
       params.push_back({"1st min energy (eV)", to_string(EXPelo)});
       params.push_back({"1st max energy (eV)", to_string(EXPehi)});
-      params.push_back({"1st waiting time before measurement gate (ms)",
+      params.push_back({"1st wait before gate (ms)",
                         to_string(EXPtwait)});
       params.push_back(
-          {"1st duration of measurement gate (ms)", to_string(EXPtmeas)});
+          {"1st gate duration (ms)", to_string(EXPtmeas)});
       params.push_back({"2nd number of channels", to_string(EXPnchan2)});
-      params.push_back({"2nd min energy 2 (eV)", to_string(EXPelo2)});
-      params.push_back({"2nd max energy 2 (eV)", to_string(EXPehi2)});
-      params.push_back({"2nd waiting time before measurement gate (ms)",
+      params.push_back({"2nd min energy (eV)", to_string(EXPelo2)});
+      params.push_back({"2nd max energy (eV)", to_string(EXPehi2)});
+      params.push_back({"2nd wait before gate (ms)",
                         to_string(EXPtwait2)});
       params.push_back(
-          {"2nd duration of measurement gate (ms)", to_string(EXPtmeas2)});
+          {"2nd gate duration (ms)", to_string(EXPtmeas2)});
     } else {
       params.push_back({"min energy (eV)", to_string(EXPelo)});
       params.push_back({"max energy (eV)", to_string(EXPehi)});
       params.push_back(
-          {"waiting time before measurement gate (ms)", to_string(EXPtwait)});
+          {"wait before meas. gate (ms)", to_string(EXPtwait)});
       params.push_back(
-          {"duration of measurement gate (ms)", to_string(EXPtmeas)});
+          {"meas. gate duration (ms)", to_string(EXPtmeas)});
     }
     params.push_back({"ion charge", to_string(EXPionQ)});
     params.push_back({"ion charge", to_string(EXPionQ)});
@@ -907,13 +899,13 @@ int ConvertStrzDataFile(void) {
     params.push_back({"detection efficiency (%)", to_string(EXPeff)});
     params.push_back({"time base (Hz)", to_string(EXPtimbas)});
     params.push_back(
-        {"time base exponent n (2**(-n) MHz)", to_string(EXPtimbas)});
+        {"time base exponent n", to_string(EXPtimbas)});
     params.push_back({"ele current range ID", to_string(EXPeconvR)});
     params.push_back(
-        {"ele current conversion factor (Hz /f.s.)", to_string(EXPeconvFS)});
+        {"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
     params.push_back(
-        {"ion current conversion factor (Hz /f.s.)", to_string(EXPiconvFS)});
+        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
     params.push_back({"dead time (us)", to_string(SHDdeadtm)});
     params.push_back({"error dead time (us)", to_string(SHDdtmerr)});
 
@@ -996,29 +988,29 @@ int ConvertStrzDataFile(void) {
     params.push_back({"detection efficiency (%)", to_string(EXPeff)});
     params.push_back({"time base (Hz)", to_string(EXPtimbas)});
     params.push_back(
-        {"time base exponent n (2**(-n) MHz)", to_string(EXPtimbas)});
+        {"time base exponent n", to_string(EXPtimbas)});
     params.push_back({"ele current range ID", to_string(EXPeconvR)});
     params.push_back(
-        {"ele current conversion factor (Hz /f.s.)", to_string(EXPeconvFS)});
+        {"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
     params.push_back(
-        {"ion current conversion factor (Hz /f.s.)", to_string(EXPiconvFS)});
+        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
     params.push_back(
-        {"counts from angular encoder divided by", to_string(EXPdecdiv)});
+        {"angular encoder divided by", to_string(EXPdecdiv)});
     params.push_back({"pulses per 10 mm", to_string(EXPdecmm)});
     params.push_back(
-        {"potential of interaction region (V)", to_string(EXPwwpot)});
+        {"interaction region (V)", to_string(EXPwwpot)});
     params.push_back({"scaling factor spectrum 5", to_string(SHDs5scal)});
 
     params.push_back({"dead time (us)", to_string(SHDdeadtm)});
     params.push_back({"error dead time (us)", to_string(SHDdtmerr)});
     params.push_back({"dead time (us)", to_string(SHDdeadtm)});
     params.push_back({"error dead time (us)", to_string(SHDdtmerr)});
-    params.push_back({"error kinectic factor (%)", to_string(SHDerrkf)});
+    params.push_back({"error kinetic factor (%)", to_string(SHDerrkf)});
     params.push_back({"error electron current (%)", to_string(SHDerrec)});
     params.push_back({"error ion current (%)", to_string(SHDerric)});
     params.push_back({"error channel width (%)", to_string(SHDerrcw)});
-    params.push_back({"error detection efficiency (%)", to_string(SHDerrde)});
+    params.push_back({"error det. efficiency (%)", to_string(SHDerrde)});
 
     params.push_back({"length of single spectrum", to_string(SHDslen)});
     params.push_back({"run time", to_string(SHDruntim)});
@@ -1106,29 +1098,29 @@ int ConvertStrzDataFile(void) {
     params.push_back({"ion energy (keV)", to_string(EXPionE)});
     params.push_back({"detection efficiency (%)", to_string(EXPeff)});
     params.push_back(
-        {"time base exponent n (2**(-n) MHz)", to_string(EXPtimbas)});
+        {"time base exponent n", to_string(EXPtimbas)});
     params.push_back({"ele current range ID", to_string(EXPeconvR)});
     params.push_back(
-        {"ele current conversion factor (Hz /f.s.)", to_string(EXPeconvFS)});
+        {"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
     params.push_back(
-        {"ion current conversion factor (Hz /f.s.)", to_string(EXPiconvFS)});
+        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
     params.push_back({"dead time (us)", to_string(SHDdeadtm)});
     params.push_back({"error dead time (us)", to_string(SHDdtmerr)});
     params.push_back(
-        {"potential of interaction region (V)", to_string(EXPwwpot)});
+        {"interaction region (V)", to_string(EXPwwpot)});
     params.push_back({"gun type", to_string(gSHDguntyp)});
     params.push_back({"ECF ID", ECFid});
     params.push_back(
-        {"number of energy steps in range 1", to_string(ECFstep1)});
-    params.push_back({"energy step width in range 1", to_string(ECFstpsiz1)});
+        {"no. of energy steps range 1", to_string(ECFstep1)});
+    params.push_back({"energy step width range 1", to_string(ECFstpsiz1)});
     params.push_back({"min energy of range 1", to_string(ECFmine1)});
     params.push_back({"max energy of range 1", to_string(ECFmaxe1)});
     params.push_back({"dwell time of range 1", to_string(ECFontime1)});
     params.push_back({"wait time of range 1", to_string(ECFofftime1)});
     params.push_back(
-        {"number of energy steps in range 2", to_string(ECFstep2)});
-    params.push_back({"energy step width in range 2", to_string(ECFstpsiz2)});
+        {"no. of energy steps range 2", to_string(ECFstep2)});
+    params.push_back({"energy step width range 2", to_string(ECFstpsiz2)});
     params.push_back({"min energy of range 2", to_string(ECFmine2)});
     params.push_back({"max energy of range 2", to_string(ECFmaxe2)});
     params.push_back({"dwell time of range 2", to_string(ECFontime2)});
@@ -1204,21 +1196,21 @@ int ConvertStrzDataFile(void) {
     params.push_back({"min B field (kG)", to_string(EXPblo)});
     params.push_back({"max B field (kG)", to_string(EXPbhi)});
     params.push_back({"accel. voltage (kV)", to_string(EXPuacc)});
-    params.push_back({"diaphragm horizonztal (mm)", to_string(EXPdiah)});
+    params.push_back({"diaphragm horizontal (mm)", to_string(EXPdiah)});
     params.push_back({"diaphragm vertical (mm)", to_string(EXPdiav)});
     params.push_back({"Faraday cup no.", to_string(EXPfarad)});
     params.push_back(
-        {"time base exponent n (2**(-n) MHz)", to_string(EXPtimbas)});
+        {"time base exponent n", to_string(EXPtimbas)});
     params.push_back(
-        {"B-field conversion factor (G /mV)", to_string(EXPbconvFS)});
+        {"B-field conversion (G/mV)", to_string(EXPbconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
     params.push_back(
-        {"ion current conversion factor (Hz /f.s.)", to_string(EXPiconvFS)});
+        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
     params.push_back({"waiting time at startup (s)", to_string(EXPtstart)});
     params.push_back(
-        {"waiting time before measurement gate (ms)", to_string(EXPtwait)});
+        {"wait before meas. gate (ms)", to_string(EXPtwait)});
     params.push_back(
-        {"duration of measurement gate (ms)", to_string(EXPtmeas)});
+        {"meas. gate duration (ms)", to_string(EXPtmeas)});
 
     params.push_back({"length of single spectrum", to_string(SHDslen)});
     params.push_back({"run time", to_string(SHDruntim)});
@@ -1274,21 +1266,21 @@ int ConvertStrzDataFile(void) {
 
   // --------------------- output to ascii file ---------------------------
   ofstream fout(ascfilename);
-  fout << "####################################################################"
-          "#############"
-       << endl;
-  fout << "### STRZ file converted to ascii by hydrocal" << endl;
-  for (const Parameter &p : params) {
-    fout << "### " << setw(41) << p.name << ": " << p.value << endl;
+  {
+    auto fnum = [](double v) {
+      ostringstream s;
+      s << v;
+      return s.str();
+    };
+    vector<outputheader::line_t> meta;
+    for (const Parameter &p : params)
+      meta.push_back({p.name, p.value});
+    meta.push_back({"electron current range (A)", fnum(ecur_range)});
+    meta.push_back({"ion current range (A)", fnum(icur_range)});
+    meta.push_back({"time base (Hz)", fnum(time_base)});
+    outputheader::write(fout, "STRZ file converted to ascii by hydrocal",
+                        ascfilename, meta);
   }
-  fout << "### " << setw(43)
-       << "electron current range (full scale, A): " << ecur_range << endl;
-  fout << "### " << setw(43)
-       << "ion current range (full scale, A): " << icur_range << endl;
-  fout << "### " << setw(43) << "time base (Hz): " << time_base << endl;
-  fout << "####################################################################"
-          "#############"
-       << endl;
   if (abs_data_flag) {
     fout << "   ionization counts [1]";
     fout << "   ion curr (counts) [2]";

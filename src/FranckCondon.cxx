@@ -12,6 +12,7 @@
 #include "gaussint.h"
 #include "hydroconst.h"
 #include "matrix.h"
+#include "outputheader.h"
 #include "peakfunctions.h"
 #include "buildinfo.h"
 #include <cmath>
@@ -20,6 +21,9 @@
 #include <ctime>
 #include <fstream>
 #include <iostream>
+#include <sstream>
+#include <string>
+#include <vector>
 
 #undef useBOOST
 #if __has_include(<boost/multiprecision/cpp_dec_float.hpp>)
@@ -872,87 +876,80 @@ int FranckCondon(void) {
     fstream fout;
     string filename, outfilename;
 
-    //  --- time stamp ---
-    time_t rawtime;
-    struct tm *timeinfo;
-    time(&rawtime);
-    timeinfo = localtime(&rawtime);
-
     cout << endl
          << " Give filename for output (*.fcf) ......................: ";
     cin >> filename;
     outfilename = filename + ".fcf";
     fout.open(outfilename, fstream::out);
-    fout << "##################################################################"
-            "###########################"
-         << endl;
-    fout << "### Vibrational spectra from Franck-Condon factors of the "
-            "harmonic and the Morse potentials "
-         << endl;
-#ifdef useBOOST
-    fout << "### used BOOST multiprecision arithmetic for Morse Franck-Condon "
-            "factors"
-         << endl;
-#endif
-    fout << "###  hydrocal revision     : " << HYDROCAL_REVISION
-         << endl; // defined in buildinfo.h
-    fout << "###               filename : " << outfilename << endl;
-    fout << "###      start date & time : "
-         << asctime(timeinfo); // endl comes with asctime
-    fout << "###     mass of atom 1 (u) : " << A1 << endl;
-    fout << "###     mass of atom 2 (u) : " << A2 << endl;
-    fout << "###                 max v1 : " << v1max << endl;
-    fout << "###                 max v2 : " << v2max << endl;
+
     double kT = 0.0;
     cout << endl
          << " Give temperature in K .................................: ";
     cin >> kT;
-    fout << "###                 T  (K) : " << kT << endl;
-    kT *= hydroconst::kB_eV_K; // conversion K -> eV
-    fout << "###                kT (eV) : " << kT << endl;
+    double kT_eV = kT * hydroconst::kB_eV_K; // conversion K -> eV
+    kT = kT_eV;
     cout << endl
          << " Give max rotational quantum number (0 ignores rotions) : ";
     cin >> Jmax;
     if (Jmax > 0) {
-      fout << "###   max rot. quantum no. : " << Jmax << endl;
       cout << endl
            << " Give rotational constant Be of lower oscillator (cm⁻1) : ";
       cin >> Be1;
-      fout << "###             Be1 (1/cm) : " << Be1 << endl;
-      fout << "###             Be2 (1/cm) : " << Be1 * Re1 * Re1 / Re2 / Re2
-           << endl;
       cout << endl
            << " Give angular momentum LAMBDA1 of lower level ..........: ";
       cin >> Lambda1;
-      fout << "###  ang. momentum LAMBDA1 : " << Lambda1 << endl;
       cout << endl
            << " Give angular momentum LAMBDA2 of upper level ..........: ";
       cin >> Lambda2;
-      fout << "###  ang. momentum LAMBDA2 : " << Lambda2 << endl;
       cout << endl
            << " Give nuclear spin I ...................................: ";
       cin >> Inucl;
-      fout << "###           nuclear spin : " << Inucl << endl;
       nucl_symmetry =
           ((int)(2 * Inucl + 0.1) %
            2); // 0 for integer nuclear spin, 1 for half-integer nuclear spin
-      if (nucl_symmetry == 0) {
-        fout << "###             nuclei are : bosons" << endl;
-      } else {
-        fout << "###             nuclei are : fermionons" << endl;
-      }
-
       cout << endl
            << " electronic wave function (anti)symmetric ? (a/s) ......: ";
       cin >> answer;
       if ((answer == 'a') || (answer == 'A')) {
         elec_symmetry = 1;
-        fout << "###   elec. wavefunction : antisymmetric" << endl;
       } else {
         elec_symmetry = 0;
-        fout << "###   elec. wavefunction : symmetric" << endl;
       }
     } // end if (Jmax>0)
+
+    auto fnum = [](double v) {
+      ostringstream s;
+      s << v;
+      return s.str();
+    };
+    vector<outputheader::line_t> meta;
+    meta.push_back({"mass of atom 1 (u)", fnum(A1)});
+    meta.push_back({"mass of atom 2 (u)", fnum(A2)});
+    meta.push_back({"max v1", to_string(v1max)});
+    meta.push_back({"max v2", to_string(v2max)});
+    meta.push_back({"T (K)", fnum(kT / hydroconst::kB_eV_K)});
+    meta.push_back({"kT (eV)", fnum(kT)});
+    if (Jmax > 0) {
+      meta.push_back({"max rot. quantum no.", to_string(Jmax)});
+      meta.push_back({"Be1 (1/cm)", fnum(Be1)});
+      meta.push_back({"Be2 (1/cm)", fnum(Be1 * Re1 * Re1 / Re2 / Re2)});
+      meta.push_back({"ang. momentum LAMBDA1", to_string(Lambda1)});
+      meta.push_back({"ang. momentum LAMBDA2", to_string(Lambda2)});
+      meta.push_back({"nuclear spin", fnum(Inucl)});
+      meta.push_back({"nuclei are",
+                      nucl_symmetry == 0 ? "bosons" : "fermions"});
+      meta.push_back({"elec. wavefunction",
+                      elec_symmetry == 1 ? "antisymmetric" : "symmetric"});
+    }
+#ifdef useBOOST
+    meta.push_back({"arithmetic",
+                    "BOOST multiprecision for Morse Franck-Condon factors"});
+#endif
+    outputheader::write(
+        fout,
+        "Vibrational spectra from Franck-Condon factors of the harmonic "
+        "and the Morse potentials",
+        outfilename, meta);
 
     vector<double> wharmo(v1dim);
     vector<double> wmorse(v1dim);

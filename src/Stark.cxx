@@ -11,10 +11,12 @@
  */
 #include "clebsch.h"
 #include "hydroconst.h"
+#include "outputheader.h"
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <math.h>
+#include <sstream>
 #include <string>
 #include "stdin_guard.h"
 
@@ -69,6 +71,15 @@ void CalcminField(void) {
   printf("\n Give filename for output : ");
   cin >> filename;
   fout.open(filename);
+
+  ostringstream zout;
+  zout << z;
+  outputheader::write(fout,
+                      "Stark mixing coefficients and core-polarization "
+                      "energies of hydrogenic ions",
+                      filename,
+                      {{"nuclear charge", zout.str()},
+                       {"principal quantum number", to_string(n)}});
 
   for (int l = 1; l < n; l++) {
     double nls = fabs(nlStark(z, n, l) * hydroconst::Ryd_eV);

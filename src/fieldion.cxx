@@ -13,11 +13,13 @@
 #include "fieldion.h"
 #include "clebsch.h"
 #include "hydromath.h"
+#include "outputheader.h"
 #include <cmath>
 #include <cstring>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 #include "stdin_guard.h"
@@ -224,6 +226,7 @@ void testFIrate(void) {
     }
     break;
   case 5:
+  {
     printf("\n Give nuclear charge and max n ......: ");
     scanf("%lf %d", &z, &nmax);
     printf("\n Give electric field strength in V/cm: ");
@@ -231,6 +234,15 @@ void testFIrate(void) {
     printf("\n Give filename for output ...........: ");
     cin >> fn;
     fout.open(fn);
+    auto fnum = [](double v) {
+      ostringstream s;
+      s << v;
+      return s.str();
+    };
+    outputheader::write(fout, "Field ionization rates of hydrogenic ions", fn,
+                        {{"nuclear charge", fnum(z)},
+                         {"max n", to_string(nmax)},
+                         {"field strength (V/cm)", fnum(F)}});
     fout << "     i   n1   n2    m    n          AFI\n";
     {
       AFIdim = int(nmax * (nmax + 1) * (nmax + 2) / 6 + 0.1);
@@ -252,6 +264,7 @@ void testFIrate(void) {
       cout << "\n FI rates writen to file " << fn << "\n\n";
       fout.close();
     }
+  }
     break;
   default:
     double fmin, fmax, df;
@@ -309,9 +322,42 @@ void test_survival() {
   cin >> filenameroot;
   ofstream fn, fl;
   filename = filenameroot + ".spn";
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  auto lmodes = [](int mode) {
+    switch (mode) {
+    case 2:
+      return "fixed l";
+    case 3:
+      return "l_{1/2}";
+    default:
+      return "n-1";
+    }
+  };
+  vector<outputheader::line_t> survmeta = {
+      {"nuclear charge", fnum(z)},
+      {"cut off quantum number n", to_string(nf)},
+      {"field strength (V/cm)", fnum(f)},
+      {"dwell time (s)", fnum(dt)},
+      {"summation over l up to", lmodes(lmode)},
+  };
+  if (lmode == 2)
+    survmeta.push_back({"cut off l", to_string(lcut)});
+
   fn.open(filename);
+  outputheader::write(fn,
+                      "n-selective field ionization survival "
+                      "probabilities",
+                      filename, survmeta);
   filename = filenameroot + ".spl";
   fl.open(filename);
+  outputheader::write(fl,
+                      "n,l-selective field ionization survival "
+                      "probabilities (matrix format)",
+                      filename, survmeta);
 
   int lmax, nmax = 2 * nf;
   int lmaxout = nmax - 1;

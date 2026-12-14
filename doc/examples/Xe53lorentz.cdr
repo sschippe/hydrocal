@@ -1,19 +1,23 @@
-###########################################################
-### hydcrocal cooler recombination rate-coefficient
-### SVN revision       : 2089:2097M
-### filename           : Xe53lorentz.cdr
-### kTpar (meV)        :    0.100
-### kTperp (meV)       :  120.000
-### DR theory file     : Xe53DRtheo4.dat
-### level number       : 1
+####################################################################################################
+### Cooler recombination rate-coefficient
+###
+###           hydrocal version : 1.0.5
+###          hydrocal revision : 2152
+###                     git id : v1.0.4-28-g2350065-dirty
+###                   filename : Xe53lorentz.cdr
+###          start date & time : Mon Dec 14 17:12:33 2026
+###                kTpar (meV) :    0.100
+###               kTperp (meV) :  120.000
+###             DR theory file : Xe53DRtheo4.dat
+###               level number : 1
 ### parameters of numerical integration
-###    Legendre points : 12
-###    Laguerre points : 4
+###            Legendre points : 12
+###            Laguerre points : 4
 ### input for energy range
-###    emin : 20600.000000 eV
-###    emax : 21600.000000 eV
-###  edelta : 1.000000 eV
-###########################################################
+###                       emin : 20600.000000 eV
+###                       emax : 21600.000000 eV
+###                     edelta : 1.000000 eV
+###
 ###  E (eV) [1]   alpha (cm3/s) [2]   norm [3]
 ###--------------------------------------------------------
        20600,       1.35774e-13,            1

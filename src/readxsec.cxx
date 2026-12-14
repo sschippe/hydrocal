@@ -14,6 +14,7 @@
 #include "hydroconst.h"
 #include "peakfunctions.h"
 #include "readadas.h"
+#include "outputheader.h"
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -371,7 +372,18 @@ void read_Pindzola(string filename, vector<double> &energy,
                     sqrt(energy[i] / hydroconst::mec2_eV);
     }
     cout << "\n" << field << " V/cm : " << strength << " eVcm^2\n";
+    bool file_exists = false;
+    {
+      ifstream probe("integrals.dat");
+      file_exists =
+          probe.good() && probe.peek() != std::char_traits<char>::eof();
+    }
     ofstream fout("integrals.dat", ios::app);
+    if (!file_exists)
+      outputheader::write(
+          fout,
+          "Integrated resonance strengths from Pindzola cross sections",
+          "integrals.dat");
     fout << elo << " " << ehi << " " << field << " " << strength << "\n";
     fout.close();
   }
@@ -451,6 +463,9 @@ void read_Cowan(string filename, vector<double> &energy, vector<double> &sigma,
 
   string fn = filename + "_n";
   ofstream fout(fn);
+  outputheader::write(
+      fout, "n-specific detection probabilities (Cowan cross sections)", fn,
+      {{"input filename", filename}});
   for (n = 1; n <= nmax; n++) {
     double pmean = wsum[n] > 0 ? psum[n] / wsum[n] : 0.0;
     fout << n << ' ' << pmean << '\n';
@@ -683,6 +698,9 @@ void read_Badnell_nl(string filename, vector<double> &energy,
 
   string fn = filename + "_n";
   ofstream fout(fn);
+  outputheader::write(
+      fout, "n-specific detection probabilities (Badnell cross sections)", fn,
+      {{"input filename", filename}});
   for (n = 1; n <= nmax; n++) {
     double pmean = wsum[n] > 0 ? psum[n] / wsum[n] : 0.0;
     fout << n << ' ' << pmean << '\n';

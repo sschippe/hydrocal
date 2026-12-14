@@ -21,6 +21,7 @@
 #include "hydroconst.h"
 #include "hydromath.h"
 #include "buildinfo.h"
+#include "outputheader.h"
 #include "osci.h"
 #include <cmath>
 #include <ctime>
@@ -404,6 +405,8 @@ void calc_stobbe(void) {
   cout << " Give nmax : ";
   cin >> nmax;
   fout.open("Stobbecorr.dat");
+  outputheader::write(fout, "Low-energy Stobbe correction factors", "Stobbecorr.dat",
+                      {{"nmax", std::to_string(nmax)}});
   for (int n = 1; n <= nmax; n++) // n starts at 1 (stobbe(0) divides by n^3=0)
     fout << n << " " << stobbe(n) << "\n";
   fout.close();
@@ -747,26 +750,27 @@ void calc_sigmaRR(void) {
   filename = fnroot + ".sig";
   fout.open(filename);
 
-  time_t rawtime;
-  struct tm *timeinfo;
-  time(&rawtime);
-  timeinfo = localtime(&rawtime);
-
-  fout << "#################################################################################################" << endl;
-  fout << "### Cross sections for radiative recombination (RR) of bare ions" << endl;
-  fout << "###" << endl;
-  fout << "###            Publication : Atoms 14, 89 (2006)" << endl;
-  fout << "###                    DOI : https://doi.org/10.3390/atoms14120089" << endl;
-  fout << "###" << endl;
-  fout << "###      hydrocal revision : " << HYDROCAL_REVISION << endl; // defined in buildinfo.h
-  fout << "###               filename : " << fnroot << endl;
-  fout << "###      start date & time : " << asctime(timeinfo);
-  fout << "###" << endl;
-  
-
   if (choice == 7) {
+    ostringstream zout7;
+    zout7 << fixed << setprecision(2) << z;
+    ostringstream evout;
+    evout << eV;
+    outputheader::write(
+        fout,
+        "RR cross sections from nonrelativistic dipole approximation, n,l "
+        "matrix at fixed energy",
+        filename,
+        {{"Publication", "Atoms 14, 89 (2026)"},
+         {"DOI", "https://doi.org/10.3390/atoms14120089"},
+         {"cross section type", "RR-NRD"},
+         {"nuclear charge", zout7.str()},
+         {"energy (eV)", evout.str()},
+         {"nmax", std::to_string(nmax)}});
     filename = fnroot + ".snl";
     fout2.open(filename);
+    outputheader::write(
+        fout2, "Semiclassical RR cross sections, n- and l-resolved", filename,
+        {{"nmax", std::to_string(nmax)}});
     fout2 << "    n   lmax lmean lhalf interpolated\n";
     vector<double> es(nmax, 0.0);
     vector<double> esmean(nmax, 0.0);
@@ -855,125 +859,139 @@ void calc_sigmaRR(void) {
     fraction[(nmin - 1) * nmin / 2 + lmin] = t;
     nmax = readfraction(fraction, header, nmax);
     cout << "\n surviving fractions " << header << "\n";
-    fout << "surviving fractions " << header << "\n";
   } else {
     fraction[0] = t;
   }
 
-  switch (choice) {
-  case 1:
-    fout << "### Bethe & Salpeter RR cross section without Gaunt factors\n";
-    fout << "###     cross section type : BS" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                   nmin : " << setw(3) << nmin << std::endl;
-    fout << "###                   lmin : " << setw(3) << lmin << std::endl;
-    fout << "###                   nele : " << setw(3) << nele << std::endl;
-    fout << "###                   nmax : " << setw(3) << nmax << std::endl;
-    break;
-  case 2:
-    fout << "### semiclassical RR cross section, i.e. Bethe  & Salpeter with Gaunt factors\n";
-    fout << "###     cross section type : RR-SCL" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                   nmin : " << setw(3) << nmin << std::endl;
-    fout << "###                   lmin : " << setw(3) << lmin << std::endl;
-    fout << "###                   nele : " << setw(3) << nele << std::endl;
-    fout << "###                   nmax : " << setw(3) << nmax << std::endl;
-    break;
-  case 3:
-    fout << "### RR cross section from nonrelativistic dipole approximation\n";
-    fout << "###     cross section type : RR-NRD" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                   nmin : " << setw(3) << nmin << std::endl;
-    fout << "###                   lmin : " << setw(3) << lmin << std::endl;
-    fout << "###                   nele : " << setw(3) << nele << std::endl;
-    fout << "###                   nmax : " << setw(3) << nmax << std::endl;
-    break;
-  case 4:
-    fout << "### RR cross section from relativistic (Dirac) dipole approximation\n";
-    fout << "###     cross section type : RR-DID" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                      n : " << setw(3) << nmin << std::endl;
-    fout << "###                      l : " << setw(3) << lmin << std::endl;
-    fout << "###                      j : " << setw(3) << jmin << std::endl;
-    break;
-  case 5:
-    fout << "### relativistic (Dirac) fully retarded RR cross section\n";
-    fout << "###     cross section type : RR-DIR" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                      n : " << setw(3) << nmin << std::endl;
-    fout << "###                      l : " << setw(3) << lmin << std::endl;
-    fout << "###                      j : " << setw(3) << jmin << std::endl;
-    break;
-  case 6:
-    fout << "### RR cross section from nonrelativistic dipole approximation\n";
-    fout << "###     cross section type : RR-NRD" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                      n : " << setw(3) << nmin << std::endl;
-    fout << "###                      l : " << setw(3) << lmin << std::endl;
-    break;
-  case 8:
-    fout << "### semiclassical RR cross section with high-n integration\n";
-    fout << "###     cross section type : RR-SCI" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                   nmin : " << setw(3) << nmin << std::endl;
-    fout << "###                   lmin : " << setw(3) << lmin << std::endl;
-    fout << "###                   nele : " << setw(3) << nele << std::endl;
-    fout << "###                   nint : " << setw(3) << nint << std::endl;
-    fout << "###                   nmax : " << setw(3) << nmax << std::endl;
-    break;
-  case 9:
-    fout << "### PI cross section from nonrelativistic dipole approximation\n";
-    fout << "###     cross section type : PI-NRD" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                      n : " << setw(3) << nmin << std::endl;
-    fout << "###                      l : " << setw(3) << lmin << std::endl;
-    break;
-  case 10:
-    fout << "### Ichihara & Eichler tabulated RR cross section (interpolated)\n";
-    fout << "###     cross section type : RR-IE" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                      n : " << setw(3) << nmin << std::endl;
-    fout << "###                      l : " << setw(3) << lmin << std::endl;
-    fout << "###                      j : " << setw(3) << jmin << std::endl;
-    break;
-  case 11:
-    fout << "### comparison: semiclassical (SCL) vs. nonrelativistic dipole (NRD)\n";
-    fout << "###     cross section type : RR-SCL/RR-NRD" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                      n : " << setw(3) << nmin << std::endl;
-    fout << "###                      l : " << setw(3) << lmin << std::endl;
-    break;
-  case 12:
-    fout << "### comparison: nonrelativistic dipole (NRD) vs. relativistic dipole (DID)\n";
-    fout << "###     cross section type : RR-NRD/RR-DID" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                      n : " << setw(3) << nmin << std::endl;
-    fout << "###                      l : " << setw(3) << lmin << std::endl;
-    break;
-  case 13:
-    fout << "### comparison: Dirac dipole (DID) vs. Dirac fully retarded (DIR) \n";
-    fout << "###     cross section type : RR-DID/RR-DIR" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                      n : " << setw(3) << nmin << std::endl;
-    fout << "###                      l : " << setw(3) << lmin << std::endl;
-    break;
-  case 14:
-    fout << "### comparison: Dirac fully retarded (DIR) vs. Ichihara & Eichler (IE)\n";
-    fout << "###     cross section type : RR-DIR/RR-IE" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                      n : " << setw(3) << nmin << std::endl;
-    fout << "###                      l : " << setw(3) << lmin << std::endl;
-    fout << "###                      j : " << setw(3) << jmin << std::endl;
-    break;
-  case 15:
-    fout << "### convergence check of relativistic (Dirac) fully retarded RR cross section";
-    fout << "###     cross section type : RR-DIR" << std::endl;
-    fout << "###         nuclear charge : " << fixed << setprecision(2) << z << endl;
-    fout << "###                      n : " << setw(3) << nmin << std::endl;
-    fout << "###                      l : " << setw(3) << lmin << std::endl;
-    fout << "###                      j : " << setw(3) << jmin << std::endl;
-    fout << "###        max no channels : " << dir_max_no_channels << std::endl;
-    break;
+  {
+    ostringstream zout;
+    zout << fixed << setprecision(2) << z;
+    ostringstream jout;
+    jout << jmin;
+    vector<outputheader::line_t> meta;
+    meta.push_back({"Publication", "Atoms 14, 89 (2026)"});
+    meta.push_back({"DOI", "https://doi.org/10.3390/atoms14120089"});
+    switch (choice) {
+    case 1:
+      meta.push_back({"calculation", "Bethe & Salpeter RR cross section without Gaunt factors"});
+      meta.push_back({"cross section type", "BS"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"nmin", to_string(nmin)});
+      meta.push_back({"lmin", to_string(lmin)});
+      meta.push_back({"nele", to_string(nele)});
+      meta.push_back({"nmax", to_string(nmax)});
+      break;
+    case 2:
+      meta.push_back({"calculation", "semiclassical RR cross section, i.e. Bethe & Salpeter with Gaunt factors"});
+      meta.push_back({"cross section type", "RR-SCL"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"nmin", to_string(nmin)});
+      meta.push_back({"lmin", to_string(lmin)});
+      meta.push_back({"nele", to_string(nele)});
+      meta.push_back({"nmax", to_string(nmax)});
+      break;
+    case 3:
+      meta.push_back({"calculation", "RR cross section from nonrelativistic dipole approximation"});
+      meta.push_back({"cross section type", "RR-NRD"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"nmin", to_string(nmin)});
+      meta.push_back({"lmin", to_string(lmin)});
+      meta.push_back({"nele", to_string(nele)});
+      meta.push_back({"nmax", to_string(nmax)});
+      break;
+    case 4:
+      meta.push_back({"calculation", "RR cross section from relativistic (Dirac) dipole approximation"});
+      meta.push_back({"cross section type", "RR-DID"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"n", to_string(nmin)});
+      meta.push_back({"l", to_string(lmin)});
+      meta.push_back({"j", jout.str()});
+      break;
+    case 5:
+      meta.push_back({"calculation", "relativistic (Dirac) fully retarded RR cross section"});
+      meta.push_back({"cross section type", "RR-DIR"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"n", to_string(nmin)});
+      meta.push_back({"l", to_string(lmin)});
+      meta.push_back({"j", jout.str()});
+      break;
+    case 6:
+      meta.push_back({"calculation", "RR cross section from nonrelativistic dipole approximation"});
+      meta.push_back({"cross section type", "RR-NRD"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"n", to_string(nmin)});
+      meta.push_back({"l", to_string(lmin)});
+      break;
+    case 8:
+      meta.push_back({"calculation", "semiclassical RR cross section with high-n integration"});
+      meta.push_back({"cross section type", "RR-SCI"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"nmin", to_string(nmin)});
+      meta.push_back({"lmin", to_string(lmin)});
+      meta.push_back({"nele", to_string(nele)});
+      meta.push_back({"nint", to_string(nint)});
+      meta.push_back({"nmax", to_string(nmax)});
+      break;
+    case 9:
+      meta.push_back({"calculation", "PI cross section from nonrelativistic dipole approximation"});
+      meta.push_back({"cross section type", "PI-NRD"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"n", to_string(nmin)});
+      meta.push_back({"l", to_string(lmin)});
+      break;
+    case 10:
+      meta.push_back({"calculation", "Ichihara & Eichler tabulated RR cross section (interpolated)"});
+      meta.push_back({"cross section type", "RR-IE"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"n", to_string(nmin)});
+      meta.push_back({"l", to_string(lmin)});
+      meta.push_back({"j", jout.str()});
+      break;
+    case 11:
+      meta.push_back({"calculation", "comparison: semiclassical (SCL) vs. nonrelativistic dipole (NRD)"});
+      meta.push_back({"cross section type", "RR-SCL/RR-NRD"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"n", to_string(nmin)});
+      meta.push_back({"l", to_string(lmin)});
+      break;
+    case 12:
+      meta.push_back({"calculation", "comparison: nonrelativistic dipole (NRD) vs. relativistic dipole (DID)"});
+      meta.push_back({"cross section type", "RR-NRD/RR-DID"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"n", to_string(nmin)});
+      meta.push_back({"l", to_string(lmin)});
+      break;
+    case 13:
+      meta.push_back({"calculation", "comparison: Dirac dipole (DID) vs. Dirac fully retarded (DIR)"});
+      meta.push_back({"cross section type", "RR-DID/RR-DIR"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"n", to_string(nmin)});
+      meta.push_back({"l", to_string(lmin)});
+      break;
+    case 14:
+      meta.push_back({"calculation", "comparison: Dirac fully retarded (DIR) vs. Ichihara & Eichler (IE)"});
+      meta.push_back({"cross section type", "RR-DIR/RR-IE"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"n", to_string(nmin)});
+      meta.push_back({"l", to_string(lmin)});
+      meta.push_back({"j", jout.str()});
+      break;
+    case 15:
+      meta.push_back({"calculation", "convergence check of relativistic (Dirac) fully retarded RR cross section"});
+      meta.push_back({"cross section type", "RR-DIR"});
+      meta.push_back({"nuclear charge", zout.str()});
+      meta.push_back({"n", to_string(nmin)});
+      meta.push_back({"l", to_string(lmin)});
+      meta.push_back({"j", jout.str()});
+      meta.push_back({"max no channels", to_string(dir_max_no_channels)});
+      break;
+    }
+    if (use_fraction)
+      meta.push_back({"surviving fractions", header});
+    outputheader::write(fout,
+                        "Cross sections for radiative recombination (RR) of "
+                        "bare ions",
+                        filename, meta);
   }
 
   int steps;

@@ -24,6 +24,8 @@ world
 #include <functional>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
+#include <string>
 #include "stdin_guard.h"
 
 using namespace std;
@@ -301,52 +303,44 @@ void COOLER::CBinit(bool /*short_init_flag*/) {
  *
  * @param fout file output stream
  */
-void COOLER::Print(fstream &fout) {
-  if (!fout.is_open())
-    return;
-  fout << "###           storage ring : " << storage_ring_string << endl;
-  fout << "### ring circumference (m) : " << 0.01 * ring_circumference << endl;
-  fout << "###   solonoid length (cm) : " << solenoid_length << endl;
-  fout << "###    cathode radius (cm) : " << cathode_radius << endl;
-  fout << "###       expansion factor : " << expansion_factor << endl;
-  fout << "###       beam radius (cm) : " << beam_radius << endl;
-  fout << "###  electron current (mA) : " << 1000.0 * electron_current << endl;
-  fout << "###    cathode voltage (V) : " << cathode_voltage << endl;
-  if (drifttube_scan_flag) {
-    fout << "###    energy scanned with : drift-tube" << endl;
-  } else {
-    fout << "###    energy scanned with : cathode" << endl;
-  }
-  fout << "### drift-tube length (cm) : " << 2.0 * drifttube_halflength << endl;
-  fout << "### drift-tube radius (cm) : " << drifttube_radius << endl;
+void COOLER::Print(vector<outputheader::line_t> &meta) const {
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  meta.push_back({"storage ring", storage_ring_string});
+  meta.push_back({"ring circumference (m)", fnum(0.01 * ring_circumference)});
+  meta.push_back({"solenoid length (cm)", fnum(solenoid_length)});
+  meta.push_back({"cathode radius (cm)", fnum(cathode_radius)});
+  meta.push_back({"expansion factor", fnum(expansion_factor)});
+  meta.push_back({"beam radius (cm)", fnum(beam_radius)});
+  meta.push_back({"electron current (mA)", fnum(1000.0 * electron_current)});
+  meta.push_back({"cathode voltage (V)", fnum(cathode_voltage)});
+  meta.push_back({"energy scanned with",
+                  drifttube_scan_flag ? "drift-tube" : "cathode"});
+  meta.push_back({"drift-tube length (cm)", fnum(2.0 * drifttube_halflength)});
+  meta.push_back({"drift-tube radius (cm)", fnum(drifttube_radius)});
   if (storage_ring_id == CRY_STORAGE_RING) {
-    fout << "###            Publication : Chin. Phys. C 49, 64001 (2025)" << endl;
-    fout << "###                    DOI : https://doi.org/10.1088/1674-1137/adbf81"  << endl;
+    meta.push_back({"Publication", "Chin. Phys. C 49, 64001 (2025)"});
+    meta.push_back({"DOI", "https://doi.org/10.1088/1674-1137/adbf81"});
     if (cryring_old_flag) {
-      fout << "###       drifttube layout : old (before Oct.2023)" << endl;
-      fout << "### max driftube volt. (V) : "
-           << 7919 * electron_current / sqrt(cooling_energy) << endl;
+      meta.push_back({"drift-tube layout", "old (before Oct. 2023)"});
+      meta.push_back({"max drift-tube voltage (V)",
+                      fnum(7919 * electron_current / sqrt(cooling_energy))});
     } else {
-      fout << "###       drifttube layout : new (after Oct.2023)" << endl;
-      fout << "###            Publication : Eur. Phys. J. Spec. Top. 235 (2026) 3577" << endl;
-      fout << "###                    DOI : https://doi.org/10.1140/epjs/s11734-026-02357-0"  << endl;
+      meta.push_back({"drift-tube layout", "new (after Oct. 2023)"});
+      meta.push_back({"Publication",
+                      "Eur. Phys. J. Spec. Top. 235, 3577 (2026)"});
+      meta.push_back({"DOI", "https://doi.org/10.1140/epjs/s11734-026-02357-0"});
     }
   }
-  if (drifttube_flag) {
-    fout << "###             drift tube : yes" << endl;
-  } else {
-    fout << "###             drift tube : no" << endl;
-  }
-  if (angle_flag) {
-    fout << "### nonzero B-field angles : yes" << endl;
-    if (storage_ring_id == COOLER::ESR_STORAGE_RING) {
-      fout << "###    offset angle (mrad) : " << offset_angle << endl;
-    }
-  } else {
-    fout << "### nonzero B-field angles : no" << endl;
-  }
-  fout << "###   nominal overlap (cm) : " << nominal_overlap_length << endl;
-  fout << "###       max overlap (cm) : " << max_overlap_length << endl;
+  meta.push_back({"drift tube", drifttube_flag ? "yes" : "no"});
+  meta.push_back({"nonzero B-field angles", angle_flag ? "yes" : "no"});
+  if (angle_flag && storage_ring_id == COOLER::ESR_STORAGE_RING)
+    meta.push_back({"offset angle (mrad)", fnum(offset_angle)});
+  meta.push_back({"nominal overlap (cm)", fnum(nominal_overlap_length)});
+  meta.push_back({"max overlap (cm)", fnum(max_overlap_length)});
 }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -364,36 +358,35 @@ void COOLER::Plot() {
 
   filename = string(storage_ring_string) + "cooler.dat";
   fcooler.open(filename, fstream::out);
-  fcooler << "###########################################################"
-          << endl;
-  fcooler << "### drift-tube potential and angle in " << storage_ring_string
-          << " cooler" << endl;
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  vector<outputheader::line_t> meta;
   if (storage_ring_id == CRY_STORAGE_RING) {
     if (cryring_old_flag) {
-      fcooler << "###       drifttube layout : old (before Oct.2023)" << endl;
-      fcooler << "### max driftube volt. (V) : "
-              << 7919 * electron_current / sqrt(Elab) << endl;
+      meta.push_back({"drift-tube layout", "old (before Oct. 2023)"});
+      meta.push_back({"max drift-tube voltage (V)",
+                      fnum(7919 * electron_current / sqrt(Elab))});
     } else {
-      fcooler << "###       drifttube layout : new (after Oct.2023)" << endl;
+      meta.push_back({"drift-tube layout", "new (after Oct. 2023)"});
+      meta.push_back({"Publication",
+                      "Eur. Phys. J. Spec. Top. 235, 3577 (2026)"});
+      meta.push_back({"DOI", "https://doi.org/10.1140/epjs/s11734-026-02357-0"});
     }
   }
-  if (drifttube_flag) {
-    fcooler << "### drift-tube potential : yes" << endl;
-  } else {
-    fcooler << "### drift-tube potential : no" << endl;
-  }
-  if (angle_flag) {
-    fcooler << "###                angle : yes" << endl;
-  } else {
-    fcooler << "###                angle : no" << endl;
-  }
-  fcooler << "###            Elab (eV) : " << Elab << endl;
-  fcooler << "###   e-beam radius (cm) : " << beam_radius << endl;
-  fcooler << "### solenoid length (cm) : " << solenoid_length << endl;
-  fcooler << "###    max. overlap (cm) : " << max_overlap_length << endl;
-  fcooler << "#################################################################"
-             "###################"
-          << endl;
+  meta.push_back({"drift-tube potential", drifttube_flag ? "yes" : "no"});
+  meta.push_back({"angle", angle_flag ? "yes" : "no"});
+  meta.push_back({"Elab (eV)", fnum(Elab)});
+  meta.push_back({"e-beam radius (cm)", fnum(beam_radius)});
+  meta.push_back({"solenoid length (cm)", fnum(solenoid_length)});
+  meta.push_back({"max overlap (cm)", fnum(max_overlap_length)});
+  outputheader::write(
+      fcooler,
+      "Drift-tube potential and angle in " + string(storage_ring_string) +
+          " cooler",
+      filename, meta);
   fcooler << "### z position (mm) [1]   Udrift (V) [2]   angle (mrad) [3]    y "
              "deflection (mm) [4]"
           << endl;

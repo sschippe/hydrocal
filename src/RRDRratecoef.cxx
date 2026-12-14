@@ -23,6 +23,7 @@ sections
 #include "hydroconst.h"
 #include "readxsec.h"
 #include "buildinfo.h"
+#include "outputheader.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -30,6 +31,7 @@ sections
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 #include "stdin_guard.h"
@@ -567,64 +569,57 @@ new_temperatures:
   cout << "\n";
 
   fout.open(fn);
-  fout << "###########################################################\n";
+
+  auto fmt = [](int width, int prec, double v) {
+    ostringstream s;
+    s << setw(width) << fixed << setprecision(prec) << v;
+    return s.str();
+  };
+  vector<outputheader::line_t> meta;
   if (fselect == 1) {
-    fout << "### hydcrocal cooler recombination rate-coefficient\n";
-  } else {
-    fout << "### hydcrocal plasma recombination rate-coefficient\n";
-  }
-  fout << "### revision           : " << HYDROCAL_REVISION << "\n";
-  fout << "### filename           : " << fn << "\n";
-  if (fselect == 1) {
-    fout << "### kTpar (meV)        : " << setw(8) << fixed << setprecision(3)
-         << ktpar * 1000.0 << "\n";
-    fout << "### kTperp (meV)       : " << setw(8) << setprecision(3)
-         << ktperp * 1000.0 << "\n";
+    meta.push_back({"kTpar (meV)", fmt(8, 3, ktpar * 1000.0)});
+    meta.push_back({"kTperp (meV)", fmt(8, 3, ktperp * 1000.0)});
   }
   if (rr_flag) {
-    fout << "### RR calculation type: " << marker << "\n";
-    if (use_fraction) {
-      fout << "###    surviving fract.: " << fnl_filename << "\n";
-    }
-    fout << "### nuclear charge z   : " << setw(5) << fixed << setprecision(2)
-         << z << "\n";
-    fout << "### lowest occupied subshell\n";
-    fout << "###      nmin          : " << nmin << "\n";
-    fout << "###      lmin          : " << lmin << "\n";
-    fout << "###      nele          : " << nele << "\n";
-    fout << "### highest occupied subshell\n";
-    fout << "###      nmax          : " << nmax << "\n";
+    meta.push_back({"RR calculation type", marker});
+    if (use_fraction)
+      meta.push_back({"surviving fract.", fnl_filename});
+    meta.push_back({"nuclear charge z", fmt(5, 2, z)});
+    meta.push_back({"lowest occupied subshell", ""});
+    meta.push_back({"nmin", to_string(nmin)});
+    meta.push_back({"lmin", to_string(lmin)});
+    meta.push_back({"nele", to_string(nele)});
+    meta.push_back({"highest occupied subshell", ""});
+    meta.push_back({"nmax", to_string(nmax)});
     if (sselect == 2) {
       use_fraction = nint; // parameter nint passed instead of use_fraction
-      fout << "###  nint            : " << setw(3) << nint << "\n";
+      meta.push_back({"nint", to_string(nint)});
     }
   } else {
-    fout << "### DR theory file     : " << theo_filename << "\n";
-    fout << "### level number       : " << level_number << "\n";
+    meta.push_back({"DR theory file", theo_filename});
+    meta.push_back({"level number", to_string(level_number)});
   }
-  fout << "### parameters of numerical integration\n";
-  fout << "###    Legendre points : " << legendre_n << "\n";
-  fout << "###    Laguerre points : " << laguerre_n << "\n";
-  fout << "### input for energy range\n";
+  meta.push_back({"parameters of numerical integration", ""});
+  meta.push_back({"Legendre points", to_string(legendre_n)});
+  meta.push_back({"Laguerre points", to_string(laguerre_n)});
+  meta.push_back({"input for energy range", ""});
   if ((emin < 0) && (edelta > 0)) {
-    fout << "###    emin : " << setw(8) << fixed << setprecision(6) << emin
-         << "   (= " << setw(8) << setprecision(6) << defaultfloat
-         << exp(log(10.0) * emin) << " eV)\n";
-    fout << "###    emax : " << setw(8) << fixed << setprecision(6) << emax
-         << "   (= " << setw(8) << setprecision(6) << defaultfloat
-         << exp(log(10.0) * emax) << " eV)\n";
-    fout << "###  edelta : " << setw(8) << fixed << setprecision(6) << edelta
-         << "   (" << setw(3) << (int)(0.1 + 1.0 / edelta)
-         << " points per decade)\n";
+    meta.push_back({"emin", fmt(8, 6, emin) + "   (= " +
+                               fmt(8, 6, exp(log(10.0) * emin)) + " eV)"});
+    meta.push_back({"emax", fmt(8, 6, emax) + "   (= " +
+                               fmt(8, 6, exp(log(10.0) * emax)) + " eV)"});
+    meta.push_back({"edelta", fmt(8, 6, edelta) + "   (" +
+                               to_string((int)(0.1 + 1.0 / edelta)) +
+                               " points per decade)"});
   } else {
-    fout << "###    emin : " << setw(8) << fixed << setprecision(6) << emin
-         << " eV\n";
-    fout << "###    emax : " << setw(8) << fixed << setprecision(6) << emax
-         << " eV\n";
-    fout << "###  edelta : " << setw(8) << fixed << setprecision(6) << edelta
-         << " eV\n";
+    meta.push_back({"emin", fmt(8, 6, emin) + " eV"});
+    meta.push_back({"emax", fmt(8, 6, emax) + " eV"});
+    meta.push_back({"edelta", fmt(8, 6, edelta) + " eV"});
   }
-  fout << "###########################################################\n";
+  outputheader::write(
+      fout, fselect == 1 ? "Cooler recombination rate-coefficient"
+                         : "Plasma recombination rate-coefficient",
+      fn, meta);
   if (fselect == 1) {
     fout << "###  E (eV) [1]   alpha (cm3/s) [2]   norm [3]\n";
   } else {

@@ -1,12 +1,14 @@
-####################################################################################
-### Fully relativistic hydrogenic transition rates acccounting for full retardation
+####################################################################################################
+### Fully relativistic hydrogenic transition rates accounting for full retardation
 ###
-###  hydrocal SVN revision : 2105
-###               filename : U91DiracRates.dtr
-###
-###         nuclear charge : 92
-###                upper n : 3
-###                lower n : 2
+###           hydrocal version : 1.0.5
+###          hydrocal revision : 2152
+###                     git id : v1.0.4-28-g2350065-dirty
+###                   filename : U91DiracRates.dtr
+###          start date & time : Mon Dec 14 17:12:34 2026
+###             nuclear charge : 92
+###                    upper n : 3
+###                    lower n : 2
 ###
 ###        upper state  ->  lower state       :   life-        transition     branching          E1           E2           M1
 ###      n,kappa [l,j]  ->  n',kappa' [l',j'] :   time[s]      rate [1/s]     ratio            [1/s]        [1/s]        [1/s]

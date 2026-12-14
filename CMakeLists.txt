@@ -403,6 +403,7 @@ endforeach()
 string(APPEND HYDROCAL_VCX_SOURCES "    <ClCompile Include=\"src\\hydrocal.cxx\" />\n")
 
 set(HYDROCAL_VCX_HEADERS "${HYDROCAL_VCX_HEADERS}    <ClInclude Include=\"src\\buildinfo.h\" />\n")
+set(HYDROCAL_VCX_HEADERS "${HYDROCAL_VCX_HEADERS}    <ClInclude Include=\"src\\outputheader.h\" />\n")
 
 configure_file(packaging/windows/hydrocal.vcxproj.in
                "${HYDROCAL_WINPROJ_DIR}/hydrocal.vcxproj" @ONLY)

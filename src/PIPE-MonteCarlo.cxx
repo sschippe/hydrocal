@@ -16,6 +16,7 @@ setup
 #include "hydroconst.h"
 #include "hydromath.h"
 #include "matrix.h"
+#include "outputheader.h"
 #include "buildinfo.h"
 #include <chrono> // clocks and time
 #include <cmath>
@@ -27,6 +28,8 @@ setup
 #include <functional> // for "bind (random_generator, random_distribution)"
 #include <iostream>
 #include <random> // random number generators and distributions
+#include <sstream>
+#include <string>
 #include <vector>
 #include "stdin_guard.h"
 
@@ -561,80 +564,69 @@ int PIPE_MonteCarlo() {
     fcst.open(cstfilename, fstream::out);
   }
 
-  // *****************************  time stamp
-  // **************************************
-  time_t rawtime;
-  struct tm *timeinfo;
-  time(&rawtime);
-  timeinfo = localtime(&rawtime);
-
-  fout << "####################################################################"
-          "########################################"
-          "###########"
-       << endl;
-  fout << "###  Monte Carlo simulation of molecular breakup in the PIPE setup"
-       << endl;
-  fout << "###" << endl;
-  fout << "###            Publication : ChemPhysChem 24, e202300061 (2023)" << endl;
-  fout << "###                    DOI : https://doi.org/10.1002/cphc.202300061" << endl;
-  fout << "###" << endl;
-  fout << "###  hydrocal revision     : " << HYDROCAL_REVISION
-       << endl; // defined in buildinfo.h
-  fout << "###               filename : " << outfilename << endl;
-  fout << "###      start date & time : "
-       << asctime(timeinfo); // endl comes with asctime
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  vector<outputheader::line_t> meta;
+  meta.push_back({"Publication", "ChemPhysChem 24, e202300061 (2023)"});
+  meta.push_back({"DOI", "https://doi.org/10.1002/cphc.202300061"});
   if (detectorA_flag && detectorB_flag) {
-    fout << "###              detectors : both A & B" << endl;
+    meta.push_back({"detectors", "both A & B"});
   } else if (detectorA_flag) {
-    fout << "###              detectors : only A" << endl;
+    meta.push_back({"detectors", "only A"});
   } else if (detectorB_flag) {
-    fout << "###              detectors : only B" << endl;
+    meta.push_back({"detectors", "only B"});
   } else {
     if (CST_input_flag) {
-      fout << "###              detectors : as defined by CST" << endl;
+      meta.push_back({"detectors", "as defined by CST"});
     } else {
-      fout << "###              detectors : none (raw data)" << endl;
+      meta.push_back({"detectors", "none (raw data)"});
     }
   }
-  fout << "###  interact. length (mm) : " << interact_length << endl;
-  fout << "###  apert. interact. (mm) : " << dia_interact << endl;
-  fout << "###     x Trinos slit (mm) : " << width_trinos_x << endl;
-  fout << "###     y Trinos slit (mm) : " << width_trinos_y << endl;
+  meta.push_back({"interact. length (mm)", fnum(interact_length)});
+  meta.push_back({"apert. interact. (mm)", fnum(dia_interact)});
+  meta.push_back({"x Trinos slit (mm)", fnum(width_trinos_x)});
+  meta.push_back({"y Trinos slit (mm)", fnum(width_trinos_y)});
   if (!CST_input_flag) {
-    fout << "###  apert. demerger  (mm) : " << dia_demerger << endl;
-    fout << "### drift length detA (mm) : " << drift_detA << endl;
-    fout << "###  diameter of detA (mm) : " << dia_detectorA << endl;
-    fout << "###  no. of bins detect. A : " << nbinA << endl;
-    fout << "### drift length dem  (mm) : " << drift_demerger << endl;
-    fout << "###      demerger rho (mm) : " << PIPE_demerger_radius << endl;
-    fout << "### drift length detB (mm) : " << drift_detB << endl;
-    fout << "###   x detector slit (mm) : " << width_detector_slit_x << endl;
-    fout << "###  diameter of detB (mm) : " << dia_detectorB << endl;
-    fout << "###  no. of bins detect. B : " << nbinB << endl;
+    meta.push_back({"apert. demerger (mm)", fnum(dia_demerger)});
+    meta.push_back({"drift length detA (mm)", fnum(drift_detA)});
+    meta.push_back({"diameter of detA (mm)", fnum(dia_detectorA)});
+    meta.push_back({"no. of bins detect. A", to_string(nbinA)});
+    meta.push_back({"drift length dem (mm)", fnum(drift_demerger)});
+    meta.push_back({"demerger rho (mm)", fnum(PIPE_demerger_radius)});
+    meta.push_back({"drift length detB (mm)", fnum(drift_detB)});
+    meta.push_back({"x detector slit (mm)", fnum(width_detector_slit_x)});
+    meta.push_back({"diameter of detB (mm)", fnum(dia_detectorB)});
+    meta.push_back({"no. of bins detect. B", to_string(nbinB)});
   }
-  fout << "###  ion beam energy (keV) : " << ion_beam_energy * 1E-3 << endl;
-  fout << "###     ion beam FWHM (mm) : " << ion_beam_fwhm << endl;
-  fout << "### beam divergence (mrad) : " << ion_beam_divergence << endl;
-  fout << "### momentum spread (FWHM) : " << ion_beam_momentum_spread << endl;
-  fout << "###    fragment 1 mass (u) : " << frag1_mass << endl;
-  fout << "###      fragment 1 charge : " << frag1_charge << endl;
-  fout << "### fragm. 1 Bdemerger (G) : " << frag1_Bdemerger << endl;
+  meta.push_back({"ion beam energy (keV)", fnum(ion_beam_energy * 1E-3)});
+  meta.push_back({"ion beam FWHM (mm)", fnum(ion_beam_fwhm)});
+  meta.push_back({"beam divergence (mrad)", fnum(ion_beam_divergence)});
+  meta.push_back({"momentum spread (FWHM)", fnum(ion_beam_momentum_spread)});
+  meta.push_back({"fragment 1 mass (u)", fnum(frag1_mass)});
+  meta.push_back({"fragment 1 charge", fnum(frag1_charge)});
+  meta.push_back({"fragm. 1 Bdemerger (G)", fnum(frag1_Bdemerger)});
   if (!CST_input_flag) {
-    fout << "###    fragment 2 mass (u) : " << frag2_mass << endl;
-    fout << "###      fragment 2 charge : " << frag2_charge << endl;
-    fout << "### fragm. 2 Bdemerger (G) : " << frag2_Bdemerger << endl;
+    meta.push_back({"fragment 2 mass (u)", fnum(frag2_mass)});
+    meta.push_back({"fragment 2 charge", fnum(frag2_charge)});
+    meta.push_back({"fragm. 2 Bdemerger (G)", fnum(frag2_Bdemerger)});
   }
   if (KER_from_core_hole_lifetime_flag) {
-    fout << "###  core-hole lifet. (fs) : " << core_hole_lifetime << endl;
-    fout << "### equilib. distance (nm) : " << equilibrium_distance << endl;
-    fout << "###        hbar*omega (eV) : " << vib_omega << endl;
+    meta.push_back({"core-hole lifet. (fs)", fnum(core_hole_lifetime)});
+    meta.push_back({"equilib. distance (nm)", fnum(equilibrium_distance)});
+    meta.push_back({"hbar*omega (eV)", fnum(vib_omega)});
   } else {
-    fout << "###       minimum KER (eV) : " << frag_KERmin << endl;
-    fout << "###       maximum KER (eV) : " << frag_KERmax << endl;
+    meta.push_back({"minimum KER (eV)", fnum(frag_KERmin)});
+    meta.push_back({"maximum KER (eV)", fnum(frag_KERmax)});
   }
-  fout << "###   anisotropy parameter : " << frag_anisotropy << endl;
-  fout << "###            random seed : " << seed << endl;
-  fout << "### Monte-Carlo iterations : " << MonteCarlo_iterations << endl;
+  meta.push_back({"anisotropy parameter", fnum(frag_anisotropy)});
+  meta.push_back({"random seed", to_string(seed)});
+  meta.push_back({"Monte-Carlo iterations", to_string(MonteCarlo_iterations)});
+  outputheader::write(
+      fout, "Monte Carlo simulation of molecular breakup in the PIPE setup",
+      outfilename, meta);
   if (raw_data_flag && (!CST_input_flag)) {
     fout << "##################################################################"
             "########################################"
@@ -1000,6 +992,9 @@ int PIPE_MonteCarlo() {
   if (detectorA_flag) {
     outfilename = filename + ".pmc1";
     fdetector.open(outfilename, fstream::out);
+    outputheader::write(
+        fdetector, "Fragment 1 hits on detector A (2D matrix)", outfilename,
+        {{"no. of bins", to_string(nbinA)}});
     for (int i = 0; i < nbinA; i++) {
       for (int j = 0; j < nbinA - 1; j++) {
         fdetector << detectorA1[i * nbinA + j] << ", ";
@@ -1015,6 +1010,9 @@ int PIPE_MonteCarlo() {
   if (detectorA_flag) {
     outfilename = filename + ".pmc2";
     fdetector.open(outfilename, fstream::out);
+    outputheader::write(
+        fdetector, "Fragment 2 hits on detector A (2D matrix)", outfilename,
+        {{"no. of bins", to_string(nbinA)}});
     for (int i = 0; i < nbinA; i++) {
       for (int j = 0; j < nbinA - 1; j++) {
         fdetector << detectorA2[i * nbinA + j] << ", ";

@@ -12,6 +12,7 @@
 
 #include "Cooler.h"
 #include "hydroconst.h"
+#include "outputheader.h"
 #include <cmath>
 #include <fstream>
 #include <iomanip>
@@ -302,6 +303,11 @@ void TestWeizmass(void) {
   fout.open(fn);
   amin = (mode < 3) ? 1 : 5;
   q = (mode > 1) ? 0 : -1;
+  outputheader::write(
+      fout, "Weizsaecker semi-empirical mass formula", fn,
+      {{"mode", to_string(mode)},
+       {"max A", to_string(amax)},
+       {"charge q", to_string(q)}});
   for (a = amin; a <= amax; a++) {
     int zmax = 1;
     double wmax = 0.0;

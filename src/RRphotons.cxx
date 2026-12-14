@@ -17,6 +17,7 @@
 #include "DiracRR.h"
 #include "hydroconst.h"
 #include "hydromath.h"
+#include "outputheader.h"
 #include "radrate.h"
 #include "buildinfo.h"
 #include <algorithm>
@@ -27,6 +28,8 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
+#include <string>
 #include <vector>
 #include "stdin_guard.h"
 
@@ -335,12 +338,6 @@ static void cascade_spectrum_rel(const RADRATE &hydro, int nmax, double z,
  * @brief entry into the cacade computation with interactive input
  */
 void calc_spectrum() {
-
-  time_t rawtime;
-  struct tm *timeinfo;
-  time(&rawtime);
-  timeinfo = localtime(&rawtime);
-
   printf("\n RR photon spectrum including radiative cascades.\n");
   printf(" Output: Lorentzian line list (energy, strength, width)\n");
   printf(" suitable for convolution with sum_of_peaks.\n\n");
@@ -414,25 +411,24 @@ void calc_spectrum() {
   }
   filename = filenameroot + ".RRlines";
   ofstream fout(filename);
-  
-  fout << "#####################################################################"
-       << endl;
-  fout << "### Photon spectrum resulting from the radiative cascade following"
-       << endl;
-  fout << "### radiative recombination (RR lines + cascade lines)" << endl;
-  fout << "###" << endl;
-  fout << "###  hydrocal revision     : " << HYDROCAL_REVISION << endl;
-  fout << "###               filename : " << filename << endl;
-  fout << "###  number of spec. lines : " << nlines-nstart << endl;
-  fout << "###      start date & time : " << asctime(timeinfo);
-  fout << "###    nuclear charge Zeff : " << z << endl;
-  fout << "###   electron energy (eV) : " << E_kin << endl;
-  fout << "###                   nmax : " << nmax << endl;
-  fout << "###  relativistic for n<=  : " << nrel << endl;
-  fout << "### min photon energy (eV) : " << E_min << endl;
-  fout << "###          lines skipped : " << nstart << endl;
-  fout << "#####################################################################"
-       << endl;
+
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  outputheader::write(
+      fout,
+      "Photon spectrum resulting from the radiative cascade following "
+      "radiative recombination (RR lines + cascade lines)",
+      filename,
+      {{"number of spec. lines", to_string(nlines - nstart)},
+       {"nuclear charge Zeff", fnum(z)},
+       {"electron energy (eV)", fnum(E_kin)},
+       {"nmax", to_string(nmax)},
+       {"relativistic for n<=", to_string(nrel)},
+       {"min photon energy (eV)", fnum(E_min)},
+       {"lines skipped", to_string(nstart)}});
   fout << "#### energy (eV) [1]   cross_section (cm^2) [2]   line-width (eV) [3]"
        << endl;
   fout << "###-----------------------------------------------------------------"

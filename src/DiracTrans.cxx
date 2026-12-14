@@ -19,11 +19,13 @@
 #include "DiracTrans.h"
 #include "DiracRate.h"
 #include "buildinfo.h"
+#include "outputheader.h"
 #include <cmath>
 #include <cstdio>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <vector>
 #include "stdin_guard.h"
 
@@ -93,17 +95,16 @@ static void dirac_fixed_n1_n2(void) {
   filename += ".dtr";
   fout.open(filename);
 
-  fout << "####################################################################################" << endl;
-  fout << "### Fully relativistic hydrogenic transition rates acccounting for full retardation"  << endl;
-  fout << "###" << endl;
-  fout << "###  hydrocal revision     : " << HYDROCAL_REVISION
-       << endl; // defined in buildinfo.h
-  fout << "###               filename : " << filename << endl;
-  fout << "###" << endl;
-  fout << "###         nuclear charge : " << z << endl;
-  fout << "###                upper n : " << n1 << endl;
-  fout << "###                lower n : " << n2 << endl;
-  fout << "###" << endl;
+  ostringstream zout;
+  zout << z;
+  outputheader::write(
+      fout,
+      "Fully relativistic hydrogenic transition rates accounting for full "
+      "retardation",
+      filename,
+      {{"nuclear charge", zout.str()},
+       {"upper n", to_string(n1)},
+       {"lower n", to_string(n2)}});
   fout << "###        upper state  ->  lower state       ";
   fout << ":   life-        transition     branching          E1           E2           M1" << endl;
   fout << "###      n,kappa [l,j]  ->  n',kappa' [l',j'] ";
@@ -186,6 +187,17 @@ static void dirac_all_lifetimes(void) {
   ofstream fout;
   filename += ".tau";
   fout.open(filename);
+
+  ostringstream zout;
+  zout << z;
+  outputheader::write(
+      fout, "Relativistic (Dirac) lifetimes of hydrogenic ions", filename,
+      {{"nuclear charge", zout.str()},
+       {"max n", to_string(nmax)},
+       {"output",
+        choice == 2    ? "lifetimes relative to the maximum value per n"
+        : choice == 3  ? "transition rates in 1/s"
+                       : "lifetimes in s"}});
 
   for (int n = 1; n <= nmax; n++) {
     double taumax = 0.0;

@@ -21,6 +21,7 @@ recombination experiments
 #include "matrix.h"
 #include "radrate.h"
 #include "buildinfo.h"
+#include "outputheader.h"
 #include <chrono> // clocks and time
 #include <cmath>
 #include <ctime>
@@ -80,51 +81,40 @@ void write_inputdata_to_file(ofstream &ftxt, const string fnroot, const string s
                              double qion, double mion, double ecool,
                              double bpar, int nmax, int ncasc, int cutoff,
                              int ndip = 0) {
-  time_t rawtime;
-  struct tm *timeinfo;
-  time(&rawtime);
-  timeinfo = localtime(&rawtime);
-
-  ftxt << "#################################################################################################" << endl;
-  ftxt << "### Input data for calculation of subshell dependent field ionization" << endl;
-  ftxt << "###" << endl;
-  ftxt << "###            Publication : Astrophys. J 555, 1027 (2001)" << endl;
-  ftxt << "###                    DOI : https://doi.org/10.1086/321512" << endl;
-  ftxt << "###" << endl;
-  ftxt << "###      hydrocal revision : " << HYDROCAL_REVISION << endl; // defined in buildinfo.h
-  ftxt << "###               filename : " << fnroot << endl;
-  ftxt << "###      start date & time : " << asctime(timeinfo);
-  ftxt << "###           storage ring : " << storage_ring << endl;
-  if (ndip > 0) {
-    ftxt << "###      number of dipoles : " << ndip << endl;
-  }
-  ftxt << "###             ion charge : " << qion << endl;
-  ftxt << "###           ion mass (u) : " << mion << endl;
-  ftxt << "###    cooling energy (eV) : " << ecool << endl;
-  ftxt << "###    guiding field  (mT) : " << bpar << endl;
-  ftxt << "###                  max n : " << nmax << endl;
-  if (ncasc==-1) {
-    ftxt << "###          cascade depth : full via matrix exponentiation" << endl;
-  }
-  else if (ncasc<-1) {
-    ftxt << "###          cascade depth : full via recursion" << endl;
-  }
-  else {
-    ftxt << "###          cascade depth : " << ncasc << endl;
-  }
-  if (cutoff>0) {
-    ftxt << "###                 cutoff : hard" << endl;
-  } else {
-    ftxt << "###                 cutoff : soft" << endl;
-  }
-  ftxt << "#################################################################################################" << endl;
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  string cascade_depth;
+  if (ncasc == -1)
+    cascade_depth = "full via matrix exponentiation";
+  else if (ncasc < -1)
+    cascade_depth = "full via recursion";
+  else
+    cascade_depth = to_string(ncasc);
+  vector<outputheader::line_t> meta;
+  meta.push_back({"Publication", "Astrophys. J 555, 1027 (2001)"});
+  meta.push_back({"DOI", "https://doi.org/10.1086/321512"});
+  meta.push_back({"storage ring", storage_ring});
+  if (ndip > 0)
+    meta.push_back({"number of dipoles", to_string(ndip)});
+  meta.push_back({"ion charge", fnum(qion)});
+  meta.push_back({"ion mass (u)", fnum(mion)});
+  meta.push_back({"cooling energy (eV)", fnum(ecool)});
+  meta.push_back({"guiding field (mT)", fnum(bpar)});
+  meta.push_back({"max n", to_string(nmax)});
+  meta.push_back({"cascade depth", cascade_depth});
+  meta.push_back({"cutoff", cutoff > 0 ? "hard" : "soft"});
+  outputheader::write(
+      ftxt, "Input data for calculation of subshell dependent field ionization",
+      fnroot + ".txt", meta);
   ftxt << "###          batch command : hydrocal < " << fnroot << ".hcin &" << endl;
   ftxt << "###" << endl;
   ftxt << "### The following output files (among others) will be created: " << endl;
   ftxt << "###   " << fnroot<< ".fn  : n-resolved survival probabilities averaged over l" << endl;
   ftxt << "###   " << fnroot<< ".fnl : nl-resolved survival probabilities for input to autostructure"  << endl;
-  ftxt << "###   " << fnroot<< ".fm1 : nl-resolved survival probabilities in matrix form for 2D plotting" << endl; 
-  ftxt << "#################################################################################################" << endl;
+  ftxt << "###   " << fnroot<< ".fm1 : nl-resolved survival probabilities in matrix form for 2D plotting" << endl;
 }
 
 //////////////////////////////////////////////////////////////////////////
@@ -1876,24 +1866,54 @@ new_cascade:
   }
   fout << "\n   n    l            f  sigma(0 eV)      f*sigma\n";
 
+  auto fnum = [](double v) {
+    ostringstream s;
+    s << v;
+    return s.str();
+  };
+  vector<outputheader::line_t> fnmeta;
+  fnmeta.push_back({"qion", fnum(qion)});
+  fnmeta.push_back({"ecool (eV)", fnum(ecool)});
+  fnmeta.push_back({"ncascstep",
+                    matexp_flag ? "full" : to_string(ncascstep)});
+  if (read_previous_flag)
+    fnmeta.push_back({"previous calculation", pfn});
+
   filename = filenameroot + ".fn";
   fout2.open(filename);
+  outputheader::write(
+      fout2,
+      "n-resolved field ionization survival probabilities averaged over l",
+      filename, fnmeta);
   cout << "\n Will write l-averaged survival probabilites to " << filename
        << ".";
 
   filename = filenameroot + ".fm1";
   fmatrix1.open(filename);
+  outputheader::write(
+      fmatrix1,
+      "l-resolved field ionization survival probabilities (matrix form)",
+      filename, fnmeta);
   cout << "\n Will write l-resolved survival probabilities to " << filename
        << ".";
 
   filename = filenameroot + ".fm2";
   fmatrix2.open(filename);
+  outputheader::write(
+      fmatrix2,
+      "l-resolved field ionization survival probabilities weighted with RR "
+      "cross section at 0 eV (matrix form)",
+      filename, fnmeta);
   cout << "\n Will write l-resolved survival probabilities weighted with RR "
           "cross section at 0 eV to "
        << filename << ".";
 
   filename = filenameroot + ".fm3";
   fmatrix3.open(filename);
+  outputheader::write(
+      fmatrix3,
+      "l-resolved field ionization decay probabilities (matrix form)",
+      filename, fnmeta);
   cout << "\n Will write l-resolved decay probabilities to " << filename << ".";
 
   cout << "\n Now calculating detection probabilities \n";

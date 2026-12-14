@@ -15,6 +15,9 @@ world
 
 #include <fstream>
 #include <iostream>
+#include <vector>
+
+#include "outputheader.h"
 
 class COOLER {
 public:
@@ -49,7 +52,9 @@ public:
   ~COOLER() { storage_ring_id = NO_STORAGE_RING; } // destructor
 
   bool Initialized() { return storage_ring_id != NO_STORAGE_RING; }
-  void Print(std::fstream &fout);
+  // appends the cooler parameters to `meta` for inclusion in the standard
+  // output file header (see outputheader.h)
+  void Print(std::vector<outputheader::line_t> &meta) const;
   void Plot();
 
   void SetCoolingEnergy(double value);
