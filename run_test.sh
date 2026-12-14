@@ -20,11 +20,17 @@ for f in Ne2deconv.inp O2DN1.bdr Xe53DRtheo4.dat Ar4levelpop.oic; do
   [ -f "$refdir/$f" ] && cp "$refdir/$f" "$logdir/$name/"
 done
 
-# find and copy hydrocal binary
+# find and copy hydrocal binary.
+# CTest passes the binary to use via HYDROCAL_BIN (set by CMakeLists.txt);
+# the fallback list supports running the script standalone.
 bp=""
-for b in "$srcdir/hydrocal.exe" "$srcdir/hydrocal" "$srcdir/build/hydrocal"; do
-  [ -f "$b" ] && bp="$b" && break
-done
+if [ -n "${HYDROCAL_BIN:-}" ] && [ -f "$HYDROCAL_BIN" ]; then
+  bp="$HYDROCAL_BIN"
+else
+  for b in "$srcdir/hydrocal.exe" "$srcdir/hydrocal" "$srcdir/build/hydrocal"; do
+    [ -f "$b" ] && bp="$b" && break
+  done
+fi
 if [ -z "$bp" ]; then
   echo "FAILED (hydrocal binary not found)" > "$result_file"
   exit 1
@@ -91,7 +97,7 @@ case "$name" in
     grep "${ctx[@]}" "$outpat" "$logdir/$name/hydrocal.log" | sed 's/[[:space:]]*$//' > /tmp/${name}_new_$$
     sed 's/[[:space:]]*$//' "$refdir/$name.ref" > /tmp/${name}_ref_$$
     if [ ! -s /tmp/${name}_new_$$ ]; then
-      echo "FAILED (no output for '$pat')" > "$result_file"
+      echo "FAILED (no output for '$outpat')" > "$result_file"
       rm -f /tmp/${name}_new_$$ /tmp/${name}_ref_$$
       exit 1
     fi
@@ -106,8 +112,13 @@ case "$name" in
     if [ ! -f "$logdir/$name/Hlifetimes.tau" ]; then
       echo "FAILED (missing Hlifetimes.tau)" > "$result_file"; exit 1
     fi
-    diff -q "$logdir/$name/Hlifetimes.tau" "$refdir/Hlifetimes.tau" >/dev/null 2>&1
+    # Compare data lines only: the header carries the revision counter and
+    # a start date & time stamp, which change between runs (as in U92RR).
+    grep -v '^#' "$logdir/$name/Hlifetimes.tau" > "$logdir/$name/Hlifetimes.tau.clean"
+    grep -v '^#' "$refdir/Hlifetimes.tau" > "$logdir/$name/Hlifetimes.tau.ref"
+    diff -q "$logdir/$name/Hlifetimes.tau.clean" "$logdir/$name/Hlifetimes.tau.ref" >/dev/null 2>&1
     rc=$?
+    rm -f "$logdir/$name/Hlifetimes.tau.clean" "$logdir/$name/Hlifetimes.tau.ref"
     if [ $rc -eq 0 ]; then echo "ok" > "$result_file"
     else echo "FAILED (data differs)" > "$result_file"
     fi

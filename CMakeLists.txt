@@ -548,6 +548,15 @@ add_test(
   "${CMAKE_CURRENT_BINARY_DIR}/Ar4levelpop.result"
 )
 
+# The test script runs from the source tree, so it must be told which
+# binary to test: without HYDROCAL_BIN it would fall back to a possibly
+# stale build/hydrocal in the source tree.
+set(HYDROCAL_TEST_NAMES U92RR Xe53lorentz CG ThreeJ SixJ NineJ OsciBB
+    OsciBC Hlifetimes U91DiracRates Pb82RRphotons Ds3p32DiracRR S3soft
+    O2cooler Ne2deconv CNplus Ar4levelpop)
+set_tests_properties(${HYDROCAL_TEST_NAMES} PROPERTIES
+  ENVIRONMENT "HYDROCAL_BIN=${CMAKE_CURRENT_BINARY_DIR}/hydrocal")
+
 # ---------------------------------------------------------------------------
 # Symbolic links in ~/bin (original makefile behavior)
 # ---------------------------------------------------------------------------
