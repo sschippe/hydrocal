@@ -233,7 +233,8 @@ void CoolerDeconvolve(void) {
       cout << endl
            << endl
            << " ATTENTION: Max number of iterations (" << maxiter
-           << ") exceeded. No convergence achieved." << endl;
+           << ") exceeded; the iterative cross-check has not converged "
+              "to the desired accuracy." << endl;
       break;
     }
   } // end while (max_rel_dif>eps)
@@ -269,13 +270,16 @@ void CoolerDeconvolve(void) {
           if (nz == npts)
             nz = npts - 1; // if break has not occurred
         }
+        // kernel weights: one unit per zz step; the row is normalized with
+        // dz/overlap_len below, reproducing the iteration kernel
+        // (dz/overlap) * sum_zz alpha
         if ((nz == 0) || (nz == (npts - 1)) ||
             (fabs(ecm_cooler - ecm[n]) < 0.1 * dEcm_min)) {
-          M[n * npts + nz] += dz;
+          M[n * npts + nz] += 1.0;
         } else {
           double r = (ecm_cooler - ecm[nz - 1]) / (ecm[nz] - ecm[nz - 1]);
-          M[n * npts + nz - 1] += dz * (1.0 - r);
-          M[n * npts + nz] += dz * r;
+          M[n * npts + nz - 1] += 1.0 - r;
+          M[n * npts + nz] += r;
         }
       }
     }
@@ -323,6 +327,26 @@ void CoolerDeconvolve(void) {
     }
   }
 
+  // direct-solve solution: alpha_sol = M^-1 (lr2 * alpha_0), i.e. the
+  // exact fixed point of the Lampert iteration, obtained without
+  // iterating. This is robust also when the iteration converges slowly
+  // or stagnates (response matrix with a nearly vanishing eigenvalue);
+  // the iteration is kept as a cross-check.
+  vector<double> alpha_sol = alpha_new;
+  double iter_discrepancy = 0.0;
+  if (!singular) {
+    for (int n = 0; n < npts; n++) {
+      double sum = 0.0;
+      for (int k = 0; k < npts; k++)
+        sum += X[n * npts + k] *
+               (0.5 * nominal_overlap_length / overlap_len[k]) * alpha_0[k];
+      alpha_sol[n] = sum;
+      if (fabs(sum) > 1e-300 &&
+          fabs(sum - alpha_new[n]) / fabs(sum) > iter_discrepancy)
+        iter_discrepancy = fabs(sum - alpha_new[n]) / fabs(sum);
+    }
+  }
+
   if (getenv("HYDROCAL_DECONV_DEBUG")) {
     cout << "\n DEBUG overlap tracking (half-cooler):" << endl;
     cout << "   n      Ecm(eV)   overlap_half(cm)  full(cm)  L_nom/(2*half)  deconv/orig"
@@ -334,7 +358,7 @@ void CoolerDeconvolve(void) {
         cout << " " << setw(4) << n << "  " << setw(9) << ecm[n] << "   "
              << setw(10) << overlap_len[n] << "     " << setw(7) << full
              << "      " << setw(8) << fac << "        "
-             << (alpha_0[n] != 0 ? alpha_new[n] / alpha_0[n] : -1) << endl;
+             << (alpha_0[n] != 0 ? alpha_sol[n] / alpha_0[n] : -1) << endl;
     }
     cout << " nominal_overlap_length = " << nominal_overlap_length
          << " cm, beam radius = " << cooler.BeamRadius() << " cm" << endl;
@@ -353,8 +377,9 @@ void CoolerDeconvolve(void) {
     }
   } else {
     cout << "\n WARNING: the cooler-response matrix is singular; the "
-              "deconvolution is not uniquely determined and no "
-              "uncertainties are written."
+              "deconvolution is not uniquely determined, the solution "
+              "falls back to the iterative result, and no uncertainties "
+              "are written."
          << endl;
   }
 
@@ -371,7 +396,7 @@ void CoolerDeconvolve(void) {
         if (fabs(ecm_cooler - ecm[n]) < 0.1 * dEcm_min) {
           // energy did not change significantly
           nz = n;
-          alpha_cooler += alpha_new[nz];
+          alpha_cooler += alpha_sol[nz];
         } else {
           // search for index of new energy
           for (nz = 0; nz < npts; nz++)
@@ -380,11 +405,11 @@ void CoolerDeconvolve(void) {
           if (nz == npts)
             nz = npts - 1; // if break has not occurred
           if ((nz == 0) || (nz == (npts - 1))) {
-            alpha_cooler += alpha_new[nz];
+            alpha_cooler += alpha_sol[nz];
           } else {
             // interpolate alpha(ecm_z)
             double r = (ecm_cooler - ecm[nz - 1]) / (ecm[nz] - ecm[nz - 1]);
-            alpha_cooler += alpha_new[nz - 1] * (1.0 - r) + r * alpha_new[nz];
+            alpha_cooler += alpha_sol[nz - 1] * (1.0 - r) + r * alpha_sol[nz];
           }
         } // end else if ( fabs(ecm_cooler ...)...)
       } // end if (ECMCooler(...))
@@ -427,12 +452,23 @@ void CoolerDeconvolve(void) {
   meta.push_back({"accuracy goal", fnum(eps)});
   meta.push_back({"number of iterations", to_string(iteration_counter)});
   meta.push_back({"max no. of iterations", to_string(maxiter)});
+  meta.push_back({"solution",
+                  singular
+                      ? "Picard iteration (cooler-response matrix singular)"
+                      : "direct solve of M alpha = lr2 * alpha_0 (exact "
+                        "fixed point of the Lampert iteration)"});
+  if (!singular)
+    meta.push_back({"iter. cross-check dev.", fnum(iter_discrepancy)});
   meta.push_back({"uncertainty propagation",
                   "exact covariance, sigma[n] = sqrt(sum_k S[n,k]^2 "
                   "sigma_0[k]^2) with S = M^-1 diag(lr2)"});
   if (iteration_counter >= maxiter) {
-    meta.push_back({"note", "max number of iterations exceeded, iteration "
-                             "has not converged to the desired accuracy"});
+    meta.push_back({"note",
+                    singular
+                        ? "max number of iterations exceeded, iteration "
+                          "has not converged to the desired accuracy"
+                        : "iterative cross-check did not converge within "
+                          "maxiter; solution taken from the direct solve"});
   }
   outputheader::write(
       fout,
@@ -449,7 +485,7 @@ void CoolerDeconvolve(void) {
           "--------------------------------------------------------------------"
        << endl;
   for (int n = 0; n < npts; n++) {
-    fout << ecm[n] << ", " << alpha_new[n] << ", " << err_deconv[n] << ", "
+    fout << ecm[n] << ", " << alpha_sol[n] << ", " << err_deconv[n] << ", "
          << alpha_0[n] << ", " << error_0[n] << ", " << alpha_old[n]
          << ", " << deviation[n] << endl;
   }

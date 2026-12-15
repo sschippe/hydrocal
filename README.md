@@ -183,8 +183,8 @@ exact commit in a bug report.
 |---|---|
 | `src/` | the hydrocal library and CLI/GUI sources |
 | `doc/` | Doxygen sources (`doc/src`), example inputs and references (`doc/examples`) |
-| `autostructure/` | the autostructure (AUTO) structure-generation codes and examples |
-| `JAC/` | JAC relativistic atomic structure code and install helpers |
+| `autostructure/` | the autostructure (AUTO) structure-generation codes and examples (third-party, see `autostructure/README.md` for the licence status) |
+| `JAC/` | JAC input files written by the hydrocal authors and install helpers for the external [JAC code](https://github.com/OpenJAC/JAC.jl) |
 | `REVISION` | current revision number, bumped by the `.githooks/` commit hook |
 
 ## License
