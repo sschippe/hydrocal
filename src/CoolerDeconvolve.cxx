@@ -99,7 +99,7 @@ void CoolerDeconvolve(void) {
   cout << endl
        << " The data are assumed to have been sorted in ascending order of the "
           "energies.";
-  cout << endl << " Give the filename of input file ........................: ";
+  cout << endl << " Give the filename of input file ...........................: ";
   cin >> filename;
   fstream fin;
   vector<double> ecm, alpha_0, error_0;
@@ -137,34 +137,40 @@ void CoolerDeconvolve(void) {
   cout << endl
        << " Currently it is set to a value of " << nominal_overlap_length
        << " cm.";
-  cout << endl << " Do you need to change this value? (y/n) ................: ";
+  cout << endl << " Do you need to change this value? (y/n) ...................: ";
   char answer;
   cin >> answer;
   if ((answer == 'y') || (answer == 'Y')) {
     cout << endl
-         << " Give new value for nominal overlap length (cm) .........: ";
+         << " Give new value for nominal overlap length (cm) ...............: ";
     cin >> nominal_overlap_length;
     cooler.SetNominalOverlapLength(nominal_overlap_length);
   }
   double ion_mass;
-  cout << endl << " Give ion mass in u .....................................: ";
+  cout << endl << " Give ion mass in u ........................................: ";
   cin >> ion_mass;
   cout << endl;
-  double dz, eps;
-  int maxiter;
+  double dz;
   cout << endl
        << " The integration length along the cooler axis in maximally "
        << max_overlap_length << " cm.";
-  cout << endl << " Give step size in electron cooler (cm) .................: ";
+  cout << endl << " Give step size in electron cooler (cm) ....................: ";
   cin >> dz;
-  cout << endl << " Give relative accuracy goal ............................: ";
-  cin >> eps;
-  cout << endl << " Give maximum number of iterations.......................: ";
-  cin >> maxiter;
-  cout << endl << " Run the iterative cross-check of the direct solution? (y/n): ";
+  cout << endl
+               << " Run the iterative cross-check of the direct solution? (y/n): ";
   char answer_check;
   cin >> answer_check;
   bool do_check = ((answer_check == 'y') || (answer_check == 'Y'));
+  // iteration parameters (only needed for the iterative cross-check or
+  // the singular-matrix fallback; the defaults are used for the latter)
+  double eps = 1e-6;
+  int maxiter = 2000;
+  if (do_check) {
+    cout << endl << " Give relative accuracy goal ............................: ";
+    cin >> eps;
+    cout << endl << " Give maximum number of iterations.......................: ";
+    cin >> maxiter;
+  }
   cout << endl << endl;
 
   // ****************************** setup iteration
@@ -278,6 +284,9 @@ void CoolerDeconvolve(void) {
   // ****************************** perform iteration (if needed)
   // **************************************
   if (singular || do_check) {
+    if (singular && !do_check)
+      cout << " (iterative fallback with default accuracy goal " << eps
+           << " and max. no. of iterations " << maxiter << ")" << endl;
     cout << " current iteration:";
     while (max_rel_diff > eps) {
       iteration_counter++;
@@ -430,9 +439,11 @@ void CoolerDeconvolve(void) {
         2.0 * dz / nominal_overlap_length; // factor 2 because we step only
                                            // through one half of the cooler
     alpha_old[n] = alpha_cooler * length_ratio;
-    deviation[n] = (alpha_0[n] > 0.0)
-                       ? fabs(1.0 - alpha_old[n] / alpha_0[n])
-                       : -1.0; // relative deviation between test and original
+    // relative deviation between test and original (defined also for
+    // negative original values); absolute deviation if the original is 0
+    deviation[n] = (alpha_0[n] == 0.0)
+                       ? fabs(alpha_old[n])
+                       : fabs(1.0 - alpha_old[n] / alpha_0[n]);
   } // end for (int n...)
 
   // ****************************** output of results
