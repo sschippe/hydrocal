@@ -21,6 +21,7 @@
 #include <ctime>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -105,7 +106,8 @@ mp_double boost_MorseFCintegralJ(mp_double a, mp_double k1, mp_double k2,
 
   mp_double result =
       boost::math::quadrature::gauss_kronrod<mp_double, 61>::integrate(
-          integrand, (mp_double)0.0, numeric_limits<mp_double>::infinity(), 5,
+          integrand, (mp_double)0.0, std::numeric_limits<mp_double>::infinity(),
+          5,
           1e-24, &error);
 
   // cout << scientific << result << "   " << error << "   " << error*L1 <<
