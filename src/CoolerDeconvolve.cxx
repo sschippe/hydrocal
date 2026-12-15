@@ -157,7 +157,7 @@ void CoolerDeconvolve(void) {
   cout << endl << " Give step size in electron cooler (cm) ....................: ";
   cin >> dz;
   cout << endl
-               << " Run the iterative cross-check of the direct solution? (y/n): ";
+       << " Run the iterative cross-check of the direct solution? (y/n): ";
   char answer_check;
   cin >> answer_check;
   bool do_check = ((answer_check == 'y') || (answer_check == 'Y'));
@@ -166,9 +166,9 @@ void CoolerDeconvolve(void) {
   double eps = 1e-6;
   int maxiter = 2000;
   if (do_check) {
-    cout << endl << " Give relative accuracy goal ............................: ";
+    cout << endl << " Give relative accuracy goal ...............................: ";
     cin >> eps;
-    cout << endl << " Give maximum number of iterations.......................: ";
+    cout << endl << " Give maximum number of iterations..........................: ";
     cin >> maxiter;
   }
   cout << endl << endl;
