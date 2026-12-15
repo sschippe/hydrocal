@@ -161,6 +161,10 @@ void CoolerDeconvolve(void) {
   cin >> eps;
   cout << endl << " Give maximum number of iterations.......................: ";
   cin >> maxiter;
+  cout << endl << " Run the iterative cross-check of the direct solution? (y/n): ";
+  char answer_check;
+  cin >> answer_check;
+  bool do_check = ((answer_check == 'y') || (answer_check == 'Y'));
   cout << endl << endl;
 
   // ****************************** setup iteration
@@ -177,67 +181,11 @@ void CoolerDeconvolve(void) {
   }
   int iteration_counter = 0;
   double max_rel_diff = 1;
-  cout << " current iteration:";
 
-  // ****************************** perform iteration
-  // **************************************
-  while (max_rel_diff > eps) {
-    iteration_counter++;
-    max_rel_diff = 0.0;
-    alpha_old = alpha_new;
-    for (int n = 0; n < npts; n++) {
-      double alpha_cooler = 0.0, overlap_length = 0.0;
-      for (double zz = 0; zz <= 0.5 * max_overlap_length; zz += dz) {
-        // integrate along cooler axis
-        int nz = 0;
-        double ecm_cooler = ecm[n];
-        if (EcmCooler(ecm_cooler, zz, cooler, cooling_energy, ion_mass)) {
-          overlap_length += dz;
-          if (fabs(ecm_cooler - ecm[n]) < 0.1 * dEcm_min) {
-            // energy did not change significantly
-            nz = n;
-            alpha_cooler += alpha_old[nz];
-          } else {
-            // search for index of new energy
-            for (nz = 0; nz < npts; nz++)
-              if (ecm[nz] > ecm_cooler)
-                break;
-            if (nz == npts)
-              nz = npts - 1; // if break has not occurred
-            if ((nz == 0) || (nz == (npts - 1))) {
-              alpha_cooler += alpha_old[nz];
-            } else {
-              // interpolate alpha(ecm_z)
-              double r = (ecm_cooler - ecm[nz - 1]) / (ecm[nz] - ecm[nz - 1]);
-              alpha_cooler += alpha_old[nz - 1] * (1.0 - r) + r * alpha_old[nz];
-            }
-            // cout << iteration_counter << "  "  << n << "   " << ecm[n] << "
-            // " << ecm_cooler << "  " << nz << "  " << alpha_old[nz] << "  " <<
-            // alpha_cooler << endl;
-          } // end else if ( fabs(ecm_cooler ...)...)
-        } // end if (ECMCooler(...))
-      } // end for (zz...)
-      double length_ratio1 = dz / overlap_length;
-      alpha_cooler *= length_ratio1;
-      double length_ratio2 = 0.5 * nominal_overlap_length / overlap_length;
-      alpha_new[n] = alpha_old[n] - alpha_cooler + alpha_0[n] * length_ratio2;
-      double rel_diff = fabs(alpha_old[n]) > 0.0
-                            ? fabs(1.0 - fabs(alpha_new[n] / alpha_old[n]))
-                            : 0.0;
-      if (rel_diff > max_rel_diff)
-        max_rel_diff = rel_diff; // disregard end points
-    } // end for (int n...)
-    cout << "    " << iteration_counter << " (" << max_rel_diff << ")";
-    cout.flush();
-    if (iteration_counter >= maxiter) {
-      cout << endl
-           << endl
-           << " ATTENTION: Max number of iterations (" << maxiter
-           << ") exceeded; the iterative cross-check has not converged "
-              "to the desired accuracy." << endl;
-      break;
-    }
-  } // end while (max_rel_dif>eps)
+  // The direct solve (below) is the primary solution; the Lampert Picard
+  // iteration is performed only when requested as a cross-check, or
+  // automatically as the fallback if the response matrix is singular
+  // (the singularity is known after the matrix solve below).
 
   // ****************************** uncertainty propagation
   // **************************************
@@ -327,11 +275,75 @@ void CoolerDeconvolve(void) {
     }
   }
 
+  // ****************************** perform iteration (if needed)
+  // **************************************
+  if (singular || do_check) {
+    cout << " current iteration:";
+    while (max_rel_diff > eps) {
+      iteration_counter++;
+      max_rel_diff = 0.0;
+      alpha_old = alpha_new;
+      for (int n = 0; n < npts; n++) {
+        double alpha_cooler = 0.0, overlap_length = 0.0;
+        for (double zz = 0; zz <= 0.5 * max_overlap_length; zz += dz) {
+          // integrate along cooler axis
+          int nz = 0;
+          double ecm_cooler = ecm[n];
+          if (EcmCooler(ecm_cooler, zz, cooler, cooling_energy, ion_mass)) {
+            overlap_length += dz;
+            if (fabs(ecm_cooler - ecm[n]) < 0.1 * dEcm_min) {
+              // energy did not change significantly
+              nz = n;
+              alpha_cooler += alpha_old[nz];
+            } else {
+              // search for index of new energy
+              for (nz = 0; nz < npts; nz++)
+                if (ecm[nz] > ecm_cooler)
+                  break;
+              if (nz == npts)
+                nz = npts - 1; // if break has not occurred
+              if ((nz == 0) || (nz == (npts - 1))) {
+                alpha_cooler += alpha_old[nz];
+              } else {
+                // interpolate alpha(ecm_z)
+                double r =
+                    (ecm_cooler - ecm[nz - 1]) / (ecm[nz] - ecm[nz - 1]);
+                alpha_cooler +=
+                    alpha_old[nz - 1] * (1.0 - r) + r * alpha_old[nz];
+              }
+            } // end else if ( fabs(ecm_cooler ...)...)
+          } // end if (ECMCooler(...))
+        } // end for (zz...)
+        double length_ratio1 = dz / overlap_length;
+        alpha_cooler *= length_ratio1;
+        double length_ratio2 =
+            0.5 * nominal_overlap_length / overlap_length;
+        alpha_new[n] = alpha_old[n] - alpha_cooler + alpha_0[n] * length_ratio2;
+        double rel_diff = fabs(alpha_old[n]) > 0.0
+                              ? fabs(1.0 - fabs(alpha_new[n] / alpha_old[n]))
+                              : 0.0;
+        if (rel_diff > max_rel_diff)
+          max_rel_diff = rel_diff; // disregard end points
+      } // end for (int n...)
+      cout << "    " << iteration_counter << " (" << max_rel_diff << ")";
+      cout.flush();
+      if (iteration_counter >= maxiter) {
+        cout << endl
+             << endl
+             << " ATTENTION: Max number of iterations (" << maxiter
+             << ") exceeded; the iteration has not converged to the "
+                "desired accuracy." << endl;
+        break;
+      }
+    } // end while (max_rel_dif>eps)
+  } // end if (singular || do_check)
+
   // direct-solve solution: alpha_sol = M^-1 (lr2 * alpha_0), i.e. the
   // exact fixed point of the Lampert iteration, obtained without
   // iterating. This is robust also when the iteration converges slowly
   // or stagnates (response matrix with a nearly vanishing eigenvalue);
-  // the iteration is kept as a cross-check.
+  // the iteration (above) serves as a cross-check or, for a singular
+  // matrix, as the fallback solution.
   vector<double> alpha_sol = alpha_new;
   double iter_discrepancy = 0.0;
   if (!singular) {
@@ -341,7 +353,7 @@ void CoolerDeconvolve(void) {
         sum += X[n * npts + k] *
                (0.5 * nominal_overlap_length / overlap_len[k]) * alpha_0[k];
       alpha_sol[n] = sum;
-      if (fabs(sum) > 1e-300 &&
+      if (do_check && fabs(sum) > 1e-300 &&
           fabs(sum - alpha_new[n]) / fabs(sum) > iter_discrepancy)
         iter_discrepancy = fabs(sum - alpha_new[n]) / fabs(sum);
     }
@@ -449,16 +461,21 @@ void CoolerDeconvolve(void) {
   meta.push_back({"ion mass (u)", fnum(ion_mass)});
   meta.push_back({"min Ecm step size (cm)", fnum(dEcm_min)});
   meta.push_back({"integr. step size (cm)", fnum(dz)});
-  meta.push_back({"accuracy goal", fnum(eps)});
-  meta.push_back({"number of iterations", to_string(iteration_counter)});
-  meta.push_back({"max no. of iterations", to_string(maxiter)});
   meta.push_back({"solution",
                   singular
-                      ? "Picard iteration (cooler-response matrix singular)"
+                      ? "Picard iteration (cooler-response matrix "
+                        "singular; iterative fallback)"
                       : "direct solve of M alpha = lr2 * alpha_0 (exact "
                         "fixed point of the Lampert iteration)"});
-  if (!singular)
-    meta.push_back({"iter. cross-check dev.", fnum(iter_discrepancy)});
+  if (iteration_counter > 0) {
+    meta.push_back({"accuracy goal", fnum(eps)});
+    meta.push_back({"number of iterations", to_string(iteration_counter)});
+    meta.push_back({"max no. of iterations", to_string(maxiter)});
+    if (!singular)
+      meta.push_back({"iter. cross-check dev.", fnum(iter_discrepancy)});
+  } else {
+    meta.push_back({"iter. cross-check", "not run (direct solve only)"});
+  }
   meta.push_back({"uncertainty propagation",
                   "exact covariance, sigma[n] = sqrt(sum_k S[n,k]^2 "
                   "sigma_0[k]^2) with S = M^-1 diag(lr2)"});

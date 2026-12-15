@@ -16,11 +16,13 @@ see [README](README.md#version-numbering)).
   date & time, then file-specific metadata) written by
   [`src/outputheader.h`](src/outputheader.h). Files consumed by other
   programs keep their native format (e.g. `.fnl` for autostructure).
-- Cooler deconvolution: exact covariance-based uncertainty propagation and
-  a direct-solve solution of the linear system underlying the Lampert et
-  al. (PRA 53, 1413, Sec. II.B) iteration, which is kept as a
-  cross-check. In drift-tube scan mode the local CM energy now includes
-  the position-dependent electron energy, as in the paper.
+- Cooler deconvolution: exact covariance-based uncertainty propagation
+  and a direct-solve solution of the linear system underlying the
+  Lampert et al. (PRA 53, 1413, Sec. II.B) iteration, which is now
+  performed only on request as a cross-check (the direct solve is
+  ~10× faster when it is skipped). In drift-tube scan mode the local CM
+  energy now includes the position-dependent electron energy, as in the
+  paper.
 - `CHANGELOG.md` and `CONTRIBUTING.md`; `.gitattributes` (LF line
   endings, binary markers); `codemeta.json` (W3C CodeMeta, validated in
   CI together with the version sync to `CMakeLists.txt`); Dependabot for
