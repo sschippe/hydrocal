@@ -22,7 +22,9 @@ see [README](README.md#version-numbering)).
   cross-check. In drift-tube scan mode the local CM energy now includes
   the position-dependent electron energy, as in the paper.
 - `CHANGELOG.md` and `CONTRIBUTING.md`; `.gitattributes` (LF line
-  endings, binary markers).
+  endings, binary markers); `codemeta.json` (W3C CodeMeta, validated in
+  CI together with the version sync to `CMakeLists.txt`); Dependabot for
+  GitHub Actions.
 - The start-up banner (CLI and GUI) now also prints the program version.
 
 ### Changed

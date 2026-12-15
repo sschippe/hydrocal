@@ -76,6 +76,8 @@ README. Do not edit `REVISION` by hand except to mark a release.
 4. After the DOI exists, align the citation files (`CITATION.bib`,
    `CITATION.cff`, the README bibtex block) with the new release —
    version, DOI, revision and date.
+5. Update `codemeta.json` (`version`, `dateModified`; CI checks the
+   version against `CMakeLists.txt`).
 
 ## Third-party content
 

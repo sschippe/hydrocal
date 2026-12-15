@@ -1,0 +1,95 @@
+{
+  "@context": "https://w3id.org/codemeta/v1",
+  "@type": ["SoftwareSourceCode"],
+  "name": "hydrocal",
+  "identifier": "sschippe/hydrocal",
+  "description": "hydrocal is a collection of subroutines performing hydrogenic atomic structure calculations such as bound-bound and bound-free radiative transition rates, which are then used, for example, in the calculation of cross sections and rate coefficients for radiative recombination. Convolution of cross sections into merged-beams and plasma rate coefficients is supported as well.",
+  "version": "1.0.5",
+  "license": "https://opensource.org/licenses/MIT",
+  "codeRepository": "https://github.com/sschippe/hydrocal",
+  "codeMetadata": "https://github.com/sschippe/hydrocal/tree/main/doc/src",
+  "applicationCategory": "Science",
+  "operatingSystem": "Linux, Windows",
+  "programmingLanguage": "C++",
+  "dateCreated": "2026-10-02",
+  "dateModified": "2026-12-15",
+  "releaseNotes": {
+    "@id": "https://github.com/sschippe/hydrocal/blob/main/CHANGELOG.md"
+  },
+  "contributor": {
+    "@type": "Organization",
+    "name": "Justus-Liebig-Universitaet Giessen",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "I. Physikalisches Institut, Heinrich-Buff-Ring 16",
+      "postalCode": "35392",
+      "addressLocality": "Giessen",
+      "addressCountry": "DE"
+    }
+  },
+  "author": {
+    "@type": "Person",
+    "givenName": "Stefan",
+    "familyName": "Schippers",
+    "email": "mailto:stefan.schippers@uni-giessen.de",
+    "sameAs": "https://orcid.org/0000-0002-6166-7138",
+    "affiliation": {
+      "@type": "Organization",
+      "name": "Justus-Liebig-Universitaet Giessen"
+    }
+  },
+  "maintainer": {
+    "@type": "Person",
+    "givenName": "Stefan",
+    "familyName": "Schippers",
+    "email": "mailto:stefan.schippers@uni-giessen.de",
+    "sameAs": "https://orcid.org/0000-0002-6166-7138"
+  },
+  "keyword": [
+    "atomic physics",
+    "hydrogenic ions",
+    "atomic structure",
+    "photoionization",
+    "radiative recombination"
+  ],
+  "sameAs": [
+    "https://doi.org/10.5281/zenodo.23105741"
+  ],
+  "citation": "https://github.com/sschippe/hydrocal/blob/main/CITATION.cff",
+  "softwareRequirements": [
+    {
+      "@type": "SoftwareRequirement",
+      "name": "CMake",
+      "version": ">= 3.16"
+    },
+    {
+      "@type": "SoftwareRequirement",
+      "name": "C++ compiler",
+      "version": ">= 17"
+    },
+    {
+      "@type": "SoftwareRequirement",
+      "name": "OpenMP",
+      "description": "optional: multi-threaded evaluation"
+    },
+    {
+      "@type": "SoftwareRequirement",
+      "name": "Boost (headers)",
+      "description": "optional: Boost-based routines"
+    },
+    {
+      "@type": "SoftwareRequirement",
+      "name": "FLINT",
+      "description": "optional: exact 1F1 and 2F1 summation engines"
+    },
+    {
+      "@type": "SoftwareRequirement",
+      "name": "FLTK and Cairo",
+      "description": "optional: the hydrocalGUI graphical front end"
+    }
+  ],
+  "publisher": {
+    "@type": "Organization",
+    "name": "Zenodo"
+  }
+}

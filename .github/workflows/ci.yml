@@ -6,6 +6,28 @@ on:
   pull_request:
 
 jobs:
+  metadata:
+    name: Metadata validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate codemeta.json
+        run: |
+          python3 -m json.tool codemeta.json > /dev/null
+          python3 - <<'EOF'
+          import json, re
+          m = json.load(open('codemeta.json'))
+          required = ['@context', '@type', 'name', 'version', 'license',
+                      'codeRepository', 'author', 'dateModified']
+          missing = [k for k in required if k not in m]
+          assert not missing, f"missing CodeMeta fields: {missing}"
+          v = re.search(r'project\(hydrocal VERSION ([0-9.]+)',
+                        open('CMakeLists.txt').read()).group(1)
+          assert m['version'] == v, \
+              f"codemeta version {m['version']} != CMakeLists {v}"
+          print(f"codemeta.json OK (version {m['version']})")
+          EOF
+
   linux:
     name: Linux build & test
     runs-on: ubuntu-latest
