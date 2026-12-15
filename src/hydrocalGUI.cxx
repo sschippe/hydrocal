@@ -1074,7 +1074,10 @@ void run_hydrocal() {
     dup2(pipefd[1], STDOUT_FILENO);
     dup2(pipefd[1], STDERR_FILENO);
     close(pipefd[1]);
-    chdir(hydrocal_start_dir.c_str());
+    if (chdir(hydrocal_start_dir.c_str()) != 0) {
+      fprintf(stderr, "ERROR: cannot chdir to %s\n",
+              hydrocal_start_dir.c_str());
+    }
     execlp("hydrocal", "hydrocal", NULL);
     _exit(1);
   }
