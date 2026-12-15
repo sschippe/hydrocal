@@ -5,7 +5,7 @@ tagged (`vX.Y.Z`) and archived on Zenodo through the Zenodo GitHub
 integration (the "revision" values are the `REVISION` counter at the tag,
 see [README](README.md#version-numbering)).
 
-## [Unreleased] — 1.0.5 (in development)
+## [1.0.5] — 2026-12-15 (revision 2166)
 
 ### Added
 - GitHub Actions CI: Linux build (warnings as errors) + full test suite on
