@@ -195,13 +195,44 @@ case "$name" in
     if [ ! -f "$logdir/$name/Ne2deconv.dcv" ]; then
       echo "FAILED (missing Ne2deconv.dcv)" > "$result_file"; exit 1
     fi
+    # The deconvolution is a fixed-point iteration; its result is
+    # reproducible across compilers/machines to ~1e-3 relative, except:
+    #  - data line 1 (Ecm=0): the zero-energy boundary point is ill-posed
+    #    for the iteration (a slow mode with spectral radius ~1) and its
+    #    value is machine-dependent, so it is not compared;
+    #  - the error columns: they accumulate per iteration and therefore
+    #    depend on the iteration count (the program itself notes that the
+    #    errors are only indicative), so they are not compared.
+    # Compared: column 1 (Ecm) and column 2 (alpha_deconv) of lines 2..N,
+    # relative tolerance 1e-3 with an absolute floor of 1e-12 (values at
+    # the ~1e-15 numerical noise level are compared on the absolute scale).
     grep -v '^#' "$logdir/$name/Ne2deconv.dcv" > "$logdir/$name/Ne2deconv.dcv.clean"
     grep -v '^#' "$refdir/Ne2deconv.dcv" > "$logdir/$name/Ne2deconv.dcv.ref"
-    diff -q "$logdir/$name/Ne2deconv.dcv.clean" "$logdir/$name/Ne2deconv.dcv.ref" >/dev/null 2>&1
-    rc=$?
-    if [ $rc -eq 0 ]; then echo "ok" > "$result_file"
-    else echo "FAILED (data differs)" > "$result_file"
+    if awk -F'[, ]+' -v tol=1e-3 -v floor=1e-12 '
+        FNR == 1 { file++ }
+        file == 1 {
+          if (FNR > 1) { m++; rn[m] = NF; r1[m] = $1; r2[m] = $2 }
+          next
+        }
+        FNR > 1 {
+          k++
+          if (k > m) { print "more data lines than in reference" > "/dev/stderr"; bad = 1; exit }
+          if (NF != rn[k]) { print "column count differs at line " k > "/dev/stderr"; bad = 1; exit }
+          d = $1 - r1[k]; if (d < 0) d = -d
+          if (d > tol * r1[k]) { print "Ecm differs at line " k ": " $1 " vs " r1[k] > "/dev/stderr"; bad = 1; exit }
+          v = $2; r = r2[k]
+          d = v - r; if (d < 0) d = -d
+          s = r; if (s < 0) s = -s; if (s < floor) s = floor
+          if (d / s > tol) { print "alpha differs at line " k ": " v " vs " r > "/dev/stderr"; bad = 1; exit }
+        }
+        END { if (!bad && k != m) { print "line count differs: " k + 0 " vs " m > "/dev/stderr"; bad = 1 } exit bad }
+      ' "$logdir/$name/Ne2deconv.dcv.ref" "$logdir/$name/Ne2deconv.dcv.clean" 2>"$logdir/$name/Ne2deconv.diff"; then
+      echo "ok" > "$result_file"
+    else
+      cat "$logdir/$name/Ne2deconv.diff"
+      echo "FAILED (data differs beyond tolerance)" > "$result_file"
     fi
+    rm -f "$logdir/$name/Ne2deconv.dcv.clean" "$logdir/$name/Ne2deconv.dcv.ref" "$logdir/$name/Ne2deconv.diff"
     ;;
   CNplus)
     if [ ! -f "$logdir/$name/CNplus.fcf" ]; then
