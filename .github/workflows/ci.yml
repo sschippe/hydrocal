@@ -21,6 +21,15 @@ jobs:
         run: cmake --build build -j
       - name: Test
         run: ctest --test-dir build --output-on-failure
+      - name: Upload test logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs
+          path: |
+            build/test/
+            build/*.result
+          if-no-files-found: ignore
 
   windows-cross:
     name: Windows cross-build (mingw-w64)
