@@ -56,6 +56,15 @@ bool EcmCooler(double &Ecm, double z, COOLER cooler, double cooling_energy,
     return false; // idicates that there is no overlap
   } else {
     double Esc = EscFromEcm(Ecm, cooling_energy, ion_mass, 1.0);
+    if (cooler.DriftTubeScanFlag()) {
+      // drift-tube scan: the electron energy varies along the cooler axis;
+      // the local energy follows the same convention as COOLER::BeamDensity
+      // (cathode voltage plus the position-dependent drift-tube voltage)
+      cooler.SetLaboratoryEnergy(Esc);
+      Esc = EscFromElab(cooler.CathodeVoltage() +
+                            cooler.CalcDriftTubeVoltage(z),
+                        cooler.ElectronCurrent(), cooler.TubeBeamRatio());
+    }
     Ecm = EcmFromEsc(Esc, cooling_energy, ion_mass, cos(theta));
     return true;
   }
@@ -156,16 +165,15 @@ void CoolerDeconvolve(void) {
 
   // ****************************** setup iteration
   // **************************************
-  vector<double> alpha_old, error_old, alpha_new, error_new;
+  // error_0[n] holds the standard deviation sigma_0 of the input data;
+  // the propagated uncertainty is computed exactly afterwards (see the
+  // uncertainty-propagation block below), not inside the iteration.
+  vector<double> alpha_old, alpha_new;
   alpha_old.resize(npts);
-  error_old.resize(npts);
   alpha_new.resize(npts);
-  error_new.resize(npts);
 
   for (int n = 0; n < npts; n++) {
-    error_0[n] *= error_0[n]; // errors are added in quadrature
     alpha_new[n] = alpha_0[n];
-    error_new[n] = error_0[n];
   }
   int iteration_counter = 0;
   double max_rel_diff = 1;
@@ -177,9 +185,8 @@ void CoolerDeconvolve(void) {
     iteration_counter++;
     max_rel_diff = 0.0;
     alpha_old = alpha_new;
-    error_old = error_new;
     for (int n = 0; n < npts; n++) {
-      double alpha_cooler = 0.0, error_cooler = 0.0, overlap_length = 0.0;
+      double alpha_cooler = 0.0, overlap_length = 0.0;
       for (double zz = 0; zz <= 0.5 * max_overlap_length; zz += dz) {
         // integrate along cooler axis
         int nz = 0;
@@ -190,7 +197,6 @@ void CoolerDeconvolve(void) {
             // energy did not change significantly
             nz = n;
             alpha_cooler += alpha_old[nz];
-            error_cooler += error_old[nz];
           } else {
             // search for index of new energy
             for (nz = 0; nz < npts; nz++)
@@ -200,16 +206,10 @@ void CoolerDeconvolve(void) {
               nz = npts - 1; // if break has not occurred
             if ((nz == 0) || (nz == (npts - 1))) {
               alpha_cooler += alpha_old[nz];
-              error_cooler += error_old[nz];
             } else {
               // interpolate alpha(ecm_z)
               double r = (ecm_cooler - ecm[nz - 1]) / (ecm[nz] - ecm[nz - 1]);
               alpha_cooler += alpha_old[nz - 1] * (1.0 - r) + r * alpha_old[nz];
-              double error_interp =
-                  sqrt(error_old[nz - 1]) * (1.0 - r) + r * sqrt(error_old[nz]);
-              error_cooler +=
-                  error_interp *
-                  error_interp; // note that errors are added in quadrature
             }
             // cout << iteration_counter << "  "  << n << "   " << ecm[n] << "
             // " << ecm_cooler << "  " << nz << "  " << alpha_old[nz] << "  " <<
@@ -219,11 +219,8 @@ void CoolerDeconvolve(void) {
       } // end for (zz...)
       double length_ratio1 = dz / overlap_length;
       alpha_cooler *= length_ratio1;
-      error_cooler *= length_ratio1 * length_ratio1;
       double length_ratio2 = 0.5 * nominal_overlap_length / overlap_length;
       alpha_new[n] = alpha_old[n] - alpha_cooler + alpha_0[n] * length_ratio2;
-      error_new[n] = error_old[n] + error_cooler +
-                     error_0[n] * length_ratio2 * length_ratio2;
       double rel_diff = fabs(alpha_old[n]) > 0.0
                             ? fabs(1.0 - fabs(alpha_new[n] / alpha_old[n]))
                             : 0.0;
@@ -241,8 +238,129 @@ void CoolerDeconvolve(void) {
     }
   } // end while (max_rel_dif>eps)
 
-  // check that the convolution of the deconvolved rate coefficient yields again
-  // the input rate coefficient (the errors will be wrong!)
+  // ****************************** uncertainty propagation
+  // **************************************
+  // The deconvolution is a linear problem. With the cooler-response
+  // operator M,
+  //   (M alpha)[n] = (dz/overlap_n) * sum_zz alpha(ecm_cooler(n, zz)),
+  // the fixed point of the iteration above solves
+  //   M alpha* = lr2 * alpha_0,   lr2[n] = 0.5*nominal_overlap/overlap_n,
+  // i.e. alpha* = S * alpha_0 with S = M^-1 * diag(lr2). For input data
+  // with (independent) standard deviations sigma_0 the propagated
+  // uncertainty is then exactly
+  //   sigma[n] = sqrt( sum_k S[n,k]^2 * sigma_0[k]^2 ).
+  // (The former per-iteration error accumulation was not a valid
+  // uncertainty: it depended on the iteration count.)
+  vector<double> overlap_len(npts, 0.0);
+  vector<double> M(npts * npts, 0.0);
+  for (int n = 0; n < npts; n++) {
+    for (double zz = 0; zz <= 0.5 * max_overlap_length; zz += dz) {
+      int nz = 0;
+      double ecm_cooler = ecm[n];
+      if (EcmCooler(ecm_cooler, zz, cooler, cooling_energy, ion_mass)) {
+        overlap_len[n] += dz;
+        if (fabs(ecm_cooler - ecm[n]) < 0.1 * dEcm_min) {
+          nz = n; // energy did not change significantly
+        } else {
+          // search for index of new energy
+          for (nz = 0; nz < npts; nz++)
+            if (ecm[nz] > ecm_cooler)
+              break;
+          if (nz == npts)
+            nz = npts - 1; // if break has not occurred
+        }
+        if ((nz == 0) || (nz == (npts - 1)) ||
+            (fabs(ecm_cooler - ecm[n]) < 0.1 * dEcm_min)) {
+          M[n * npts + nz] += dz;
+        } else {
+          double r = (ecm_cooler - ecm[nz - 1]) / (ecm[nz] - ecm[nz - 1]);
+          M[n * npts + nz - 1] += dz * (1.0 - r);
+          M[n * npts + nz] += dz * r;
+        }
+      }
+    }
+    if (overlap_len[n] > 0.0) {
+      double lr1 = dz / overlap_len[n];
+      for (int k = 0; k < npts; k++)
+        M[n * npts + k] *= lr1;
+    }
+  }
+
+  // solve M X = I (Gauss-Jordan elimination with partial pivoting)
+  vector<double> X(npts * npts, 0.0);
+  for (int n = 0; n < npts; n++)
+    X[n * npts + n] = 1.0;
+  bool singular = false;
+  for (int col = 0; col < npts && !singular; col++) {
+    int piv = col;
+    for (int r = col + 1; r < npts; r++)
+      if (fabs(M[r * npts + col]) > fabs(M[piv * npts + col]))
+        piv = r;
+    if (fabs(M[piv * npts + col]) < 1e-30) {
+      singular = true;
+      break;
+    }
+    if (piv != col)
+      for (int k = 0; k < npts; k++) {
+        double t = M[piv * npts + k]; M[piv * npts + k] = M[col * npts + k]; M[col * npts + k] = t;
+        t = X[piv * npts + k]; X[piv * npts + k] = X[col * npts + k]; X[col * npts + k] = t;
+      }
+    double d = M[col * npts + col];
+    for (int k = col; k < npts; k++) {
+      M[col * npts + k] /= d;
+      X[col * npts + k] /= d;
+    }
+    for (int r = 0; r < npts; r++) {
+      if (r == col)
+        continue;
+      double f = M[r * npts + col];
+      if (f == 0.0)
+        continue;
+      for (int k = col; k < npts; k++) {
+        M[r * npts + k] -= f * M[col * npts + k];
+        X[r * npts + k] -= f * X[col * npts + k];
+      }
+    }
+  }
+
+  if (getenv("HYDROCAL_DECONV_DEBUG")) {
+    cout << "\n DEBUG overlap tracking (half-cooler):" << endl;
+    cout << "   n      Ecm(eV)   overlap_half(cm)  full(cm)  L_nom/(2*half)  deconv/orig"
+         << endl;
+    for (int n = 0; n < npts; n++) {
+      double full = 2.0 * overlap_len[n];
+      double fac = (full > 0) ? nominal_overlap_length / full : -1.0;
+      if (ecm[n] > 20.0 && ecm[n] < 26.5)
+        cout << " " << setw(4) << n << "  " << setw(9) << ecm[n] << "   "
+             << setw(10) << overlap_len[n] << "     " << setw(7) << full
+             << "      " << setw(8) << fac << "        "
+             << (alpha_0[n] != 0 ? alpha_new[n] / alpha_0[n] : -1) << endl;
+    }
+    cout << " nominal_overlap_length = " << nominal_overlap_length
+         << " cm, beam radius = " << cooler.BeamRadius() << " cm" << endl;
+  }
+
+  vector<double> err_deconv(npts, -1.0);
+  if (!singular) {
+    for (int n = 0; n < npts; n++) {
+      double lr2 = 0.5 * nominal_overlap_length / overlap_len[n];
+      double sum = 0.0;
+      for (int k = 0; k < npts; k++) {
+        double s = X[n * npts + k] * lr2;
+        sum += s * s * error_0[k] * error_0[k];
+      }
+      err_deconv[n] = sqrt(sum);
+    }
+  } else {
+    cout << "\n WARNING: the cooler-response matrix is singular; the "
+              "deconvolution is not uniquely determined and no "
+              "uncertainties are written."
+         << endl;
+  }
+
+  // check that the convolution of the deconvolved rate coefficient yields
+  // again the input rate coefficient
+  vector<double> deviation(npts, -1.0);
   for (int n = 0; n < npts; n++) {
     double alpha_cooler = 0.0;
     for (double zz = 0; zz <= 0.5 * max_overlap_length; zz += dz) {
@@ -275,7 +393,7 @@ void CoolerDeconvolve(void) {
         2.0 * dz / nominal_overlap_length; // factor 2 because we step only
                                            // through one half of the cooler
     alpha_old[n] = alpha_cooler * length_ratio;
-    error_old[n] = (alpha_0[n] > 0.0)
+    deviation[n] = (alpha_0[n] > 0.0)
                        ? fabs(1.0 - alpha_old[n] / alpha_0[n])
                        : -1.0; // relative deviation between test and original
   } // end for (int n...)
@@ -309,6 +427,9 @@ void CoolerDeconvolve(void) {
   meta.push_back({"accuracy goal", fnum(eps)});
   meta.push_back({"number of iterations", to_string(iteration_counter)});
   meta.push_back({"max no. of iterations", to_string(maxiter)});
+  meta.push_back({"uncertainty propagation",
+                  "exact covariance, sigma[n] = sqrt(sum_k S[n,k]^2 "
+                  "sigma_0[k]^2) with S = M^-1 diag(lr2)"});
   if (iteration_counter >= maxiter) {
     meta.push_back({"note", "max number of iterations exceeded, iteration "
                              "has not converged to the desired accuracy"});
@@ -328,9 +449,9 @@ void CoolerDeconvolve(void) {
           "--------------------------------------------------------------------"
        << endl;
   for (int n = 0; n < npts; n++) {
-    fout << ecm[n] << ", " << alpha_new[n] << ", " << sqrt(error_new[n]) << ", "
-         << alpha_0[n] << ", " << sqrt(error_0[n]) << ", " << alpha_old[n]
-         << ", " << error_old[n] << endl;
+    fout << ecm[n] << ", " << alpha_new[n] << ", " << err_deconv[n] << ", "
+         << alpha_0[n] << ", " << error_0[n] << ", " << alpha_old[n]
+         << ", " << deviation[n] << endl;
   }
   fout.close();
   cout << endl

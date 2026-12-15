@@ -69,6 +69,8 @@ public:
   double MaxOverlapLength() { return max_overlap_length; }
   double CoolingVoltage() { return cooling_voltage; }
   double CoolingEnergy() { return cooling_energy; }
+  double CathodeVoltage() { return cathode_voltage; }
+  bool DriftTubeScanFlag() { return drifttube_scan_flag; }
   double CathodeRadius() { return cathode_radius; }
   double TubeBeamRatio() {
     return beam_radius > 1E-3 ? drifttube_radius / beam_radius : 0.0;
