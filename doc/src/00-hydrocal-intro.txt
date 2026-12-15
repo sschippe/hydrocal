@@ -74,29 +74,31 @@
  * The installation assumes that a directory <tt>~/bin</tt> exists and that the environment variable <tt>PATH</tt>
  * includes this directory. All software can be compiled and installed by using the following commands
  * @verbatim
-   cd ~/hydrocal/build
-   cmake ..
-   make -j4
-   make install
+   cd ~/hydrocal
+   cmake -B build -S .
+   cmake --build build -j
+   make -C build install
    @endverbatim
  *
  * Cmake uses the configuration in <tt>[~/hydrocal/CMakeLists.txt](../../CMakeLists.txt)</tt>.
  *
- * The following command produces the html documentation acessible at <tt>[~/hydrocal/doc/index.html](index.html)</tt>.
+ * The following command produces the html documentation accessible at <tt>[~/hydrocal/doc/html/index.html](index.html)</tt>.
  * @verbatim
    cd ~/hydrocal/build
    make doc-html
    @endverbatim
  *
  * If you want to commit and push changes to the code or to the documentation, you will have to make sure, that the revision counter
- * is incremented. To this end, you should use the following commands once:
+ * is incremented. To this end, activate the versioned git hooks once (either command is sufficient):
  * @verbatim
    cd ~/hydrocal
    git config core.hooksPath .githooks
+   # or:
    cmake --build build --target setup-hooks
    @endverbatim
  *
- * A windows exectuable of <tt>hydrocal_win.exe</tt> can be produced with the following commands
+ * A statically linked Windows executable (<tt>build-win/hydrocal.exe</tt>) and the package <tt>hydrocal_win.zip</tt>
+ * can be produced with the following commands
  * @verbatim
    cd ~/hydrocal
    cmake -B build-win -S . -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw-x86_64.cmake -DCMAKE_BUILD_TYPE=Release

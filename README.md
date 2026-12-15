@@ -10,6 +10,7 @@ Development is driven by data-evaluation needs of storage-ring electron–ion co
 experiments.
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23105741.svg)](https://doi.org/10.5281/zenodo.23105741)
+[![CI](https://github.com/sschippe/hydrocal/actions/workflows/ci.yml/badge.svg)](https://github.com/sschippe/hydrocal/actions/workflows/ci.yml)
 
 ## Requirements
 
@@ -124,6 +125,10 @@ Each test case in `doc/examples/` is a `.hcin` input file.
 ```bash
 ctest --test-dir build --output-on-failure
 ```
+
+The same configure-build-test cycle (plus a mingw-w64 Windows cross-build)
+runs automatically on GitHub Actions for every push and pull request — see
+`.github/workflows/ci.yml` and the CI badge above.
 
 ## Version numbering
 
