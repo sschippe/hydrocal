@@ -57,6 +57,10 @@ make -C build install
 The CLI executable is written to `build/hydrocal`. The last command creates softlinks 
 in `~/bin` defining the commands `hydrocal` and `hydrocalgui`. 
 
+To verify the installation, run `hydrocal`: the start-up banner (and the
+`hydrocalGUI` window title) prints the version and the revision of the
+build that is actually being executed.
+
 CMake options:
 
 | Option | Default | Meaning |

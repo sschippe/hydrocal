@@ -692,7 +692,8 @@ int main(void) {
   int i = 1, choice = 0;
   hydrocal_install_stdin_guard(); // end of input ends the program
   printf(" **************************************************************\n");
-  printf(" *  hydrocal, revision %-20s                   *\n", HYDROCAL_REVISION);
+  printf(" *  hydrocal %s, revision %-15s           *\n", HYDROCAL_VERSION,
+         HYDROCAL_REVISION);
   printf(" *                                                            *\n");
   printf(" *         Compilation of hydrogenic atomic structure         *\n");
   printf(" *               and other useful calculations                *\n");

@@ -1362,7 +1362,8 @@ int main(int /*argc*/, char * /*argv*/[]) {
   //**************************************************************************
   if (!HCwin) {
     HCwin = new Fl_Double_Window(int(w), int(h));
-    string label = "hydrocal GUI - revision " + string(HYDROCAL_REVISION); // from buildinfo.h included above
+    string label = "hydrocal " + string(HYDROCAL_VERSION) + " GUI - revision " +
+                   string(HYDROCAL_REVISION); // from buildinfo.h included above
     if (!isdigit(label.back())) label.resize(label.size()-1); // cut off the last charcater if it is not numeric
     HCwin->copy_label(label.data());
     HCwin->iconlabel("HC");
