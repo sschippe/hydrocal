@@ -10,7 +10,7 @@ jobs:
     name: Metadata validation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate codemeta.json
         run: |
           python3 -m json.tool codemeta.json > /dev/null
@@ -32,7 +32,7 @@ jobs:
     name: Linux build & test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install optional dependencies
         run: |
           sudo apt-get update
@@ -57,7 +57,7 @@ jobs:
     name: Windows cross-build (mingw-w64)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install mingw-w64
         run: |
           sudo apt-get update
