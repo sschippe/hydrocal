@@ -1,0 +1,141 @@
+\documentclass[11pt]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+
+\title{Cooler deconvolution in hydrocal:\\
+the Lampert iteration and its direct-solve replacement}
+\author{Stefan Schippers}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Measurement model}
+
+In a merged-beams experiment with a toroidal electron cooler the rate
+coefficient $\alpha_0(E)$ obtained in the standard reduction is
+normalised with the \emph{nominal} interaction length $L$, whereas the
+count is actually accumulated over the \emph{actual} overlap region of
+the electron and ion beams, which extends into the merging (toroid)
+regions and differs from $L$ in length. During the overlap the c.m.\
+energy $\bar{E}(x,E)$ varies with the cooler position $x$ (ion beam
+angle, and, in drift-tube scan mode, the electron energy ramp). The
+measurement is therefore the convolution
+\begin{equation}
+  \alpha_0(E) \;=\; \frac{1}{L}\int_{\mathrm{ov}(E)}
+  \alpha\!\left(\bar{E}(x,E)\right)\,dx
+  \;=\; \bigl(K\,\alpha\bigr)(E) ,
+  \label{eq:model}
+\end{equation}
+where $\alpha(E)$ is the rate coefficient of an ideal instrument
+without merging regions, and $K$ is the (linear) response operator
+defined by the cooler geometry and the kinematics. The deconvolution
+is the solution of the linear system
+\begin{equation}
+  K\,\alpha \;=\; \alpha_0 .
+  \label{eq:linear}
+\end{equation}
+
+Discretised on the energy grid $E_n$ with cooler step $dz$, the code
+evaluates
+\[
+  (K\alpha)_n = \frac{2\,dz}{L}\sum_{z_j\in\,\mathrm{ov}_n}
+  \alpha\!\left(\bar{E}(z_j,E_n)\right),
+\]
+with linear interpolation of $\alpha$ between grid points (the factor
+$2$ accounts for stepping only over one half of the symmetric cooler).
+
+\section{The Lampert iteration}
+
+Following Lampert et al.~\cite{lampert96} (Sec.~II.B), the solution is
+obtained by the fixed-point iteration
+\begin{equation}
+  \alpha^{(k+1)} = \alpha^{(k)} + \omega\,\bigl(\alpha_0 - K\alpha^{(k)}\bigr),
+  \qquad \alpha^{(0)} = \alpha_0 ,
+  \label{eq:iter}
+\end{equation}
+started from the measured data. hydrocal uses the relaxed form with
+$\omega_n = L/\mathrm{ov}_n$ (the paper uses $\omega=1$); both have the
+same fixed point, Eq.~\eqref{eq:linear}. The iteration is stopped when
+the maximum relative change of the iterate drops below a user-specified
+goal $\varepsilon$, or after a maximum number of iterations.
+
+Convergence requires the spectral radius of $I - \omega K$ to be $<1$.
+If $K$ possesses a (near-)vanishing eigenvalue---a direction in which
+the measurement carries (almost) no information---the corresponding
+mode decays extremely slowly or stagnates, and the iterate then depends
+on the iteration count and on rounding-level details (compiler,
+library). The iteration is therefore used in hydrocal only as an
+\emph{optional cross-check} of the solution below.
+
+\section{Direct solve}
+
+Since Eq.~\eqref{eq:linear} is a linear system, it can be solved
+directly: the code assembles the matrix $K$ from the same
+geometry/kinematics kernel as the iteration (each row $n$ receives the
+interpolation weights of all cooler positions $z_j$), and inverts it
+by Gauss--Jordan elimination with partial pivoting. The solution is
+then
+\begin{equation}
+  \alpha \;=\; K^{-1}\,\alpha_0 ,
+  \label{eq:direct}
+\end{equation}
+obtained in one step, independent of the iteration dynamics: where the
+iterate stagnates, the direct solve still yields \emph{the} solution of
+the linear system (or detects a singular $K$ and falls back to the
+iteration, with a warning). The re-convolution check
+$(K\alpha)(E_n)$ vs.\ $\alpha_0(E_n)$ reproduces the input to machine
+precision for the direct solution, and serves as an internal
+consistency diagnostic.
+
+\section{Uncertainties}
+
+Let $\sigma_0$ be the (statistical) standard deviation of the measured
+data, assumed uncorrelated between grid points. Since
+$\alpha = K^{-1}\alpha_0$ is linear, the exact propagated uncertainty
+is
+\begin{equation}
+  \sigma^2[n] \;=\; \sum_{k} \bigl(K^{-1}\bigr)_{n,k}^{\,2}\,
+  \sigma_0[k]^2 ,
+  \qquad \sigma[n] = \sqrt{\sum_k S_{n,k}^2\,\sigma_0[k]^2},
+  \quad S = K^{-1}.
+  \label{eq:cov}
+\end{equation}
+hydrocal evaluates Eq.~\eqref{eq:cov} row by row from the computed
+inverse (for the code's row-normalised matrix $M = K\,\mathrm{diag}
+(2\,\mathrm{ov}/L)^{-1}$ this is $S = M^{-1}\mathrm{diag}(L/(2\,\mathrm{ov}))$).
+
+The previous implementation instead accumulated ``errors'' inside the
+iteration,
+$\mathrm{err}^{(k+1)} = \mathrm{err}^{(k)} + \mathrm{err}(K\alpha^{(k)}) + \cdots$,
+which is not a valid uncertainty: the result depends on the number of
+performed iterations (it grows as the iteration stagnates) and mixes
+inconsistent correlation assumptions (independent summation in one
+branch, fully correlated in the other). The covariance formula
+Eq.~\eqref{eq:cov} has none of these defects; it is a property of the
+response matrix and the input data only, and is reproducible across
+compilers.
+
+Physically, Eq.~\eqref{eq:cov} makes the quality of the information
+explicit: grid points that $K$ determines poorly (near the null space)
+come out with a large $\sigma[n]$---which can exceed the local value of
+$\alpha$ itself---stating honestly that the data do not determine those
+points, instead of reporting a small number that depends on the
+iteration count.
+
+\begin{thebibliography}{9}
+\bibitem{lampert96}
+  A. Lampert, A. Wolf, D. Habs, J. Kennner, G. Kilus, D. Schwalm,
+  M.~S. Pindzola, N.~R. Badnell,
+  \emph{Phys. Rev. A} \textbf{53}, 1413 (1996),
+  \href{https://doi.org/10.1103/PhysRevA.53.1413}{doi:10.1103/PhysRevA.53.1413}.
+
+\bibitem{hydrocal}
+  hydrocal, \emph{Cooler deconvolution of rate-coefficient data from an
+  electron-ion merged-beams experiment},
+  \href{https://doi.org/10.5281/zenodo.25281012}{doi:10.5281/zenodo.25281012}
+  (v1.0.5).
+\end{thebibliography}
+
+\end{document}
