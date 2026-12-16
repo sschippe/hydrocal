@@ -10,9 +10,11 @@ FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Build dependencies: CMake, g++ (OpenMP via libgomp), FLINT, Boost
-# (headers), FLTK + Cairo for the GUI. The update+install is retried so a
-# transient apt list/mirror desync (404 on a just-superseded .deb)
-# self-heals by refreshing the list.
+# (headers), FLTK + Cairo for the GUI. (fltk1.3-fluid: Ubuntu ships the
+# FLTK CMake config in libfltk1.3-dev, but it references /usr/bin/fluid
+# from the separate fluid package -- configure fails without it.)
+# The update+install is retried so a transient apt list/mirror desync
+# (404 on a just-superseded .deb) self-heals by refreshing the list.
 RUN set -ex; \
     ok=0; \
     for i in 1 2 3 4 5; do \
@@ -24,6 +26,7 @@ RUN set -ex; \
                 libboost-dev \
                 libflint-dev \
                 libfltk1.3-dev \
+                fltk1.3-fluid \
                 libcairo2-dev; \
         then ok=1; break; fi; \
         echo "apt failed (attempt $i), refreshing list and retrying"; \
