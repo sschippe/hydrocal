@@ -81,9 +81,13 @@ The documentation can be accessed at `~/hydrocal/doc/html/index.html`.
 
 ### Docker
 
-A container image (CLI + GUI, test suite run as part of the image
-build) is published to the GitHub Container Registry on every push and
-release:
+The [`Dockerfile`](Dockerfile) builds the full-featured binaries on an
+Ubuntu 24.04 base (with all optional dependencies: Boost, FLINT, FLTK +
+Cairo), **runs the 17-case test suite as part of the image build** (so a
+successful `docker build` is a verified build), installs `hydrocal` and
+`hydrocalGUI` into the image, and runs them as an unprivileged user with
+`hydrocal` as the entry point. A container image is published to the
+GitHub Container Registry on every push and release:
 
 ```bash
 # one-time: any fine-grained PAT with public-package read access suffices
@@ -91,6 +95,9 @@ echo "$GHCR_TOKEN" | docker login -u "$GH_USER" --password-stdin ghcr.io
 docker pull ghcr.io/sschippe/hydrocal:v1.0.5
 docker run --rm -i ghcr.io/sschippe/hydrocal:v1.0.5 < input.hcin
 ```
+
+To build the image locally from a checkout: `docker build -t hydrocal .`
+and run it with `docker run --rm -i hydrocal < input.hcin`.
 
 ### Windows (cross-compiling from Linux)
 
