@@ -31,8 +31,7 @@ void RRDRconvolve_MBrateCoeff(int);
  *
  * @return false, with x and y left empty, if the file cannot be opened
  */
-bool read_xy_file(const std::string &filename, std::vector<double> &x,
-                  std::vector<double> &y, std::vector<double> *err,
+bool read_xy_file(const std::string &filename, std::vector<double> &x, std::vector<double> &y, std::vector<double> *err,
                   bool *has_errors, bool echo_data, bool echo_comments);
 
 /////////////////////////////////////////////////////////////////////
@@ -50,19 +49,20 @@ bool read_xy_file(const std::string &filename, std::vector<double> &x,
  * Gauss engine was deliberately left with its own expressions (a different
  * floating-point order) so that its tested output stays byte-identical.
  */
-struct MaxwellianConvolution {
+struct MaxwellianConvolution
+  {
   double m1_eV = hydroconst::mec2_eV; // projectile mass in eV/c^2
   double mm = 1.0;                    // mass ratio (reduced mass)/m1
-  bool xsec_mode = false; // true: input is a cross section, false: a rate
-                          // coefficient
+  bool xsec_mode = false;             // true: input is a cross section, false: a rate
+                                      // coefficient
 
-  double prefactor() const; // 2.0*mm*sqrt(mm/hydroconst::pi)
-  double velocity_factor() const; // xsec_mode ?
-                                  // sqrt(2.0/m1_eV)*hydroconst::clight_cm_s
-                                  // : 1.0
-  double velocity(double E_eV) const; // hydroconst::clight_cm_s*
-                                      // sqrt(2.0*E_eV/m1_eV)
-  double kernel(double E_eV, double kt) const; // sqrt(E_eV)*exp(-E_eV*mm/kt)
+  double prefactor() const;                     // 2.0*mm*sqrt(mm/hydroconst::pi)
+  double velocity_factor() const;               // xsec_mode ?
+                                                // sqrt(2.0/m1_eV)*hydroconst::clight_cm_s
+                                                // : 1.0
+  double velocity(double E_eV) const;           // hydroconst::clight_cm_s*
+                                                // sqrt(2.0*E_eV/m1_eV)
+  double kernel(double E_eV, double kt) const;  // sqrt(E_eV)*exp(-E_eV*mm/kt)
   double to_alpha(double sum, double kt) const; // sum/kt/sqrt(kt), left to
                                                 // right
-};
+  };

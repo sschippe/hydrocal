@@ -44,16 +44,15 @@ double sigma_IchiharaEichlerRR(double E_el_eV, int Z, int n, int l, double j);
  */
 double dirac_rr_xsec_retarded(double E_el_eV, double z, int n, int kappa, double rel_tol, int dj_max, int &dj_conv);
 inline double dirac_rr_xsec_retarded(double E_el_eV, double z, int n, int kappa)
-{ // use default values for covergence control
-  double rel_tol=1.0E-4;
-  int dj_max=99;
+  { // use default values for covergence control
+  double rel_tol = 1.0E-4;
+  int dj_max = 99;
   int dj_conv;
   return dirac_rr_xsec_retarded(E_el_eV, z, n, kappa, rel_tol, dj_max, dj_conv);
-}
+  }
 
 ///////////////////////////////////////////////////////////////////////////////
 /**
  * @brief relativistic hydrogenic RR cross section (dipole approximation)
  */
 double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa);
-

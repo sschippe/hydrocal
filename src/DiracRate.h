@@ -179,5 +179,5 @@ double dirac_normalisation(double z, int n, int kappa);
  * @param a          (output) coefficients of F(r)
  * @param b_coeff    (output) coefficients of G(r)
  */
-void build_FG_coeffs(int kappa, int nr, double gamma, double eps, double two_lambda, double z,
-		     std::vector<double> &a, std::vector<double> &b_coeff);
+void build_FG_coeffs(int kappa, int nr, double gamma, double eps, double two_lambda, double z, std::vector<double> &a,
+                     std::vector<double> &b_coeff);

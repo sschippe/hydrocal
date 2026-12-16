@@ -27,15 +27,17 @@
 #include <iostream>
 #include <streambuf>
 
-inline void hydrocal_quit_at_end_of_input(void) {
+inline void hydrocal_quit_at_end_of_input(void)
+  {
   std::fflush(stdout);
   std::printf("\n\n End of input, hydrocal quits.\n");
   std::fflush(stdout);
   std::exit(0);
-}
+  }
 
 /// scanf that quits the program at the end of the input
-inline int hydrocal_scanf(const char *format, ...) {
+inline int hydrocal_scanf(const char *format, ...)
+  {
   va_list args;
   va_start(args, format);
   int nread = std::vscanf(format, args);
@@ -43,36 +45,42 @@ inline int hydrocal_scanf(const char *format, ...) {
   if (nread == EOF)
     hydrocal_quit_at_end_of_input();
   return nread;
-}
+  }
 
 /// stream buffer for cin that quits the program at the end of the input
-class HydrocalEofGuard : public std::streambuf {
+class HydrocalEofGuard : public std::streambuf
+  {
 public:
-  explicit HydrocalEofGuard(std::streambuf *source) : source_(source) {}
+  explicit HydrocalEofGuard(std::streambuf *source) : source_(source)
+    {
+    }
 
 protected:
-  int_type underflow() override {
+  int_type underflow() override
+    {
     int_type c = source_->sgetc();
     if (traits_type::eq_int_type(c, traits_type::eof()))
       hydrocal_quit_at_end_of_input();
     return c;
-  }
-  int_type uflow() override {
+    }
+  int_type uflow() override
+    {
     int_type c = source_->sbumpc();
     if (traits_type::eq_int_type(c, traits_type::eof()))
       hydrocal_quit_at_end_of_input();
     return c;
-  }
+    }
 
 private:
   std::streambuf *source_;
-};
+  };
 
 /// call once at the start of main, before any input is read
-inline void hydrocal_install_stdin_guard(void) {
+inline void hydrocal_install_stdin_guard(void)
+  {
   static HydrocalEofGuard guard(std::cin.rdbuf());
   std::cin.rdbuf(&guard);
-}
+  }
 
 #ifndef HYDROCAL_NO_SCANF_GUARD
 #define scanf hydrocal_scanf
@@ -83,21 +91,24 @@ inline void hydrocal_install_stdin_guard(void) {
 /// value in place and the menus asked again without end, writing prompts at
 /// full speed.  Text that is not a number is discarded and returned as -1,
 /// which every menu treats as an invalid choice.
-inline int read_menu_choice(void) {
+inline int read_menu_choice(void)
+  {
   int choice = -1;
   int nread = scanf("%d", &choice);
-  if (nread == EOF) {
+  if (nread == EOF)
+    {
     printf("\n\n End of input, hydrocal quits.\n");
     exit(0);
-  }
-  if (nread != 1) {
+    }
+  if (nread != 1)
+    {
     int ch;
     while ((ch = getchar()) != '\n' && ch != EOF)
       ;
     return -1;
-  }
+    }
   return choice;
-}
+  }
 
 #endif
 

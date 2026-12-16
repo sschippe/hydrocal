@@ -28,34 +28,37 @@ related quantities
 
 using namespace std;
 
-double hydrotrans(double z, int n1, int l1, int n2, int l2) {
+double hydrotrans(double z, int n1, int l1, int n2, int l2)
+  {
   const double tpunit =
-      hydroconst::Ryd_eV * pow(hydroconst::alpha, 3) /
-      hydroconst::hbar_eV_s; // Ryd*alpha^3/hbar in Si units [1/s]
+    hydroconst::Ryd_eV * pow(hydroconst::alpha, 3) / hydroconst::hbar_eV_s; // Ryd*alpha^3/hbar in Si units [1/s]
   double etrans = z * z * (1.0 / (n2 * n2) - 1.0 / (n1 * n1));
-  return etrans * etrans * tpunit * (2.0 * l2 + 1.0) / (2.0 * l1 + 1.0) *
-         fosciBB(n2, l2, n1, l1);
-}
+  return etrans * etrans * tpunit * (2.0 * l2 + 1.0) / (2.0 * l1 + 1.0) * fosciBB(n2, l2, n1, l1);
+  }
 
-double hydrolife(double z, int n1, int l1, int n2min = 0) {
+double hydrolife(double z, int n1, int l1, int n2min = 0)
+  {
   double sum = 0.0;
 
-  for (int n2 = n1 - 1; n2 >= l1; n2--) {
+  for (int n2 = n1 - 1; n2 >= l1; n2--)
+    {
     if (n2 < n2min)
       break;
     if (l1 + 1 < n2)
       sum += hydrotrans(z, n1, l1, n2, l1 + 1);
     if ((l1 - 1 < n2) && (l1 > 0))
       sum += hydrotrans(z, n1, l1, n2, l1 - 1);
-  }
+    }
   return sum > 0.0 ? 1.0 / sum : 1;
-}
+  }
 
-double hydrobranch(double z, int n1, int l1, int n2, int l2) {
+double hydrobranch(double z, int n1, int l1, int n2, int l2)
+  {
   return hydrolife(z, n1, l1) * hydrotrans(z, n1, l1, n2, l2);
-}
+  }
 
-void fixed_n1_n2(void) {
+void fixed_n1_n2(void)
+  {
   float z, tr, br, lt;
   int n1, l1, n2, l2, i, l1max;
   printf("\n Give Z, n and n' for n -> n transition : ");
@@ -69,37 +72,41 @@ void fixed_n1_n2(void) {
   printf("   rate [1/s]");
   printf("        ratio\n");
   l1max = (n1 <= n2) ? n1 : n2 + 1;
-  for (l1 = 0; l1 < l1max; l1++) {
+  for (l1 = 0; l1 < l1max; l1++)
+    {
     lt = hydrolife(z, n1, l1);
-    for (i = 0; i < 2; i++) {
+    for (i = 0; i < 2; i++)
+      {
       l2 = l1 - (1 - 2 * i);
-      if ((l2 >= 0) & (l2 < n2)) {
+      if ((l2 >= 0) & (l2 < n2))
+        {
         tr = hydrotrans(z, n1, l1, n2, l2);
         br = lt * tr;
-        printf("%2d,%2d -> %2d,%2d  :  %12.4g %12.4g %12.4g\n", n1, l1, n2, l2,
-               lt, tr, br);
+        printf("%2d,%2d -> %2d,%2d  :  %12.4g %12.4g %12.4g\n", n1, l1, n2, l2, lt, tr, br);
+        }
       }
     }
-  }
   printf("\n");
-}
+  }
 
-void fixed_n2_l2_l1(void) {
+void fixed_n2_l2_l1(void)
+  {
   double z, tr;
   int n1, l1, l2, n2, nmax;
   printf("\n Give Z, n', l', nmax, l: ");
   do
     scanf("%lf %d %d %d %d", &z, &n2, &l2, &nmax, &l1);
-  while (((l1 - l2) != 1) && ((l2 - l1) != 1));
-  printf("\n  n,  l ->  n', l' :   rate [1/s], rate*n^3 [1/s]\n");
-  for (n1 = n2 + 1; n1 <= nmax; n1++) {
-    tr = hydrotrans(z, n1, l1, n2, l2);
-    printf("%3d,%3d -> %3d,%3d : %12.4g, %12.4g\n", n1, l1, n2, l2, tr,
-           tr * n1 * n1 * n1);
+    while (((l1 - l2) != 1) && ((l2 - l1) != 1));
+    printf("\n  n,  l ->  n', l' :   rate [1/s], rate*n^3 [1/s]\n");
+    for (n1 = n2 + 1; n1 <= nmax; n1++)
+      {
+      tr = hydrotrans(z, n1, l1, n2, l2);
+      printf("%3d,%3d -> %3d,%3d : %12.4g, %12.4g\n", n1, l1, n2, l2, tr, tr * n1 * n1 * n1);
+      }
   }
-}
 
-void all_lifetimes(void) {
+void all_lifetimes(void)
+  {
   double z;
   int nmax, choice;
   string filename;
@@ -121,52 +128,56 @@ void all_lifetimes(void) {
 
   ostringstream zout;
   zout << z;
-  outputheader::write(
-      fout, "Lifetimes of hydrogenic ions (nonrelativistic dipole rates)",
-      filename,
-      {{"nuclear charge", zout.str()},
-       {"max n", to_string(nmax)},
-       {"output",
-        choice == 2    ? "lifetimes relative to the maximum value per n"
-        : choice == 3  ? "transition rates in 1/s"
-                       : "lifetimes in s"}});
+  outputheader::write(fout, "Lifetimes of hydrogenic ions (nonrelativistic dipole rates)", filename,
+                      {{"nuclear charge", zout.str()},
+                       {"max n", to_string(nmax)},
+                       {"output", choice == 2   ? "lifetimes relative to the maximum value per n"
+                                  : choice == 3 ? "transition rates in 1/s"
+                                                : "lifetimes in s"}});
 
   std::vector<double> tau(nmax);
 
-  for (int n = 1; n <= nmax; n++) {
+  for (int n = 1; n <= nmax; n++)
+    {
     int l;
     double taumax = 0.0;
-    for (l = 0; l < n; l++) {
+    for (l = 0; l < n; l++)
+      {
       tau[l] = hydrolife(z, n, l);
       if (tau[l] > taumax)
         taumax = tau[l];
-    }
-    switch (choice) {
-    case 2:
-      for (l = 0; l < n; l++) {
-        fout << " " << setw(12) << setprecision(6) << tau[l] / taumax;
       }
-      break;
-    case 3:
-      for (l = 0; l < n; l++) {
-        double rate = tau[l] > 0 ? 1.0 / tau[l] : 999;
-        fout << " " << setw(12) << setprecision(6) << rate;
+    switch (choice)
+      {
+      case 2:
+        for (l = 0; l < n; l++)
+          {
+          fout << " " << setw(12) << setprecision(6) << tau[l] / taumax;
+          }
+        break;
+      case 3:
+        for (l = 0; l < n; l++)
+          {
+          double rate = tau[l] > 0 ? 1.0 / tau[l] : 999;
+          fout << " " << setw(12) << setprecision(6) << rate;
+          }
+        break;
+      default:
+        for (l = 0; l < n; l++)
+          {
+          fout << " " << setw(12) << setprecision(6) << tau[l];
+          }
+        break;
       }
-      break;
-    default:
-      for (l = 0; l < n; l++) {
-        fout << " " << setw(12) << setprecision(6) << tau[l];
-      }
-      break;
-    }
     for (int k = n; k < nmax; k++)
       fout << setw(12) << setprecision(6) << 0.0;
     fout << "\n";
-  }
+    }
   fout.close();
-}
+  }
 
-void lifetime_nl(void) {
+void lifetime_nl(void)
+  {
   double z;
   int n, l, nmin = 0;
   printf("\n Give nuclear charge Z and n, l : ");
@@ -176,9 +187,10 @@ void lifetime_nl(void) {
   double tau = hydrolife(z, n, l, nmin);
   printf("\n        Lifetime: %14.8g s", tau);
   printf("\n Transition rate: %14.8g /s", 1.0 / tau);
-}
+  }
 
-void testLifetime(void) {
+void testLifetime(void)
+  {
   int choice;
   printf("\n 1: Fixed n', l' and l");
   printf("\n 2: all n -> n' transitions");
@@ -187,18 +199,19 @@ void testLifetime(void) {
   printf("\n\n Make a choice ...........: ");
   scanf("%d", &choice);
 
-  switch (choice) {
-  case 2:
-    fixed_n1_n2();
-    break;
-  case 3:
-    all_lifetimes();
-    break;
-  case 4:
-    lifetime_nl();
-    break;
-  default:
-    fixed_n2_l2_l1();
-    break;
+  switch (choice)
+    {
+    case 2:
+      fixed_n1_n2();
+      break;
+    case 3:
+      all_lifetimes();
+      break;
+    case 4:
+      lifetime_nl();
+      break;
+    default:
+      fixed_n2_l2_l1();
+      break;
+    }
   }
-}

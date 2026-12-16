@@ -22,28 +22,31 @@
 
 void TestAutosO1(void);
 
-class AUTOSO1 {
+class AUTOSO1
+  {
 
 public:
   /** @brief One level from the NLEVEL block of an autostructure file */
-  struct Level {
-    int K;      ///< configuration index
-    int LV;     ///< level number used in the rate tables
-    int T;      ///< term index
-    int S;      ///< 2S+1
-    int L;      ///< orbital angular momentum (0=S, 1=P, ...)
-    int J;      ///< 2J
-    int CF;     ///< configuration index
+  struct Level
+    {
+    int K;         ///< configuration index
+    int LV;        ///< level number used in the rate tables
+    int T;         ///< term index
+    int S;         ///< 2S+1
+    int L;         ///< orbital angular momentum (0=S, 1=P, ...)
+    int J;         ///< 2J
+    int CF;        ///< configuration index
     double energy; ///< (EK-E1)/RY
-  };
+    };
 
   /** @brief One radiative transition from the RADIATIVE DATA block */
-  struct RadiativeRate {
+  struct RadiativeRate
+    {
     int CF1, LV1, W1; ///< upper level (configuration, LV, weight)
     int CF2, LV2, W2; ///< lower level (configuration, LV, weight)
     double rate;      ///< AR*SEC (s^-1), may carry a sign in the file
     double energy;    ///< DEL(RYD)
-  };
+    };
 
 private:
   int nAA, nLV, nAR;
@@ -96,4 +99,4 @@ public:
 
   /** @brief Returns human-readable configurations indexed by CF-1 */
   std::vector<std::string> get_configurations(void) const;
-};
+  };

@@ -20,7 +20,8 @@
  *
  * @brief Formats of theoretical cross section files
  */
-enum TheoFormats {
+enum TheoFormats
+  {
   THEO_FORMAT_UNDEFINED = 0,
   THEO_FORMAT_LORENTZ,
   THEO_FORMAT_AUTOSDR,
@@ -36,32 +37,26 @@ enum TheoFormats {
   THEO_FORMAT_AUTOSRR,
   THEO_FORMAT_AMARO,
   THEO_FORMAT_ADASADF09
-};
+  };
 
 void info_DRtheory(void);
 
 int open_DRtheory(std::string filename, int &theo_mode, int &number_of_levels);
 
-void read_DRtheory(std::string filename, int theo_mode, int level_number,
-                   std::vector<double> &energy, std::vector<double> &strength,
-                   std::vector<double> &wLorentz, int &npts, double &emin,
-                   double &emax, double eshift = 0.0);
+void read_DRtheory(std::string filename, int theo_mode, int level_number, std::vector<double> &energy,
+                   std::vector<double> &strength, std::vector<double> &wLorentz, int &npts, double &emin, double &emax,
+                   double eshift = 0.0);
 
-int open_peak_file(std::string &filename, int &theo_mode,
-                   int &number_of_levels);
+int open_peak_file(std::string &filename, int &theo_mode, int &number_of_levels);
 
-int read_peak_file(std::string filename, int theo_mode, int level_number,
-                   std::vector<double> &energy, std::vector<double> &strength,
-                   std::vector<double> &qFano, std::vector<double> &wLorentz,
-                   std::vector<double> &wGauss, int npts, double &emin,
-                   double &emax);
+int read_peak_file(std::string filename, int theo_mode, int level_number, std::vector<double> &energy,
+                   std::vector<double> &strength, std::vector<double> &qFano, std::vector<double> &wLorentz,
+                   std::vector<double> &wGauss, int npts, double &emin, double &emax);
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 /**
  * @brief averages Lorentzian cross section over histogram bins
  */
-void bin_lorentzian_peaks(int nL, std::vector<double> eL,
-                          std::vector<double> sL, std::vector<double> wL,
-                          int nbin, double emin, double bin_width,
-                          std::vector<double> &binned_energy,
+void bin_lorentzian_peaks(int nL, std::vector<double> eL, std::vector<double> sL, std::vector<double> wL, int nbin,
+                          double emin, double bin_width, std::vector<double> &binned_energy,
                           std::vector<double> &binned_xsec);

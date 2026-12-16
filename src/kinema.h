@@ -18,16 +18,14 @@ electron-ion beams
  * @brief Relativistic formula for calculating the space-charge corrected lab
  * electron energy from the center-of-mass electron-ion collision  energy
  */
-double EscFromEcm(double Ecm, double CoolingEnergy, double IonMass,
-                  double cosphi = 1.0);
+double EscFromEcm(double Ecm, double CoolingEnergy, double IonMass, double cosphi = 1.0);
 
 /////////////////////////////////////////////////////////////////////////////////////////////////
 /**
  * @brief Relativistic formula for calculating the center-of-mass electron-ion
  * collision energy from the space-charge correted lab electron energy
  */
-double EcmFromEsc(double Esc, double CoolingEnergy, double IonMass,
-                  double cosphi = 1.0);
+double EcmFromEsc(double Esc, double CoolingEnergy, double IonMass, double cosphi = 1.0);
 
 /////////////////////////////////////////////////////////////////////////////////////////////////
 /**

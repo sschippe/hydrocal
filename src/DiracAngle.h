@@ -24,11 +24,12 @@
 /**
  * One component of a spinor harmonic chi_{kappa,m}: (coeff, l, m).
  */
-struct AngComp {
+struct AngComp
+  {
   double coeff;
   int l;
   int m;
-};
+  };
 
 /**
  * @brief the two components of chi_{kappa,m}
@@ -63,7 +64,7 @@ void spinor_harm(int kappa, int ms2, AngComp &c1, AngComp &c2);
  *
  * @return the vector ac[L] for L = 0..l1+l2
  */
-std::vector<std::complex<double> > ang_int(int l1, int m1, int l2, int m2);
+std::vector<std::complex<double>> ang_int(int l1, int m1, int l2, int m2);
 
 /**
  * @brief spherical Bessel function j_L(x) for x >= 0
@@ -79,4 +80,3 @@ std::vector<std::complex<double> > ang_int(int l1, int m1, int l2, int m2);
  * @return j_L(x)
  */
 double sbesj(int L, double x);
-

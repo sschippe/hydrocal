@@ -16,7 +16,7 @@
  * @brief type definition allowing for passing cross section functions as parameters
  */
 typedef double (*SIGMARR)(double /* e */, double /* z */, std::vector<double> /* faction */, int /* use_faction */,
-			  int /* nmin */ , int /*nmax */ , int /* lmin */);
+                          int /* nmin */, int /*nmax */, int /* lmin */);
 
 
 ///////////////////////////////////////////////////////////////
@@ -33,8 +33,7 @@ double sigmaPIqm(double Eph_eV, double z, int nmin, int n, int l, double IP);
  *
  * @return cross section times energy (cm2 eV)
  */
-double sigmaPIqm(double eV, double z, std::vector<double> fraction,
-                 int use_fraction, int nmin, int nmax, int lmin);
+double sigmaPIqm(double eV, double z, std::vector<double> fraction, int use_fraction, int nmin, int nmax, int lmin);
 
 ///////////////////////////////////////////////////////////////
 /**
@@ -58,12 +57,11 @@ double sigmarrnrd(double eV, double z, int n, int l);
  *
  * @return cross section times energy (cm2 eV)
  */
-double sigmarrnrd(double eV, double z, std::vector<double> fraction,
-                 int use_fraction, int nmin, int nmax, int lmin);
+double sigmarrnrd(double eV, double z, std::vector<double> fraction, int use_fraction, int nmin, int nmax, int lmin);
 
 ///////////////////////////////////////////////////////////////
 /**
- * @brief relativistic (Dirac, dipole approximation) n,l-specific RR cross section (DID) 
+ * @brief relativistic (Dirac, dipole approximation) n,l-specific RR cross section (DID)
  *
  * @return cross section times energy (cm2 eV)
  */
@@ -75,12 +73,11 @@ double sigmarrdid(double eV, double z, int n, int l);
  *
  * @return cross section times energy (cm2 eV)
  */
-double sigmarrdid(double eV, double z, std::vector<double> fraction,
-                 int use_fraction, int nmin, int nmax, int lmin);
+double sigmarrdid(double eV, double z, std::vector<double> fraction, int use_fraction, int nmin, int nmax, int lmin);
 
 ///////////////////////////////////////////////////////////////
 /**
- * @brief relativistic (Dirac, full retardation) n,l-specfic RR cross section (DIR) 
+ * @brief relativistic (Dirac, full retardation) n,l-specfic RR cross section (DIR)
  *
  * @return cross section times energy (cm2 eV)
  */
@@ -92,8 +89,7 @@ double sigmarrdir(double eV, double z, int n, int l);
  *
  * @return cross section times energy (cm2 eV)
  */
-double sigmarrdir(double eV, double z, std::vector<double> fraction,
-                 int use_fraction, int nmin, int nmax, int lmin);
+double sigmarrdir(double eV, double z, std::vector<double> fraction, int use_fraction, int nmin, int nmax, int lmin);
 
 ///////////////////////////////////////////////////////////////
 /**
@@ -119,8 +115,7 @@ double kstobbe(int n);
  *
  * @return cross section times energy (cm2 eV)
  */
-double sigmarrscl(double eV, double z, std::vector<double> fraction,
-                  int use_fraction, int nmin, int nmax, int lmin);
+double sigmarrscl(double eV, double z, std::vector<double> fraction, int use_fraction, int nmin, int nmax, int lmin);
 
 ///////////////////////////////////////////////////////////////
 /**
@@ -128,8 +123,7 @@ double sigmarrscl(double eV, double z, std::vector<double> fraction,
  *
  * @return cross section times energy (cm2 eV)
  */
-double sigmarrscl2(double eV, double z, std::vector<double> fraction,
-                   int use_fraction, int nmin, int nmax, int lmin);
+double sigmarrscl2(double eV, double z, std::vector<double> fraction, int use_fraction, int nmin, int nmax, int lmin);
 
 ///////////////////////////////////////////////////////////////
 /**
@@ -137,8 +131,7 @@ double sigmarrscl2(double eV, double z, std::vector<double> fraction,
  *
  * @return cross section times energy (cm2 eV)
  */
-double sigmarraqm(double eV, double z, std::vector<double> fraction,
-                  int use_fraction, int nmin, int nmax, int lmin);
+double sigmarraqm(double eV, double z, std::vector<double> fraction, int use_fraction, int nmin, int nmax, int lmin);
 
 ///////////////////////////////////////////////////////////////
 /**
@@ -146,24 +139,23 @@ double sigmarraqm(double eV, double z, std::vector<double> fraction,
  *
  * @return cross section times energy (cm2 eV)
  */
-double sigmarrtest(double e, double z, std::vector<double> fraction,
-                   int use_fraction, int nmin, int nmax, int lmin);
+double sigmarrtest(double e, double z, std::vector<double> fraction, int use_fraction, int nmin, int nmax, int lmin);
 
 
 ///////////////////////////////////////////////////////////////
 /**
  * @brief convolution of a lorentzian resonance cross section with electron energy distribution
- * 
+ *
  * @return cross section times energy (cm2 eV)
  */
-double sigmalorentzian(double e, double er, std::vector<double> fraction,
-                       int use_fraction, int nmin, int nmax, int lmin);
+double sigmalorentzian(double e, double er, std::vector<double> fraction, int use_fraction, int nmin, int nmax,
+                       int lmin);
 
 
 ///////////////////////////////////////////////////////////////
 /**
  * @brief convolution of a delta peak resonance cross section with electron energy distribution
- * 
+ *
  * @return merged-beams rate coefficient
  */
 double deltapeak(FELE fele, double er, double eV, double ktpar, double ktperp, double a);
@@ -196,16 +188,15 @@ void calc_sigmaRR(void);
 void print_cross_section_models(void);
 
 ///////////////////////////////////////////////////////////////
-/** 
+/**
  * @brief initializes arrays for interpolation
  */
-void init_sigma_interpolation(std::vector<double> energy,
-                              std::vector<double> xsec, int npts);
+void init_sigma_interpolation(std::vector<double> energy, std::vector<double> xsec, int npts);
 ///////////////////////////////////////////////////////////////
 /**
  * @brief interpolated cross section(of type SIGMARR)
  *
  * @return cross section times energy (cm2 eV)
  */
-double sigma_interpolated(double e, double z, std::vector<double> fraction,
-                          int use_fraction, int nmin, int nmax, int lmin);
+double sigma_interpolated(double e, double z, std::vector<double> fraction, int use_fraction, int nmin, int nmax,
+                          int lmin);

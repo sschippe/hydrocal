@@ -21,24 +21,52 @@
 #include <string>
 #include <vector>
 
-class ADASadf09 {
+class ADASadf09
+  {
 
 public:
   ADASadf09(std::string);
 
-  unsigned int get_npts() const { return ui_npts; }
-  unsigned int get_nuccharge() const { return ui_nuccharge; }
-  unsigned int get_nlvl() const { return ui_nlvl; }
-  unsigned int get_nprnti() const { return ui_nprnti; }
-  unsigned int get_nprntf() const { return ui_nprntf; }
+  unsigned int get_npts() const
+    {
+    return ui_npts;
+    }
+  unsigned int get_nuccharge() const
+    {
+    return ui_nuccharge;
+    }
+  unsigned int get_nlvl() const
+    {
+    return ui_nlvl;
+    }
+  unsigned int get_nprnti() const
+    {
+    return ui_nprnti;
+    }
+  unsigned int get_nprntf() const
+    {
+    return ui_nprntf;
+    }
 
-  std::vector<double> const &get_temperatures() const { return vd_te; }
+  std::vector<double> const &get_temperatures() const
+    {
+    return vd_te;
+    }
 
-  std::vector<double> const &get_alfi(int lvl) const { return vd_alfi[lvl]; }
+  std::vector<double> const &get_alfi(int lvl) const
+    {
+    return vd_alfi[lvl];
+    }
 
-  std::vector<double> const &get_alft() const { return vd_alft; }
+  std::vector<double> const &get_alft() const
+    {
+    return vd_alft;
+    }
 
-  std::vector<double> const &get_alf_sum() const { return vd_alf_sum; }
+  std::vector<double> const &get_alf_sum() const
+    {
+    return vd_alf_sum;
+    }
 
   void write_ratecoef();
 
@@ -76,4 +104,4 @@ private:
   std::vector<double> vd_alf_sum;
 
   std::string s_filename;
-};
+  };

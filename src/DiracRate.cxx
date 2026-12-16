@@ -46,13 +46,15 @@ using namespace std;
  *
  * @return kappa = -(l+1) for j = l+1/2, kappa = +l for j = l-1/2
  */
-int kappa_from_lj(int l, double j) {
-  if (l == 0) return -1;
+int kappa_from_lj(int l, double j)
+  {
+  if (l == 0)
+    return -1;
   if (j > l - 0.25)
     return -(l + 1);
   else
     return l;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -62,15 +64,19 @@ int kappa_from_lj(int l, double j) {
  * @param l     (output) orbital angular momentum quantum number
  * @param j     (output) total angular momentum (half-integer, e.g. 1.5)
  */
-void lj_from_kappa(int kappa, int &l, double &j) {
-  if (kappa < 0) {
+void lj_from_kappa(int kappa, int &l, double &j)
+  {
+  if (kappa < 0)
+    {
     l = -kappa - 1;
     j = l + 0.5;
-  } else {
+    }
+  else
+    {
     l = kappa;
     j = l - 0.5;
+    }
   }
-}
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -81,12 +87,13 @@ void lj_from_kappa(int kappa, int &l, double &j) {
  *
  * @return 1 if l < n, i.e. the state is physical, 0 otherwise
  */
-bool valid_kappa(int n, int kappa) {
+bool valid_kappa(int n, int kappa)
+  {
   int l;
   double j;
   lj_from_kappa(kappa, l, j);
   return l < n;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -98,7 +105,8 @@ bool valid_kappa(int n, int kappa) {
  *
  * @return binding energy in eV (negative)
  */
-double dirac_binding_energy(double z, int n, int kappa) {
+double dirac_binding_energy(double z, int n, int kappa)
+  {
   using hydroconst::alpha;
   using hydroconst::mec2_eV;
   double za = z * alpha;
@@ -106,7 +114,7 @@ double dirac_binding_energy(double z, int n, int kappa) {
   double gamma = sqrt(kappa * kappa - za * za);
   double t = za / (nr + gamma);
   return mec2_eV * (1.0 / sqrt(1.0 + t * t) - 1.0);
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -116,7 +124,10 @@ double dirac_binding_energy(double z, int n, int kappa) {
  *
  * @return n*n
  */
-int ndirac_states(int n) { return n * n; }
+int ndirac_states(int n)
+  {
+  return n * n;
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -128,16 +139,19 @@ int ndirac_states(int n) { return n * n; }
  *
  * @return sequential index (0-based), inverse of kappa_from_index
  */
-int dirac_state_index(int n, int kappa) {
+int dirac_state_index(int n, int kappa)
+  {
   int prev = (n - 1) * (n - 1);
   int l;
   double j;
   lj_from_kappa(kappa, l, j);
   int count = 0;
-  for (int lp = 0; lp < l; lp++) count += (lp == 0) ? 1 : 2;
-  if (l > 0 && kappa > 0) count++;
+  for (int lp = 0; lp < l; lp++)
+    count += (lp == 0) ? 1 : 2;
+  if (l > 0 && kappa > 0)
+    count++;
   return prev + count;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -147,21 +161,38 @@ int dirac_state_index(int n, int kappa) {
  * @param n      (output) principal quantum number
  * @param kappa  (output) relativistic angular quantum number
  */
-void kappa_from_index(int idx, int &n, int &kappa) {
+void kappa_from_index(int idx, int &n, int &kappa)
+  {
   n = (int)floor(sqrt((double)idx)) + 1;
   int offset = (n - 1) * (n - 1);
   int k = idx - offset;
-  for (int l = 0; l < n; l++) {
-    if (l == 0) {
-      if (k == 0) { kappa = -1; return; }
+  for (int l = 0; l < n; l++)
+    {
+    if (l == 0)
+      {
+      if (k == 0)
+        {
+        kappa = -1;
+        return;
+        }
       k--;
-    } else {
-      if (k == 0) { kappa = l; return; }
-      if (k == 1) { kappa = -(l + 1); return; }
+      }
+    else
+      {
+      if (k == 0)
+        {
+        kappa = l;
+        return;
+        }
+      if (k == 1)
+        {
+        kappa = -(l + 1);
+        return;
+        }
       k -= 2;
+      }
     }
   }
-}
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -200,9 +231,9 @@ void kappa_from_index(int idx, int &n, int &kappa) {
  * @param a          (output) coefficients of F(r)
  * @param b_coeff    (output) coefficients of G(r)
  */
-void build_FG_coeffs(int kappa, int nr, double gamma, double eps,
-                            double two_lambda, double z,
-                            vector<double> &a, vector<double> &b_coeff) {
+void build_FG_coeffs(int kappa, int nr, double gamma, double eps, double two_lambda, double z, vector<double> &a,
+                     vector<double> &b_coeff)
+  {
   using hydroconst::alpha;
   a.assign(nr + 1, 0.0);
   b_coeff.assign(nr + 1, 0.0);
@@ -214,20 +245,23 @@ void build_FG_coeffs(int kappa, int nr, double gamma, double eps,
   vector<double> au(nr + 1, 0.0), bu(nr + 1, 0.0);
   au[0] = A;
   bu[0] = gamma + kappa;
-  for (int k = 1; k <= nr; k++) {
+  for (int k = 1; k <= nr; k++)
+    {
     double S = au[k - 1] + bu[k - 1];
     double det = 2.0 * k * (k + 2.0 * gamma);
     au[k] = S * (k + gamma - kappa + A) / det;
     bu[k] = S * (k + gamma + kappa - B) / det;
-  }
+    }
 
   double tl = 1.0;
-  for (int k = 0; k <= nr; k++) {
-    if (k > 0) tl *= two_lambda;
+  for (int k = 0; k <= nr; k++)
+    {
+    if (k > 0)
+      tl *= two_lambda;
     a[k] = au[k] * tl;
     b_coeff[k] = bu[k] * tl;
+    }
   }
-}
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -245,7 +279,8 @@ void build_FG_coeffs(int kappa, int nr, double gamma, double eps,
  *
  * @return the normalisation constant C
  */
-double dirac_normalisation(double z, int n, int kappa) {
+double dirac_normalisation(double z, int n, int kappa)
+  {
   using hydroconst::alpha;
 
   double za = z * alpha;
@@ -253,7 +288,7 @@ double dirac_normalisation(double z, int n, int kappa) {
   double gamma = sqrt(kappa * kappa - za * za);
   double Nprime = nr + gamma;
   double eps = 1.0 / sqrt(1.0 + za * za / (Nprime * Nprime));
-  double lam = z / sqrt(Nprime * Nprime + za * za);   // a.u. (= sqrt(1-eps^2)/alpha)
+  double lam = z / sqrt(Nprime * Nprime + za * za); // a.u. (= sqrt(1-eps^2)/alpha)
   double two_lam = 2.0 * lam;
 
   vector<double> a_coef, b_coef;
@@ -264,19 +299,21 @@ double dirac_normalisation(double z, int n, int kappa) {
   //            = sum_{i,j} [(1+eps)*a_i*a_j + (1-eps)*b_i*b_j]
   //              * Gamma(2*gamma+i+j+1) / (2*lam)^(i+j+1)
   double S = 0.0;
-  for (int i = 0; i <= nr; i++) {
-    for (int j = 0; j <= nr; j++) {
-      double comb = (1.0 + eps) * a_coef[i] * a_coef[j] +
-                    (1.0 - eps) * b_coef[i] * b_coef[j];
-      if (fabs(comb) < 1e-100) continue;
+  for (int i = 0; i <= nr; i++)
+    {
+    for (int j = 0; j <= nr; j++)
+      {
+      double comb = (1.0 + eps) * a_coef[i] * a_coef[j] + (1.0 - eps) * b_coef[i] * b_coef[j];
+      if (fabs(comb) < 1e-100)
+        continue;
       double p = 2.0 * gamma + i + j + 1.0;
       S += comb * tgamma(p) / pow(two_lam, i + j + 1.0);
+      }
     }
-  }
 
   // C = 1 / sqrt(S)  (since int[P^2+Q^2] = C^2 * S = 1)
   return 1.0 / sqrt(S);
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -321,12 +358,14 @@ double dirac_normalisation(double z, int n, int kappa) {
  */
 
 //////////////////////////////////////////////////////////////////////////
-static double retarded_total(double z, int n1, int kappa1, int n2, int kappa2) {
+static double retarded_total(double z, int n1, int kappa1, int n2, int kappa2)
+  {
   using hydroconst::alpha;
   using hydroconst::au_t_s;
 
   // Reject non-existent states (l >= n)
-  if (!valid_kappa(n1, kappa1) || !valid_kappa(n2, kappa2)) return 0.0;
+  if (!valid_kappa(n1, kappa1) || !valid_kappa(n2, kappa2))
+    return 0.0;
 
   int l1, l2;
   double j1, j2;
@@ -335,10 +374,14 @@ static double retarded_total(double z, int n1, int kappa1, int n2, int kappa2) {
 
   // Delta j <= 2 with the E2 exclusions (0->0, 0->1 and 1->0).  No parity
   // filter: all multipoles allowed by angular momentum contribute.
-  if (fabs(j1 - j2) > 2.01) return 0.0;
-  if (j1 < 0.01 && j2 < 0.01) return 0.0;
-  if (j1 < 0.01 && fabs(j2 - 1.0) < 0.01) return 0.0;
-  if (j2 < 0.01 && fabs(j1 - 1.0) < 0.01) return 0.0;
+  if (fabs(j1 - j2) > 2.01)
+    return 0.0;
+  if (j1 < 0.01 && j2 < 0.01)
+    return 0.0;
+  if (j1 < 0.01 && fabs(j2 - 1.0) < 0.01)
+    return 0.0;
+  if (j2 < 0.01 && fabs(j1 - 1.0) < 0.01)
+    return 0.0;
 
   double c = 1.0 / alpha;
 
@@ -346,7 +389,8 @@ static double retarded_total(double z, int n1, int kappa1, int n2, int kappa2) {
   double E1 = dirac_binding_energy(z, n1, kappa1);       // eV, initial
   double E2 = dirac_binding_energy(z, n2, kappa2);       // eV, final
   double omega = (E1 - E2) / (2.0 * hydroconst::Ryd_eV); // Hartree
-  if (omega <= 0.0) return 0.0;
+  if (omega <= 0.0)
+    return 0.0;
   double k = omega / c;
 
   // Log-spaced radial grid (Bohr radii), as in the reference code
@@ -355,7 +399,8 @@ static double retarded_total(double z, int n1, int kappa1, int n2, int kappa2) {
   const double dlnr = log(r_max / r_min) / (ng - 1);
 
   // Largest angular momentum difference needed by the spinor-harmonic pairs
-  auto lof = [&](int kp) {
+  auto lof = [&](int kp)
+  {
     int l;
     double j;
     lj_from_kappa(kp, l, j);
@@ -366,10 +411,12 @@ static double retarded_total(double z, int n1, int kappa1, int n2, int kappa2) {
   // Radial wavefunctions on the grid; P (large) and Q (small) with
   // int (P^2 + Q^2) dr = 1.
   vector<double> r(ng), Pa(ng), Qa(ng), Pb(ng), Qb(ng);
-  for (int i = 0; i < ng; i++) r[i] = r_min * exp(dlnr * i);
+  for (int i = 0; i < ng; i++)
+    r[i] = r_min * exp(dlnr * i);
 
   double za = z * alpha;
-  auto radial_state = [&](int n, int kappa, vector<double> &P, vector<double> &Q) {
+  auto radial_state = [&](int n, int kappa, vector<double> &P, vector<double> &Q)
+  {
     int nr = n - abs(kappa);
     double gamma = sqrt(kappa * kappa - za * za);
     double Nprime = nr + gamma;
@@ -381,60 +428,70 @@ static double retarded_total(double z, int n1, int kappa1, int n2, int kappa2) {
     build_FG_coeffs(kappa, nr, gamma, eps, two_lam, z, acoef, bcoef);
     double gp = C * sqrt(1.0 + eps);
     double gm = C * sqrt(1.0 - eps);
-    for (int i = 0; i < ng; i++) {
+    for (int i = 0; i < ng; i++)
+      {
       double rp = pow(two_lam * r[i], gamma) * exp(-lam * r[i]);
       double F = 0.0, G = 0.0, rk = 1.0;
-      for (int jj = 0; jj <= nr; jj++) {
+      for (int jj = 0; jj <= nr; jj++)
+        {
         F += acoef[jj] * rk;
         G += bcoef[jj] * rk;
         rk *= r[i];
-      }
+        }
       P[i] = gp * rp * F;
       Q[i] = gm * rp * G;
-    }
+      }
   };
 
   radial_state(n2, kappa2, Pa, Qa); // final (a)
   radial_state(n1, kappa1, Pb, Qb); // initial (b)
 
   // Spherical Bessel functions j_L(kr) for L = 0..Lmax
-  vector<vector<double> > J(Lmax + 1, vector<double>(ng));
-  for (int i = 0; i < ng; i++) {
+  vector<vector<double>> J(Lmax + 1, vector<double>(ng));
+  for (int i = 0; i < ng; i++)
+    {
     double x = k * r[i];
-    if (x < 1e-8) {
+    if (x < 1e-8)
+      {
       J[0][i] = 1.0;
-      for (int L = 1; L <= Lmax; L++) J[L][i] = 0.0;
+      for (int L = 1; L <= Lmax; L++)
+        J[L][i] = 0.0;
       continue;
+      }
+    for (int L = 0; L <= Lmax; L++)
+      J[L][i] = sbesj(L, x);
     }
-    for (int L = 0; L <= Lmax; L++) J[L][i] = sbesj(L, x);
-  }
 
   // Radial integrals with the small/large cross combinations
   //   Rp[L] = int Pa Qb j_L(kr) dr      (a large, b small)
   //   Rm[L] = int Qa Pb j_L(kr) dr      (a small, b large)
   vector<double> Rp(Lmax + 1, 0.0), Rm(Lmax + 1, 0.0);
-  for (int L = 0; L <= Lmax; L++) {
-    for (int i = 1; i < ng; i++) {
+  for (int L = 0; L <= Lmax; L++)
+    {
+    for (int i = 1; i < ng; i++)
+      {
       double rp_prev = Pa[i - 1] * Qb[i - 1] * J[L][i - 1] * r[i - 1];
       double rp_cur = Pa[i] * Qb[i] * J[L][i] * r[i];
       double rm_prev = Qa[i - 1] * Pb[i - 1] * J[L][i - 1] * r[i - 1];
       double rm_cur = Qa[i] * Pb[i] * J[L][i] * r[i];
       Rp[L] += 0.5 * (rp_prev + rp_cur);
       Rm[L] += 0.5 * (rm_prev + rm_cur);
-    }
+      }
     Rp[L] *= dlnr;
     Rm[L] *= dlnr;
-  }
+    }
 
   // Sum over all magnetic quantum numbers of initial (b) and final (a)
   int ma_min = -(int)(2.0 * j2), ma_max = (int)(2.0 * j2);
   int mb_min = -(int)(2.0 * j1), mb_max = (int)(2.0 * j1);
   double tot = 0.0;
-  for (int ms2a = ma_min; ms2a <= ma_max; ms2a += 2) {
+  for (int ms2a = ma_min; ms2a <= ma_max; ms2a += 2)
+    {
     AngComp A0, A1, A2, A3;
     spinor_harm(kappa2, ms2a, A0, A1);
     spinor_harm(-kappa2, ms2a, A2, A3);
-    for (int ms2b = mb_min; ms2b <= mb_max; ms2b += 2) {
+    for (int ms2b = mb_min; ms2b <= mb_max; ms2b += 2)
+      {
       AngComp B0, B1, B2, B3;
       spinor_harm(kappa1, ms2b, B0, B1);
       spinor_harm(-kappa1, ms2b, B2, B3);
@@ -445,26 +502,30 @@ static double retarded_total(double z, int n1, int kappa1, int n2, int kappa2) {
       // Mx = i  [(A0B3) + (A1B2) - (A2B1) - (A3B0)]
       // My =     [(A0B3) - (A1B2) - (A2B1) + (A3B0)]
       complex<double> S0(0.0, 0.0), S1(0.0, 0.0), S2(0.0, 0.0), S3(0.0, 0.0);
-      {
-        vector<complex<double> > ac = ang_int(A0.l, A0.m, B3.l, B3.m);
+        {
+        vector<complex<double>> ac = ang_int(A0.l, A0.m, B3.l, B3.m);
         for (size_t L = 0; L < ac.size(); L++)
-          if (ac[L] != complex<double>(0.0, 0.0)) S0 += ac[L] * Rp[L];
-      }
-      {
-        vector<complex<double> > ac = ang_int(A1.l, A1.m, B2.l, B2.m);
+          if (ac[L] != complex<double>(0.0, 0.0))
+            S0 += ac[L] * Rp[L];
+        }
+        {
+        vector<complex<double>> ac = ang_int(A1.l, A1.m, B2.l, B2.m);
         for (size_t L = 0; L < ac.size(); L++)
-          if (ac[L] != complex<double>(0.0, 0.0)) S1 += ac[L] * Rp[L];
-      }
-      {
-        vector<complex<double> > ac = ang_int(A2.l, A2.m, B1.l, B1.m);
+          if (ac[L] != complex<double>(0.0, 0.0))
+            S1 += ac[L] * Rp[L];
+        }
+        {
+        vector<complex<double>> ac = ang_int(A2.l, A2.m, B1.l, B1.m);
         for (size_t L = 0; L < ac.size(); L++)
-          if (ac[L] != complex<double>(0.0, 0.0)) S2 += ac[L] * Rm[L];
-      }
-      {
-        vector<complex<double> > ac = ang_int(A3.l, A3.m, B0.l, B0.m);
+          if (ac[L] != complex<double>(0.0, 0.0))
+            S2 += ac[L] * Rm[L];
+        }
+        {
+        vector<complex<double>> ac = ang_int(A3.l, A3.m, B0.l, B0.m);
         for (size_t L = 0; L < ac.size(); L++)
-          if (ac[L] != complex<double>(0.0, 0.0)) S3 += ac[L] * Rm[L];
-      }
+          if (ac[L] != complex<double>(0.0, 0.0))
+            S3 += ac[L] * Rm[L];
+        }
 
       complex<double> c03 = A0.coeff * B3.coeff * S0;
       complex<double> c12 = A1.coeff * B2.coeff * S1;
@@ -473,13 +534,13 @@ static double retarded_total(double z, int n1, int kappa1, int n2, int kappa2) {
       complex<double> Mx = complex<double>(0.0, 1.0) * (c03 + c12 - c21 - c30);
       complex<double> My = c03 - c12 - c21 + c30;
       tot += norm(Mx) + norm(My);
+      }
     }
-  }
 
   // A = 2k / (2j1+1) * sum |M|^2  in atomic units
   double A_au = 2.0 * k / (2.0 * j1 + 1.0) * tot;
   return A_au / au_t_s;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -497,8 +558,10 @@ static double retarded_total(double z, int n1, int kappa1, int n2, int kappa2) {
  *
  * @return the E1 rate in s^-1, 0 if the transition is disallowed
  */
-double dirac_transrate(double z, int n1, int kappa1, int n2, int kappa2) {
-  if (!valid_kappa(n1, kappa1) || !valid_kappa(n2, kappa2)) return 0.0;
+double dirac_transrate(double z, int n1, int kappa1, int n2, int kappa2)
+  {
+  if (!valid_kappa(n1, kappa1) || !valid_kappa(n2, kappa2))
+    return 0.0;
 
   int l1, l2;
   double j1, j2;
@@ -508,12 +571,15 @@ double dirac_transrate(double z, int n1, int kappa1, int n2, int kappa2) {
   // E1 selection: parity must change (l1 + l2 odd) and Delta j <= 1.
   // kappa2 = -kappa1 (e.g. s1/2 <-> p1/2) and kappa2 = kappa1 +/- 1
   // (e.g. p1/2 <-> d3/2) are both allowed.
-  if ((l1 + l2 + 1) % 2 != 0) return 0.0;
-  if (fabs(j1 - j2) > 1.01) return 0.0;
-  if (j1 < 0.01 && j2 < 0.01) return 0.0;
+  if ((l1 + l2 + 1) % 2 != 0)
+    return 0.0;
+  if (fabs(j1 - j2) > 1.01)
+    return 0.0;
+  if (j1 < 0.01 && j2 < 0.01)
+    return 0.0;
 
   return retarded_total(z, n1, kappa1, n2, kappa2);
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -533,8 +599,10 @@ double dirac_transrate(double z, int n1, int kappa1, int n2, int kappa2) {
  *
  * @return the E2 rate in s^-1, 0 if the transition is disallowed
  */
-double dirac_e2_rate(double z, int n1, int kappa1, int n2, int kappa2) {
-  if (!valid_kappa(n1, kappa1) || !valid_kappa(n2, kappa2)) return 0.0;
+double dirac_e2_rate(double z, int n1, int kappa1, int n2, int kappa2)
+  {
+  if (!valid_kappa(n1, kappa1) || !valid_kappa(n2, kappa2))
+    return 0.0;
 
   int l1, l2;
   double j1, j2;
@@ -546,15 +614,21 @@ double dirac_e2_rate(double z, int n1, int kappa1, int n2, int kappa2) {
   // and 1 -> 0 cases.  The rate is the fully retarded plane-wave rate, which
   // for such pairs is dominated by E2 (higher multipoles are (alpha Z)^2
   // suppressed).  Pairs with Delta l = 0 are handled by dirac_m1_rate.
-  if ((l1 + l2) % 2 != 0) return 0.0;
-  if (abs(l1 - l2) != 2) return 0.0;
-  if (fabs(j1 - j2) > 2.01) return 0.0;
-  if (j1 < 0.01 && j2 < 0.01) return 0.0;
-  if (j1 < 0.01 && fabs(j2 - 1.0) < 0.01) return 0.0;
-  if (j2 < 0.01 && fabs(j1 - 1.0) < 0.01) return 0.0;
+  if ((l1 + l2) % 2 != 0)
+    return 0.0;
+  if (abs(l1 - l2) != 2)
+    return 0.0;
+  if (fabs(j1 - j2) > 2.01)
+    return 0.0;
+  if (j1 < 0.01 && j2 < 0.01)
+    return 0.0;
+  if (j1 < 0.01 && fabs(j2 - 1.0) < 0.01)
+    return 0.0;
+  if (j2 < 0.01 && fabs(j1 - 1.0) < 0.01)
+    return 0.0;
 
   return retarded_total(z, n1, kappa1, n2, kappa2);
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -603,10 +677,10 @@ double dirac_e2_rate(double z, int n1, int kappa1, int n2, int kappa2) {
 // physically sensible (M1 << E1) trend from Z = 5 upward.
 static const int FSM1_ZMAX = 4;
 
-static double fine_structure_m1(double z, int n1, int kappa1, int n2,
-                                int kappa2) {
-  using hydroconst::Ryd_eV;
+static double fine_structure_m1(double z, int n1, int kappa1, int n2, int kappa2)
+  {
   using hydroconst::au_t_s;
+  using hydroconst::Ryd_eV;
 
   int l;
   double j;
@@ -615,7 +689,8 @@ static double fine_structure_m1(double z, int n1, int kappa1, int n2,
   double E_up = dirac_binding_energy(z, n1, kappa1);
   double E_lo = dirac_binding_energy(z, n2, kappa2);
   double omega_au = (E_up - E_lo) / (2.0 * Ryd_eV); // Hartree
-  if (omega_au <= 0.0) return 0.0;
+  if (omega_au <= 0.0)
+    return 0.0;
 
   double omega_s = omega_au / au_t_s; // 1/s
 
@@ -624,9 +699,8 @@ static double fine_structure_m1(double z, int n1, int kappa1, int n2,
   const double c = 299792458.0;        // m/s (CODATA 2018)
 
   double B2 = l / (2.0 * l + 1.0); // |<j'||L+2S||j>|^2 / (2j+1)
-  return (4.0 / 3.0) * omega_s * omega_s * omega_s * muB * muB /
-         (hbar * c * c * c) * B2;
-}
+  return (4.0 / 3.0) * omega_s * omega_s * omega_s * muB * muB / (hbar * c * c * c) * B2;
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -649,9 +723,11 @@ static double fine_structure_m1(double z, int n1, int kappa1, int n2,
  *
  * @return the M1 rate in s^-1, 0 if the transition is disallowed
  */
-double dirac_m1_rate(double z, int n1, int kappa1, int n2, int kappa2) {
+double dirac_m1_rate(double z, int n1, int kappa1, int n2, int kappa2)
+  {
   // Reject non-existent states (l >= n)
-  if (!valid_kappa(n1, kappa1) || !valid_kappa(n2, kappa2)) return 0.0;
+  if (!valid_kappa(n1, kappa1) || !valid_kappa(n2, kappa2))
+    return 0.0;
 
   int l1, l2;
   double j1, j2;
@@ -659,9 +735,12 @@ double dirac_m1_rate(double z, int n1, int kappa1, int n2, int kappa2) {
   lj_from_kappa(kappa2, l2, j2);
 
   // M1: Delta l = 0 and Delta j = 0, +/- 1 (0 -> 0 forbidden).
-  if (l1 != l2) return 0.0;
-  if (fabs(j1 - j2) > 1.01) return 0.0;
-  if (j1 < 0.01 && j2 < 0.01) return 0.0;
+  if (l1 != l2)
+    return 0.0;
+  if (fabs(j1 - j2) > 1.01)
+    return 0.0;
+  if (j1 < 0.01 && j2 < 0.01)
+    return 0.0;
 
   // Fine-structure decay within the same (n, l) doublet: use the analytic
   // magnetic-dipole formula only where it is valid (see above); otherwise
@@ -670,7 +749,7 @@ double dirac_m1_rate(double z, int n1, int kappa1, int n2, int kappa2) {
     return fine_structure_m1(z, n1, kappa1, n2, kappa2);
 
   return retarded_total(z, n1, kappa1, n2, kappa2);
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -692,17 +771,17 @@ double dirac_m1_rate(double z, int n1, int kappa1, int n2, int kappa2) {
  *
  * @return the total rate in s^-1, 0 if the transition is forbidden
  */
-double dirac_total_transrate(double z, int n1, int kappa1,
-                              int n2, int kappa2) {
-  if (!valid_kappa(n1, kappa1) || !valid_kappa(n2, kappa2)) return 0.0;
+double dirac_total_transrate(double z, int n1, int kappa1, int n2, int kappa2)
+  {
+  if (!valid_kappa(n1, kappa1) || !valid_kappa(n2, kappa2))
+    return 0.0;
   // E1 requires a parity change (l1+l2 odd), whereas E2 requires
   // l1+l2 even and M1 requires l1==l2, so E1 is always mutually
   // exclusive with E2 and M1 for a given pair; summing all three
   // multipoles therefore never double-counts.
-  return dirac_transrate(z, n1, kappa1, n2, kappa2)
-       + dirac_e2_rate(z, n1, kappa1, n2, kappa2)
-       + dirac_m1_rate(z, n1, kappa1, n2, kappa2);
-}
+  return dirac_transrate(z, n1, kappa1, n2, kappa2) + dirac_e2_rate(z, n1, kappa1, n2, kappa2) +
+         dirac_m1_rate(z, n1, kappa1, n2, kappa2);
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -717,24 +796,29 @@ double dirac_total_transrate(double z, int n1, int kappa1,
  * @return the lifetime in seconds, or 10 s if no allowed decay exists
  *         (metastable fallback)
  */
-double dirac_lifetime(double z, int n, int kappa, int /*nmax*/) {
+double dirac_lifetime(double z, int n, int kappa, int /*nmax*/)
+  {
   double sum = 0.0;
 
-  for (int np = 1; np <= n; np++) {
-    for (int kappap = -np; kappap <= np; kappap++) {
-      if (kappap == 0) continue;
-      if (!valid_kappa(np, kappap)) continue;
-      if (np == n && kappap == kappa) continue;
+  for (int np = 1; np <= n; np++)
+    {
+    for (int kappap = -np; kappap <= np; kappap++)
+      {
+      if (kappap == 0)
+        continue;
+      if (!valid_kappa(np, kappap))
+        continue;
+      if (np == n && kappap == kappa)
+        continue;
       double Eup = dirac_binding_energy(z, n, kappa);
       double Elo = dirac_binding_energy(z, np, kappap);
-      if (Eup <= Elo) continue;
+      if (Eup <= Elo)
+        continue;
       sum += dirac_total_transrate(z, n, kappa, np, kappap);
+      }
     }
-  }
   return sum > 0.0 ? 1.0 / sum : 10.0;
-}
-
-
+  }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -750,8 +834,8 @@ double dirac_lifetime(double z, int n, int kappa, int /*nmax*/) {
  *
  * @return the branching ratio tau * A (dimensionless)
  */
-double dirac_branch(double z, int n1, int kappa1, int n2, int kappa2,
-                     int nmax) {
+double dirac_branch(double z, int n1, int kappa1, int n2, int kappa2, int nmax)
+  {
   double tau = dirac_lifetime(z, n1, kappa1, nmax);
   return tau * dirac_transrate(z, n1, kappa1, n2, kappa2);
-}
+  }

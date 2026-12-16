@@ -43,7 +43,8 @@
 
 using namespace std;
 
-namespace STRZ {
+namespace STRZ
+  {
 
 ////////////////////////////////////////////////////////////////////////////////
 /**
@@ -70,7 +71,8 @@ namespace STRZ {
 #define lLTXT 4
 #define lTEXT 80
 
-typedef struct {
+typedef struct
+  {
   char idhdr[lIDHDR];   /* Identification of header: "STRZ-VXW" */
   char hdlen[lHDLEN];   /* Length of header: "1" */
   char expmnt[lEXPMNT]; /* Experiment */
@@ -88,14 +90,15 @@ typedef struct {
   char resrv[lRESRV];   /* Reserved */
   char ltxt[lLTXT];     /* Length of text: "80" */
   char text[lTEXT];     /* Text */
-} HEADERstddat;
+  } HEADERstddat;
 
 ////////////////////////////////////////////////////////////////////////////////
 /**
  * @enum StrzDataFormat
  * @brief Data formats of abs and scan data files
  */
-enum StrzDataFormat {
+enum StrzDataFormat
+  {
   ESI_VAX = 1,  ///< old abs data format on VAX computer
   ESW_VAX = 2,  ///< new abs data format on VAX computer
   ESS_VAX = 3,  ///< scan data format on VAX computer
@@ -105,27 +108,31 @@ enum StrzDataFormat {
   ESW_2021 = 7, ///< abs data format 2021 (multi-mode e-gan, VX works)
   ESS_2021 = 8, ///< scan data format 2021 (multi-mode e-gan, VX works)
   MASS_VXI = 9  ///< mass data format on intel VX-works computer
-};
+  };
 
-uint16_t read_uint16(ifstream &in, int byteorder) {
+uint16_t read_uint16(ifstream &in, int byteorder)
+  {
   uint16_t tmp = 0;
   in.read(reinterpret_cast<char *>(&tmp), 2);
   return byteorder == LITTLE_ENDIAN ? le16toh(tmp) : be16toh(tmp);
-}
+  }
 
-uint32_t read_uint32(ifstream &in, int byteorder) {
+uint32_t read_uint32(ifstream &in, int byteorder)
+  {
   uint32_t tmp = 0;
   in.read(reinterpret_cast<char *>(&tmp), 4);
   return byteorder == LITTLE_ENDIAN ? le32toh(tmp) : be32toh(tmp);
-}
+  }
 
-uint64_t read_uint64(ifstream &in, int byteorder) {
+uint64_t read_uint64(ifstream &in, int byteorder)
+  {
   uint64_t tmp = 0;
   in.read(reinterpret_cast<char *>(&tmp), 8);
   return byteorder == LITTLE_ENDIAN ? le64toh(tmp) : be64toh(tmp);
-}
+  }
 
-float read_float32(ifstream &in, int byteorder) {
+float read_float32(ifstream &in, int byteorder)
+  {
   uint32_t tmp = read_uint32(in, byteorder);
   float val = 0.0;
   unsigned int size = 4;
@@ -134,9 +141,10 @@ float read_float32(ifstream &in, int byteorder) {
   memcpy(&val, &tmp, size);
   return val; // return type float32_t would be safer, but this would requires
               // C++23
-}
+  }
 
-double read_float64(ifstream &in, int byteorder) {
+double read_float64(ifstream &in, int byteorder)
+  {
   uint64_t tmp = read_uint64(in, byteorder);
   double val = 0.0;
   unsigned int size = 8;
@@ -145,9 +153,10 @@ double read_float64(ifstream &in, int byteorder) {
   memcpy(&val, &tmp, size);
   return val; // return type float64_t would be safer, but this would requires
               // C++23
-}
+  }
 
-float read_vax_float32(ifstream &in) {
+float read_vax_float32(ifstream &in)
+  {
   uint32_t fourbytes = 0;
   in.read(reinterpret_cast<char *>(&fourbytes), 4);
   uint16_t twobytes0 = static_cast<uint16_t>(fourbytes & 0x0000FFFF);
@@ -162,13 +171,11 @@ float read_vax_float32(ifstream &in) {
   uint8_t byte1 = static_cast<uint8_t>((twobytes0 & 0xFF00) >> 8);
   uint8_t byte2 = static_cast<uint8_t>(twobytes1 & 0x00FF);
   uint8_t byte3 = static_cast<uint8_t>((twobytes1 & 0xFF00) >> 8);
-  fourbytes =
-      byte2 +
-      0x100 * (byte3 + 0x100 * (byte0 + 0x100 * byte1)); // little  endian
+  fourbytes = byte2 + 0x100 * (byte3 + 0x100 * (byte0 + 0x100 * byte1)); // little  endian
   float f;
   memcpy(&f, &fourbytes, sizeof(f));
   return f;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -177,45 +184,47 @@ float read_vax_float32(ifstream &in) {
  * @param rangeID ID of the range to be used
  * @return The full-scale value of the selected range in A
  */
-double EcurRange(double rangeID) { // returns electron current range in A
+double EcurRange(double rangeID)
+  { // returns electron current range in A
   double range = -1.0;
   int selector = round(rangeID);
   /** @code */
-  switch (selector) {
-  case -1:
-    range = 1.5;
-    break; // 1500 mA
-  case 0:
-    range = 0.5;
-    break; // 500 mA
-  case 1:
-    range = 0.15;
-    break; // 150 mA
-  case 2:
-    range = 0.05;
-    break; // 50 mA
-  case 3:
-    range = 0.015;
-    break; // 15 mA
-  case 4:
-    range = 5e-3;
-    break; // 5 mA
-  case 5:
-    range = 1.5e-3;
-    break; // 1.5 mA
-  case 6:
-    range = 500e-6;
-    break; // 500 muA
-  case 7:
-    range = 150e-6;
-    break; // 150 muA
-  default:
-    range = -1.0;
-    break; // indicates wrong selector
-  }
+  switch (selector)
+    {
+    case -1:
+      range = 1.5;
+      break; // 1500 mA
+    case 0:
+      range = 0.5;
+      break; // 500 mA
+    case 1:
+      range = 0.15;
+      break; // 150 mA
+    case 2:
+      range = 0.05;
+      break; // 50 mA
+    case 3:
+      range = 0.015;
+      break; // 15 mA
+    case 4:
+      range = 5e-3;
+      break; // 5 mA
+    case 5:
+      range = 1.5e-3;
+      break; // 1.5 mA
+    case 6:
+      range = 500e-6;
+      break; // 500 muA
+    case 7:
+      range = 150e-6;
+      break; // 150 muA
+    default:
+      range = -1.0;
+      break; // indicates wrong selector
+    }
   return range;
   /** @endcode */
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -224,66 +233,68 @@ double EcurRange(double rangeID) { // returns electron current range in A
  * @param rangeID ID of the range to be used
  * @return The full-scale value of the selected range in A
  */
-double IcurRange(double rangeID) { // returns ion current range in Amperes
+double IcurRange(double rangeID)
+  { // returns ion current range in Amperes
   double range = -1.0;
   int selector = round(rangeID);
   /** @code */
-  switch (selector) {
-  case 0:
-    range = 100e-6;
-    break; // 100 muA
-  case 1:
-    range = 30e-6;
-    break; // 30 muA
-  case 2:
-    range = 10e-6;
-    break; // 10 muA
-  case 3:
-    range = 3e-6;
-    break; // 3 muA
-  case 4:
-    range = 1e-6;
-    break; // 1 muA
-  case 5:
-    range = 300e-9;
-    break; // 300 nA
-  case 6:
-    range = 100e-9;
-    break; // 100 nA
-  case 7:
-    range = 30e-9;
-    break; // 30 nA
-  case 8:
-    range = 10e-9;
-    break; // 10 nA
-  case 9:
-    range = 3e-9;
-    break; // 3 nA
-  case 10:
-    range = 1e-9;
-    break; // 1 nA
-  case 11:
-    range = 300e-12;
-    break; // 300 pA
-  case 12:
-    range = 100e-12;
-    break; // 100 pA
-  case 13:
-    range = 30e-12;
-    break; // 30 pA
-  case 14:
-    range = 10e-12;
-    break; // 10 pA
-  case 15:
-    range = 3e-12;
-    break; // 3 pA
-  default:
-    range = -1.0;
-    break; // indicates wrong selector
-  }
+  switch (selector)
+    {
+    case 0:
+      range = 100e-6;
+      break; // 100 muA
+    case 1:
+      range = 30e-6;
+      break; // 30 muA
+    case 2:
+      range = 10e-6;
+      break; // 10 muA
+    case 3:
+      range = 3e-6;
+      break; // 3 muA
+    case 4:
+      range = 1e-6;
+      break; // 1 muA
+    case 5:
+      range = 300e-9;
+      break; // 300 nA
+    case 6:
+      range = 100e-9;
+      break; // 100 nA
+    case 7:
+      range = 30e-9;
+      break; // 30 nA
+    case 8:
+      range = 10e-9;
+      break; // 10 nA
+    case 9:
+      range = 3e-9;
+      break; // 3 nA
+    case 10:
+      range = 1e-9;
+      break; // 1 nA
+    case 11:
+      range = 300e-12;
+      break; // 300 pA
+    case 12:
+      range = 100e-12;
+      break; // 100 pA
+    case 13:
+      range = 30e-12;
+      break; // 30 pA
+    case 14:
+      range = 10e-12;
+      break; // 10 pA
+    case 15:
+      range = 3e-12;
+      break; // 3 pA
+    default:
+      range = -1.0;
+      break; // indicates wrong selector
+    }
   return range;
   /** @endcode */
-}
+  }
 
 /////////////////////////////////////////////////////////////////////////////////
 /**
@@ -295,23 +306,26 @@ double IcurRange(double rangeID) { // returns ion current range in Amperes
  * @return 2 unknown data format detected
  * @return 3 end of reading files requested
  */
-int ConvertStrzDataFile(void) {
+int ConvertStrzDataFile(void)
+  {
   string filename = "";
   cout << endl << " Give the filename of the STRZ data file ('q' quits) ...: ";
   cin >> filename;
   if (filename == "q")
     return 3;
   ifstream strzfile(filename, ios::binary);
-  if (!strzfile) {
+  if (!strzfile)
+    {
     cout << endl << " ERROR:: Could not open " << filename << endl;
     return 1;
-  }
+    }
   string ascfilename = filename + ".asc";
 
-  struct Parameter {
+  struct Parameter
+    {
     string name;
     string value;
-  };
+    };
   vector<Parameter> params;
   params.push_back({"STRZ filename", filename});
   params.push_back({"ascii filename", ascfilename});
@@ -328,14 +342,10 @@ int ConvertStrzDataFile(void) {
   outstr = headerstd.idhdr;
   outstr.resize(lIDHDR);
   params.push_back({"identification of header", outstr});
-  bool vax_data_flag =
-      (outstr.find("VAX") < string::npos); // indicates VAX data format
-  bool vxi_data_flag =
-      (outstr.find("VXI") < string::npos); // indicates VXI data format
-  bool vxw_data_flag =
-      (outstr.find("VXW") <
-       string::npos); // indicates VXW data format  params.push_back({"hydrocal
-                      // date & time", asctime (timeinfo)});
+  bool vax_data_flag = (outstr.find("VAX") < string::npos); // indicates VAX data format
+  bool vxi_data_flag = (outstr.find("VXI") < string::npos); // indicates VXI data format
+  bool vxw_data_flag = (outstr.find("VXW") < string::npos); // indicates VXW data format  params.push_back({"hydrocal
+                                                            // date & time", asctime (timeinfo)});
 
   int byteorder = (vax_data_flag || vxi_data_flag) ? LITTLE_ENDIAN : BIG_ENDIAN;
 
@@ -355,66 +365,97 @@ int ConvertStrzDataFile(void) {
   bool abs_data_flag = false;
   bool scan_data_flag = false;
   bool mass_data_flag = false;
-  if (outstr.find("ESI") < string::npos) {
+  if (outstr.find("ESI") < string::npos)
+    {
     abs_data_flag = true;
     data_format = ESI_VAX;
     params.push_back({"data format", "ESI-VAX"});
-  } else if (outstr.find("ESW") < string::npos) {
+    }
+  else if (outstr.find("ESW") < string::npos)
+    {
     abs_data_flag = true;
-    if (vax_data_flag) {
+    if (vax_data_flag)
+      {
       data_format = ESW_VAX;
       params.push_back({"data format", "ESW-VAX"});
-    } else {
-      if (outstr.find("2021") < string::npos) {
+      }
+    else
+      {
+      if (outstr.find("2021") < string::npos)
+        {
         data_format = ESW_2021;
         params.push_back({"data format", "ESW-2021"});
-      } else {
+        }
+      else
+        {
         data_format = ESW_VXW;
         params.push_back({"data format", "ESW-VXW"});
+        }
       }
     }
-  } else if (outstr.find("ESS") < string::npos) {
+  else if (outstr.find("ESS") < string::npos)
+    {
     scan_data_flag = true;
-    if (vax_data_flag) {
+    if (vax_data_flag)
+      {
       data_format = ESS_VAX;
       params.push_back({"data format", "ESS-VAX"});
-    } else {
-      if (outstr.find("2021") < string::npos) {
+      }
+    else
+      {
+      if (outstr.find("2021") < string::npos)
+        {
         data_format = ESS_2021;
         params.push_back({"data format", "ESS-2021"});
-      } else {
+        }
+      else
+        {
         data_format = ESS_VXW;
         params.push_back({"data format", "ESS-VXW"});
+        }
       }
     }
-  } else if ((outstr.find("MASS") < string::npos) ||
-             (outstr.find("MAG2") < string::npos)) {
+  else if ((outstr.find("MASS") < string::npos) || (outstr.find("MAG2") < string::npos))
+    {
     mass_data_flag = true;
-    if (vax_data_flag) {
+    if (vax_data_flag)
+      {
       cout << endl << " ERROR:: Could not identify data format!" << endl;
       return 2; // unknown data format
-    } else if (vxw_data_flag) {
+      }
+    else if (vxw_data_flag)
+      {
       data_format = MASS_VXW;
       params.push_back({"data format", "MASS-VXW"});
-    } else if (vxi_data_flag) {
+      }
+    else if (vxi_data_flag)
+      {
       data_format = MASS_VXI;
       params.push_back({"data format", "MASS-VXI"});
+      }
     }
-  } else {
+  else
+    {
     cout << endl << " ERROR:: Could not identify data format!" << endl;
-    for (const Parameter &p : params) {
+    for (const Parameter &p : params)
+      {
       cout << " " << setw(50) << p.name << ": " << p.value << endl;
-    }
+      }
     return 2; // unknown data format
-  }
+    }
 
-  if (abs_data_flag) {
+  if (abs_data_flag)
+    {
     params.push_back({"type of measurement", "ABS"});
-  } else if (scan_data_flag) {
+    }
+  else if (scan_data_flag)
+    {
     params.push_back({"type of measurement", "SCAN"});
-  } else if (mass_data_flag) {
+    }
+  else if (mass_data_flag)
+    {
     params.push_back({"type of measurement", "MASS"});
-  }
+    }
 
   outstr = headerstd.stdat;
   outstr.resize(lSTDAT);
@@ -468,8 +509,9 @@ int ConvertStrzDataFile(void) {
 
   ///////////////////////////////////////////////////// ESI_VAX
   /////////////////////////////////
-  if (data_format == ESI_VAX) {
-    read_uint16(strzfile, byteorder); // 2 bytes
+  if (data_format == ESI_VAX)
+    {
+    read_uint16(strzfile, byteorder);                      // 2 bytes
     uint32_t SHDspelen = read_uint32(strzfile, byteorder); // 4 bytes
     uint16_t SHDblocks = read_uint16(strzfile, byteorder); // 2 bytes
     uint16_t SHDblockm = read_uint16(strzfile, byteorder); // 2 bytes
@@ -484,8 +526,8 @@ int ConvertStrzDataFile(void) {
     uint16_t SHDseqcnt = read_uint16(strzfile, byteorder); // 2 bytes
     uint32_t SHDrejcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDerrcnt = read_uint32(strzfile, byteorder); // 4 bytes
-    read_uint32(strzfile, byteorder); // 4 bytes
-    read_uint16(strzfile, byteorder); // 2 bytes
+    read_uint32(strzfile, byteorder);                      // 4 bytes
+    read_uint16(strzfile, byteorder);                      // 2 bytes
     float EXPelo = read_vax_float32(strzfile);             //  0
     float EXPecurr = read_vax_float32(strzfile);           //  1
     float EXPionQ = read_vax_float32(strzfile);            //  2
@@ -509,14 +551,10 @@ int ConvertStrzDataFile(void) {
     params.push_back({"detection efficiency (%)", to_string(EXPeff)});
     params.push_back({"divider of signal", to_string(EXPdivSIG)});
     params.push_back({"divider of ion current", to_string(EXPdivIcur)});
-    params.push_back(
-        {"ion curr. range 0.1 nA/KHz", to_string(EXPconv)});
-    params.push_back(
-        {"ion curr. range 1.0 nA/KHz", to_string(EXPconv1)});
-    params.push_back(
-        {"ion curr. range 10 nA/KHz", to_string(EXPconv10)});
-    params.push_back(
-        {"ion curr. range 100 nA/KHz", to_string(EXPconv100)});
+    params.push_back({"ion curr. range 0.1 nA/KHz", to_string(EXPconv)});
+    params.push_back({"ion curr. range 1.0 nA/KHz", to_string(EXPconv1)});
+    params.push_back({"ion curr. range 10 nA/KHz", to_string(EXPconv10)});
+    params.push_back({"ion curr. range 100 nA/KHz", to_string(EXPconv100)});
     params.push_back({"decoder counts divided by", to_string(EXPdecdiv)});
     params.push_back({"position step size (mm)", to_string(EXPdecmm)});
 
@@ -535,11 +573,12 @@ int ConvertStrzDataFile(void) {
     params.push_back({"sequence errors", to_string(SHDseqcnt)});
     params.push_back({"error counter", to_string(SHDerrcnt)});
 
-  } /////////////////////////////////////////////////// ESW_VAX
-    /////////////////////////////////
-  else if (data_format == ESW_VAX) {
-    read_uint16(strzfile, byteorder); // 2 bytes
-    read_uint32(strzfile, byteorder); // 4 bytes
+    } /////////////////////////////////////////////////// ESW_VAX
+      /////////////////////////////////
+  else if (data_format == ESW_VAX)
+    {
+    read_uint16(strzfile, byteorder);                      // 2 bytes
+    read_uint32(strzfile, byteorder);                      // 4 bytes
     uint16_t SHDblocks = read_uint16(strzfile, byteorder); // 2 bytes
     uint16_t SHDblockm = read_uint16(strzfile, byteorder); // 2 bytes
     uint16_t SHDblockd = read_uint16(strzfile, byteorder); // 2 bytes
@@ -555,11 +594,11 @@ int ConvertStrzDataFile(void) {
     uint32_t SHDfulcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDrejcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDerrcnt = read_uint32(strzfile, byteorder); // 4 bytes
-    read_uint32(strzfile, byteorder); // 4 bytes
-    read_uint16(strzfile, byteorder); // 2 bytes
+    read_uint32(strzfile, byteorder);                      // 4 bytes
+    read_uint16(strzfile, byteorder);                      // 2 bytes
     uint16_t SHDslen = read_uint16(strzfile, byteorder);   // 2 bytes
     float EXPelo = read_vax_float32(strzfile);             //  0
-    read_vax_float32(strzfile);             //  1
+    read_vax_float32(strzfile);                            //  1
     float EXPionQ = read_vax_float32(strzfile);            //  2
     float EXPionA = read_vax_float32(strzfile);            //  3
     float EXPionE = read_vax_float32(strzfile);            //  4
@@ -588,11 +627,9 @@ int ConvertStrzDataFile(void) {
     params.push_back({"ion energy (keV)", to_string(EXPionE)});
     params.push_back({"detection efficiency (%)", to_string(EXPeff)});
     params.push_back({"ele current range ID", to_string(EXPeconvR)});
-    params.push_back(
-        {"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
+    params.push_back({"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
-    params.push_back(
-        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
+    params.push_back({"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
     params.push_back({"decoder counts divided by", to_string(EXPdecdiv)});
     params.push_back({"position step size (mm)", to_string(EXPdecmm)});
     params.push_back({"lens voltage (V)", to_string(SHDulinse)});
@@ -619,11 +656,12 @@ int ConvertStrzDataFile(void) {
     icur_range = IcurRange(EXPiconvR);
     time_base = 1e6 * pow(2, -round(EXPtimbas)); // in Hz
 
-  } /////////////////////////////////////////////////// ESS_VAX
-    /////////////////////////////////
-  else if (data_format == ESS_VAX) {
-    read_uint16(strzfile, byteorder); // 2 bytes
-    read_uint32(strzfile, byteorder); // 4 bytes
+    } /////////////////////////////////////////////////// ESS_VAX
+      /////////////////////////////////
+  else if (data_format == ESS_VAX)
+    {
+    read_uint16(strzfile, byteorder);                      // 2 bytes
+    read_uint32(strzfile, byteorder);                      // 4 bytes
     uint16_t SHDblocks = read_uint16(strzfile, byteorder); // 2 bytes
     uint16_t SHDblockm = read_uint16(strzfile, byteorder); // 2 bytes
     uint16_t SHDblockd = read_uint16(strzfile, byteorder); // 2 bytes
@@ -639,8 +677,8 @@ int ConvertStrzDataFile(void) {
     uint32_t SHDfulcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDrejcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDerrcnt = read_uint32(strzfile, byteorder); // 4 bytes
-    read_uint32(strzfile, byteorder); // 4 bytes
-    read_uint16(strzfile, byteorder); // 2 bytes
+    read_uint32(strzfile, byteorder);                      // 4 bytes
+    read_uint16(strzfile, byteorder);                      // 2 bytes
     uint16_t SHDslen = read_uint16(strzfile, byteorder);   // 2 bytes
     float EXPelo = read_vax_float32(strzfile);             //  0
     float EXPehi = read_vax_float32(strzfile);             //  1
@@ -670,23 +708,18 @@ int ConvertStrzDataFile(void) {
     params.push_back({"waiting time at startup (s)", to_string(EXPtstart)});
     params.push_back({"min energy (eV)", to_string(EXPelo)});
     params.push_back({"max energy (eV)", to_string(EXPehi)});
-    params.push_back(
-        {"wait before meas. gate (ms)", to_string(EXPtwait)});
-    params.push_back(
-        {"meas. gate duration (ms)", to_string(EXPtmeas)});
+    params.push_back({"wait before meas. gate (ms)", to_string(EXPtwait)});
+    params.push_back({"meas. gate duration (ms)", to_string(EXPtmeas)});
     params.push_back({"ion charge", to_string(EXPionQ)});
     params.push_back({"ion charge", to_string(EXPionQ)});
     params.push_back({"ion mass (u)", to_string(EXPionA)});
     params.push_back({"ion energy (keV)", to_string(EXPionE)});
     params.push_back({"detection efficiency (%)", to_string(EXPeff)});
-    params.push_back(
-        {"time base exponent n", to_string(EXPtimbas)});
+    params.push_back({"time base exponent n", to_string(EXPtimbas)});
     params.push_back({"ele current range ID", to_string(EXPeconvR)});
-    params.push_back(
-        {"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
+    params.push_back({"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
-    params.push_back(
-        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
+    params.push_back({"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
     params.push_back({"lens voltage (V)", to_string(SHDulinse)});
     params.push_back({"scaling factor spectrum 5", to_string(SHDs5scal)});
 
@@ -711,10 +744,11 @@ int ConvertStrzDataFile(void) {
     icur_range = IcurRange(EXPiconvR);
     time_base = 1e6 * pow(2, -round(EXPtimbas)); // in Hz
 
-  } /////////////////////////////////////////////////// ESW_VXW
-    /////////////////////////////////
-  else if (data_format == ESW_VXW) {
-    read_uint16(strzfile, byteorder); // 2 bytes
+    } /////////////////////////////////////////////////// ESW_VXW
+      /////////////////////////////////
+  else if (data_format == ESW_VXW)
+    {
+    read_uint16(strzfile, byteorder);                      // 2 bytes
     uint32_t SHDrltcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDlftcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDdatcnt = read_uint32(strzfile, byteorder); // 4 bytes
@@ -724,13 +758,13 @@ int ConvertStrzDataFile(void) {
     uint32_t SHDct3cnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDct4cnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDseqcnt = read_uint32(strzfile, byteorder); // 4 bytes
-    read_uint32(strzfile, byteorder); // 4 bytes
+    read_uint32(strzfile, byteorder);                      // 4 bytes
     uint32_t SHDfulcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDrejcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDerrcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint16_t SHDslen = read_uint16(strzfile, byteorder);   // 2 bytes
     float EXPelo = read_float32(strzfile, byteorder);      //  0
-    read_float32(strzfile, byteorder);      //  1
+    read_float32(strzfile, byteorder);                     //  1
     float EXPionQ = read_float32(strzfile, byteorder);     //  2
     float EXPionA = read_float32(strzfile, byteorder);     //  3
     float EXPionE = read_float32(strzfile, byteorder);     //  4
@@ -746,9 +780,10 @@ int ConvertStrzDataFile(void) {
     strzfile.read(SHDecfprog, 12);
     SHDecfprog[12] = '\0';
     gSHDguntyp = read_uint16(strzfile, byteorder);
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < 10; i++)
+      {
       gSHDgunpar[i] = read_float32(strzfile, byteorder);
-    }
+      }
     float SHDdeadtm = read_float32(strzfile, byteorder);
     float SHDdtmerr = read_float32(strzfile, byteorder);
     float SHDerrkf = read_float32(strzfile, byteorder);
@@ -765,16 +800,12 @@ int ConvertStrzDataFile(void) {
     params.push_back({"ion mass (u)", to_string(EXPionA)});
     params.push_back({"ion energy (keV)", to_string(EXPionE)});
     params.push_back({"detection efficiency (%)", to_string(EXPeff)});
-    params.push_back(
-        {"time base exponent n", to_string(EXPtimbas)});
+    params.push_back({"time base exponent n", to_string(EXPtimbas)});
     params.push_back({"ele current range ID", to_string(EXPeconvR)});
-    params.push_back(
-        {"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
+    params.push_back({"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
-    params.push_back(
-        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
-    params.push_back(
-        {"angular encoder divided by", to_string(EXPdecdiv)});
+    params.push_back({"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
+    params.push_back({"angular encoder divided by", to_string(EXPdecdiv)});
     params.push_back({"pulses per 10 mm", to_string(EXPdecmm)});
     params.push_back({"scaling factor spectrum 5", to_string(SHDs5scal)});
 
@@ -807,10 +838,11 @@ int ConvertStrzDataFile(void) {
     icur_range = IcurRange(EXPiconvR);
     time_base = 1e6 * pow(2, -round(EXPtimbas)); // in Hz
 
-  } /////////////////////////////////////////////////// ESS_VXW
-    /////////////////////////////////
-  else if (data_format == ESS_VXW) {
-    read_uint16(strzfile, byteorder); // 2 bytes
+    } /////////////////////////////////////////////////// ESS_VXW
+      /////////////////////////////////
+  else if (data_format == ESS_VXW)
+    {
+    read_uint16(strzfile, byteorder);                      // 2 bytes
     uint32_t SHDrltcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDlftcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDdatcnt = read_uint32(strzfile, byteorder); // 4 bytes
@@ -824,8 +856,8 @@ int ConvertStrzDataFile(void) {
     uint32_t SHDfulcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDrejcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDerrcnt = read_uint32(strzfile, byteorder); // 4 bytes
-    read_uint32(strzfile, byteorder); // 4 bytes
-    read_uint16(strzfile, byteorder); // 2 bytes
+    read_uint32(strzfile, byteorder);                      // 4 bytes
+    read_uint16(strzfile, byteorder);                      // 2 bytes
     uint16_t SHDslen = read_uint16(strzfile, byteorder);   // 2 bytes
     float EXPelo = read_float32(strzfile, byteorder);      //  0
     float EXPehi = read_float32(strzfile, byteorder);      //  1
@@ -848,15 +880,17 @@ int ConvertStrzDataFile(void) {
     char SHDguntxt[33];
     strzfile.read(SHDguntxt, 32);
     SHDguntxt[32] = '\0';
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < 10; i++)
+      {
       gSHDgunpar[i] = read_float32(strzfile, byteorder);
-    }
+      }
     float SHDdeadtm = read_float32(strzfile, byteorder);
     float SHDdtmerr = read_float32(strzfile, byteorder);
     uint32_t SHDruntim = read_uint32(strzfile, byteorder);
     params.push_back({"version of ECF program", SHDecfprog});
     params.push_back({"waiting time at startup (s)", to_string(EXPtstart)});
-    if (strncmp(SHDecfprog, "ECFscd.x", 7) == 0) {
+    if (strncmp(SHDecfprog, "ECFscd.x", 7) == 0)
+      {
       // read extended parameters from expar2 array
       uint32_t EXPnchan1 = read_uint32(strzfile, byteorder);
       uint32_t EXPnchan2 = read_uint32(strzfile, byteorder);
@@ -873,39 +907,32 @@ int ConvertStrzDataFile(void) {
       params.push_back({"1st number of channels", to_string(EXPnchan1)});
       params.push_back({"1st min energy (eV)", to_string(EXPelo)});
       params.push_back({"1st max energy (eV)", to_string(EXPehi)});
-      params.push_back({"1st wait before gate (ms)",
-                        to_string(EXPtwait)});
-      params.push_back(
-          {"1st gate duration (ms)", to_string(EXPtmeas)});
+      params.push_back({"1st wait before gate (ms)", to_string(EXPtwait)});
+      params.push_back({"1st gate duration (ms)", to_string(EXPtmeas)});
       params.push_back({"2nd number of channels", to_string(EXPnchan2)});
       params.push_back({"2nd min energy (eV)", to_string(EXPelo2)});
       params.push_back({"2nd max energy (eV)", to_string(EXPehi2)});
-      params.push_back({"2nd wait before gate (ms)",
-                        to_string(EXPtwait2)});
-      params.push_back(
-          {"2nd gate duration (ms)", to_string(EXPtmeas2)});
-    } else {
+      params.push_back({"2nd wait before gate (ms)", to_string(EXPtwait2)});
+      params.push_back({"2nd gate duration (ms)", to_string(EXPtmeas2)});
+      }
+    else
+      {
       params.push_back({"min energy (eV)", to_string(EXPelo)});
       params.push_back({"max energy (eV)", to_string(EXPehi)});
-      params.push_back(
-          {"wait before meas. gate (ms)", to_string(EXPtwait)});
-      params.push_back(
-          {"meas. gate duration (ms)", to_string(EXPtmeas)});
-    }
+      params.push_back({"wait before meas. gate (ms)", to_string(EXPtwait)});
+      params.push_back({"meas. gate duration (ms)", to_string(EXPtmeas)});
+      }
     params.push_back({"ion charge", to_string(EXPionQ)});
     params.push_back({"ion charge", to_string(EXPionQ)});
     params.push_back({"ion mass (u)", to_string(EXPionA)});
     params.push_back({"ion energy (keV)", to_string(EXPionE)});
     params.push_back({"detection efficiency (%)", to_string(EXPeff)});
     params.push_back({"time base (Hz)", to_string(EXPtimbas)});
-    params.push_back(
-        {"time base exponent n", to_string(EXPtimbas)});
+    params.push_back({"time base exponent n", to_string(EXPtimbas)});
     params.push_back({"ele current range ID", to_string(EXPeconvR)});
-    params.push_back(
-        {"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
+    params.push_back({"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
-    params.push_back(
-        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
+    params.push_back({"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
     params.push_back({"dead time (us)", to_string(SHDdeadtm)});
     params.push_back({"error dead time (us)", to_string(SHDdtmerr)});
 
@@ -928,13 +955,14 @@ int ConvertStrzDataFile(void) {
     ecur_range = EcurRange(EXPeconvR);
     icur_range = IcurRange(EXPiconvR);
     time_base = 1e6 * pow(2, -round(EXPtimbas)); // in Hz
-  }
+    }
 
   /////////////////////////////////////////////////// ESW_2021
   ////////////////////////////////
-  else if (data_format == ESW_2021) {
-    read_uint16(strzfile, byteorder); // 2 bytes
-    read_uint16(strzfile, byteorder); // 2 bytes for aligment
+  else if (data_format == ESW_2021)
+    {
+    read_uint16(strzfile, byteorder);                      // 2 bytes
+    read_uint16(strzfile, byteorder);                      // 2 bytes for aligment
     uint32_t SHDrltcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDlftcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDdatcnt = read_uint32(strzfile, byteorder); // 4 bytes
@@ -948,28 +976,29 @@ int ConvertStrzDataFile(void) {
     uint32_t SHDrejcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDerrcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint16_t SHDslen = read_uint16(strzfile, byteorder);   // 2 bytes
-    read_uint16(strzfile, byteorder);  // 2 bytes for aligment
-    read_uint32(strzfile, byteorder);  // 4 bytes for aligment
-    double EXPenergy = read_float64(strzfile, byteorder); //  0+1
-    float EXPionQ = read_float32(strzfile, byteorder);   //  2
-    float EXPionA = read_float32(strzfile, byteorder);   //  3
-    float EXPionE = read_float32(strzfile, byteorder);   //  4
-    float EXPeff = read_float32(strzfile, byteorder);    //  5
-    float EXPtimbas = read_float32(strzfile, byteorder); //  6
-    float EXPeconvR = read_float32(strzfile, byteorder); //  7
-    float EXPeconvFS = read_float32(strzfile, byteorder); //  8
-    float EXPiconvR = read_float32(strzfile, byteorder);  //  9
-    float EXPiconvFS = read_float32(strzfile, byteorder); // 10
-    float EXPdecdiv = read_float32(strzfile, byteorder);  // 11
-    float EXPdecmm = read_float32(strzfile, byteorder);   // 12
-    float EXPwwpot = read_float32(strzfile, byteorder);   // 13
-    read_float32(strzfile, byteorder);   // 14
-    read_uint32(strzfile, byteorder); // 4 bytes for aligment
+    read_uint16(strzfile, byteorder);                      // 2 bytes for aligment
+    read_uint32(strzfile, byteorder);                      // 4 bytes for aligment
+    double EXPenergy = read_float64(strzfile, byteorder);  //  0+1
+    float EXPionQ = read_float32(strzfile, byteorder);     //  2
+    float EXPionA = read_float32(strzfile, byteorder);     //  3
+    float EXPionE = read_float32(strzfile, byteorder);     //  4
+    float EXPeff = read_float32(strzfile, byteorder);      //  5
+    float EXPtimbas = read_float32(strzfile, byteorder);   //  6
+    float EXPeconvR = read_float32(strzfile, byteorder);   //  7
+    float EXPeconvFS = read_float32(strzfile, byteorder);  //  8
+    float EXPiconvR = read_float32(strzfile, byteorder);   //  9
+    float EXPiconvFS = read_float32(strzfile, byteorder);  // 10
+    float EXPdecdiv = read_float32(strzfile, byteorder);   // 11
+    float EXPdecmm = read_float32(strzfile, byteorder);    // 12
+    float EXPwwpot = read_float32(strzfile, byteorder);    // 13
+    read_float32(strzfile, byteorder);                     // 14
+    read_uint32(strzfile, byteorder);                      // 4 bytes for aligment
     gSHDguntyp = read_uint16(strzfile, byteorder);
     read_uint16(strzfile, byteorder); // 2 bytes for aligment
-    for (int i = 0; i < 10; i++) {
+    for (int i = 0; i < 10; i++)
+      {
       gSHDgunpar[i] = read_float32(strzfile, byteorder);
-    }
+      }
     float SHDdeadtm = read_float32(strzfile, byteorder);
     float SHDdtmerr = read_float32(strzfile, byteorder);
     float SHDerrkf = read_float32(strzfile, byteorder);
@@ -987,19 +1016,14 @@ int ConvertStrzDataFile(void) {
     params.push_back({"ion energy (keV)", to_string(EXPionE)});
     params.push_back({"detection efficiency (%)", to_string(EXPeff)});
     params.push_back({"time base (Hz)", to_string(EXPtimbas)});
-    params.push_back(
-        {"time base exponent n", to_string(EXPtimbas)});
+    params.push_back({"time base exponent n", to_string(EXPtimbas)});
     params.push_back({"ele current range ID", to_string(EXPeconvR)});
-    params.push_back(
-        {"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
+    params.push_back({"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
-    params.push_back(
-        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
-    params.push_back(
-        {"angular encoder divided by", to_string(EXPdecdiv)});
+    params.push_back({"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
+    params.push_back({"angular encoder divided by", to_string(EXPdecdiv)});
     params.push_back({"pulses per 10 mm", to_string(EXPdecmm)});
-    params.push_back(
-        {"interaction region (V)", to_string(EXPwwpot)});
+    params.push_back({"interaction region (V)", to_string(EXPwwpot)});
     params.push_back({"scaling factor spectrum 5", to_string(SHDs5scal)});
 
     params.push_back({"dead time (us)", to_string(SHDdeadtm)});
@@ -1030,13 +1054,14 @@ int ConvertStrzDataFile(void) {
     ecur_range = EcurRange(EXPeconvR);
     icur_range = IcurRange(EXPiconvR);
     time_base = 1e6 * pow(2, -round(EXPtimbas)); // in Hz
-  }
+    }
 
   /////////////////////////////////////////////////// ESS_2021
   ////////////////////////////////
-  else if (data_format == ESS_2021) {
-    read_uint16(strzfile, byteorder); // 2 bytes
-    read_uint16(strzfile, byteorder); // 2 bytes  for aligment
+  else if (data_format == ESS_2021)
+    {
+    read_uint16(strzfile, byteorder);                      // 2 bytes
+    read_uint16(strzfile, byteorder);                      // 2 bytes  for aligment
     uint32_t SHDrltcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDlftcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDdatcnt = read_uint32(strzfile, byteorder); // 4 bytes
@@ -1051,28 +1076,29 @@ int ConvertStrzDataFile(void) {
     uint32_t SHDrejcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDerrcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint16_t SHDslen = read_uint16(strzfile, byteorder);   // 2 bytes
-    read_uint16(strzfile, byteorder); // 2 bytes for aligment
-    read_uint32(strzfile, byteorder); // 4 bytes for aligment
-    read_float64(strzfile, byteorder); //  0+1
-    float EXPionQ = read_float32(strzfile, byteorder);    //  2
-    float EXPionA = read_float32(strzfile, byteorder);    //  3
-    float EXPionE = read_float32(strzfile, byteorder);    //  4
-    float EXPeff = read_float32(strzfile, byteorder);     //  5
-    float EXPtimbas = read_float32(strzfile, byteorder);  //  6
-    float EXPeconvR = read_float32(strzfile, byteorder);  //  7
-    float EXPeconvFS = read_float32(strzfile, byteorder); //  8
-    float EXPiconvR = read_float32(strzfile, byteorder);  //  9
-    float EXPiconvFS = read_float32(strzfile, byteorder); // 10
-    read_float32(strzfile, byteorder);  // 11
-    read_float32(strzfile, byteorder);  // 12
-    float EXPwwpot = read_float32(strzfile, byteorder);   // 13
-    read_float32(strzfile, byteorder);   // 14
-    read_uint32(strzfile, byteorder); // 4 bytes for aligment
-    gSHDguntyp = read_uint16(strzfile, byteorder);      // 2 bytes
-    read_uint16(strzfile, byteorder); // 2 bytes for aligment
-    for (int i = 0; i < 10; i++) {
+    read_uint16(strzfile, byteorder);                      // 2 bytes for aligment
+    read_uint32(strzfile, byteorder);                      // 4 bytes for aligment
+    read_float64(strzfile, byteorder);                     //  0+1
+    float EXPionQ = read_float32(strzfile, byteorder);     //  2
+    float EXPionA = read_float32(strzfile, byteorder);     //  3
+    float EXPionE = read_float32(strzfile, byteorder);     //  4
+    float EXPeff = read_float32(strzfile, byteorder);      //  5
+    float EXPtimbas = read_float32(strzfile, byteorder);   //  6
+    float EXPeconvR = read_float32(strzfile, byteorder);   //  7
+    float EXPeconvFS = read_float32(strzfile, byteorder);  //  8
+    float EXPiconvR = read_float32(strzfile, byteorder);   //  9
+    float EXPiconvFS = read_float32(strzfile, byteorder);  // 10
+    read_float32(strzfile, byteorder);                     // 11
+    read_float32(strzfile, byteorder);                     // 12
+    float EXPwwpot = read_float32(strzfile, byteorder);    // 13
+    read_float32(strzfile, byteorder);                     // 14
+    read_uint32(strzfile, byteorder);                      // 4 bytes for aligment
+    gSHDguntyp = read_uint16(strzfile, byteorder);         // 2 bytes
+    read_uint16(strzfile, byteorder);                      // 2 bytes for aligment
+    for (int i = 0; i < 10; i++)
+      {
       gSHDgunpar[i] = read_float32(strzfile, byteorder);
-    }
+      }
     float SHDdeadtm = read_float32(strzfile, byteorder);
     float SHDdtmerr = read_float32(strzfile, byteorder);
     uint32_t SHDruntim = read_uint32(strzfile, byteorder);
@@ -1097,29 +1123,23 @@ int ConvertStrzDataFile(void) {
     params.push_back({"ion mass (u)", to_string(EXPionA)});
     params.push_back({"ion energy (keV)", to_string(EXPionE)});
     params.push_back({"detection efficiency (%)", to_string(EXPeff)});
-    params.push_back(
-        {"time base exponent n", to_string(EXPtimbas)});
+    params.push_back({"time base exponent n", to_string(EXPtimbas)});
     params.push_back({"ele current range ID", to_string(EXPeconvR)});
-    params.push_back(
-        {"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
+    params.push_back({"e curr. conv. (Hz/f.s.)", to_string(EXPeconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
-    params.push_back(
-        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
+    params.push_back({"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
     params.push_back({"dead time (us)", to_string(SHDdeadtm)});
     params.push_back({"error dead time (us)", to_string(SHDdtmerr)});
-    params.push_back(
-        {"interaction region (V)", to_string(EXPwwpot)});
+    params.push_back({"interaction region (V)", to_string(EXPwwpot)});
     params.push_back({"gun type", to_string(gSHDguntyp)});
     params.push_back({"ECF ID", ECFid});
-    params.push_back(
-        {"no. of energy steps range 1", to_string(ECFstep1)});
+    params.push_back({"no. of energy steps range 1", to_string(ECFstep1)});
     params.push_back({"energy step width range 1", to_string(ECFstpsiz1)});
     params.push_back({"min energy of range 1", to_string(ECFmine1)});
     params.push_back({"max energy of range 1", to_string(ECFmaxe1)});
     params.push_back({"dwell time of range 1", to_string(ECFontime1)});
     params.push_back({"wait time of range 1", to_string(ECFofftime1)});
-    params.push_back(
-        {"no. of energy steps range 2", to_string(ECFstep2)});
+    params.push_back({"no. of energy steps range 2", to_string(ECFstep2)});
     params.push_back({"energy step width range 2", to_string(ECFstpsiz2)});
     params.push_back({"min energy of range 2", to_string(ECFmine2)});
     params.push_back({"max energy of range 2", to_string(ECFmaxe2)});
@@ -1145,15 +1165,17 @@ int ConvertStrzDataFile(void) {
     ecur_range = EcurRange(EXPeconvR);           // in A
     icur_range = IcurRange(EXPiconvR);           // in A
     time_base = 1e6 * pow(2, -round(EXPtimbas)); // in Hz
-  }
+    }
 
   ///////////////////////////////////// MASS_VXW   ||   MASS_VXI
   /////////////////////////////////
-  else if ((data_format == MASS_VXW) || (data_format == MASS_VXI)) {
-    if (data_format == MASS_VXI) {
+  else if ((data_format == MASS_VXW) || (data_format == MASS_VXI))
+    {
+    if (data_format == MASS_VXI)
+      {
       read_uint16(strzfile, byteorder); // 2 bytes
-    }
-    read_uint16(strzfile, byteorder); // 2 bytes
+      }
+    read_uint16(strzfile, byteorder);                      // 2 bytes
     uint32_t SHDrltcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDlftcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDdatcnt = read_uint32(strzfile, byteorder); // 4 bytes
@@ -1166,51 +1188,46 @@ int ConvertStrzDataFile(void) {
     uint32_t SHDrejcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDerrcnt = read_uint32(strzfile, byteorder); // 4 bytes
     uint32_t SHDfulcnt = read_uint32(strzfile, byteorder); // 4 bytes
-    if (data_format == MASS_VXW) {
+    if (data_format == MASS_VXW)
+      {
       read_uint32(strzfile, byteorder); // 4 bytes
-    }
-    read_uint16(strzfile, byteorder); // 2 bytes
-    uint16_t SHDslen = read_uint16(strzfile, byteorder);   // 2 bytes
-    float EXPblo = read_float32(strzfile, byteorder);      //  0
-    float EXPbhi = read_float32(strzfile, byteorder);      //  1
-    float EXPuacc = read_float32(strzfile, byteorder);     //  2
-    float EXPdiah = read_float32(strzfile, byteorder);     //  3
-    float EXPdiav = read_float32(strzfile, byteorder);     //  4
-    float EXPfarad = read_float32(strzfile, byteorder);    //  5
-    float EXPtimbas = read_float32(strzfile, byteorder);   //  6
-    float EXPpress = read_float32(strzfile, byteorder);    //  7
-    float EXPbconvFS = read_float32(strzfile, byteorder);  //  8
-    float EXPiconvR = read_float32(strzfile, byteorder);   //  9
-    float EXPiconvFS = read_float32(strzfile, byteorder);  // 10
-    float EXPtstart = read_float32(strzfile, byteorder);   // 11
-    float EXPtwait = read_float32(strzfile, byteorder);    // 12
-    float EXPtmeas = read_float32(strzfile, byteorder);    // 13
+      }
+    read_uint16(strzfile, byteorder);                     // 2 bytes
+    uint16_t SHDslen = read_uint16(strzfile, byteorder);  // 2 bytes
+    float EXPblo = read_float32(strzfile, byteorder);     //  0
+    float EXPbhi = read_float32(strzfile, byteorder);     //  1
+    float EXPuacc = read_float32(strzfile, byteorder);    //  2
+    float EXPdiah = read_float32(strzfile, byteorder);    //  3
+    float EXPdiav = read_float32(strzfile, byteorder);    //  4
+    float EXPfarad = read_float32(strzfile, byteorder);   //  5
+    float EXPtimbas = read_float32(strzfile, byteorder);  //  6
+    float EXPpress = read_float32(strzfile, byteorder);   //  7
+    float EXPbconvFS = read_float32(strzfile, byteorder); //  8
+    float EXPiconvR = read_float32(strzfile, byteorder);  //  9
+    float EXPiconvFS = read_float32(strzfile, byteorder); // 10
+    float EXPtstart = read_float32(strzfile, byteorder);  // 11
+    float EXPtwait = read_float32(strzfile, byteorder);   // 12
+    float EXPtmeas = read_float32(strzfile, byteorder);   // 13
     char SHDgastype[51];
     strzfile.read(SHDgastype, 50);
     SHDgastype[50] = '\0';
     uint32_t SHDruntim = read_uint32(strzfile, byteorder);
 
     params.push_back({"gas in ion source", SHDgastype});
-    params.push_back(
-        {"gas pressure (mbar)", to_string(EXPpress * 1E6) + "e-6"});
+    params.push_back({"gas pressure (mbar)", to_string(EXPpress * 1E6) + "e-6"});
     params.push_back({"min B field (kG)", to_string(EXPblo)});
     params.push_back({"max B field (kG)", to_string(EXPbhi)});
     params.push_back({"accel. voltage (kV)", to_string(EXPuacc)});
     params.push_back({"diaphragm horizontal (mm)", to_string(EXPdiah)});
     params.push_back({"diaphragm vertical (mm)", to_string(EXPdiav)});
     params.push_back({"Faraday cup no.", to_string(EXPfarad)});
-    params.push_back(
-        {"time base exponent n", to_string(EXPtimbas)});
-    params.push_back(
-        {"B-field conversion (G/mV)", to_string(EXPbconvFS)});
+    params.push_back({"time base exponent n", to_string(EXPtimbas)});
+    params.push_back({"B-field conversion (G/mV)", to_string(EXPbconvFS)});
     params.push_back({"ion current range ID", to_string(EXPiconvR)});
-    params.push_back(
-        {"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
+    params.push_back({"ion curr. conv. (Hz/f.s.)", to_string(EXPiconvFS)});
     params.push_back({"waiting time at startup (s)", to_string(EXPtstart)});
-    params.push_back(
-        {"wait before meas. gate (ms)", to_string(EXPtwait)});
-    params.push_back(
-        {"meas. gate duration (ms)", to_string(EXPtmeas)});
+    params.push_back({"wait before meas. gate (ms)", to_string(EXPtwait)});
+    params.push_back({"meas. gate duration (ms)", to_string(EXPtmeas)});
 
     params.push_back({"length of single spectrum", to_string(SHDslen)});
     params.push_back({"run time", to_string(SHDruntim)});
@@ -1229,13 +1246,14 @@ int ConvertStrzDataFile(void) {
 
     icur_range = IcurRange(EXPiconvR);
     time_base = 1e6 * pow(2, -round(EXPtimbas)); // in Hz
-  }
+    }
   // ------------------------- end of special headers
   // -------------------------------------
   /////////////////////////////////////////////////////////////////////////////////////////
 
   // output of electron gun parameters
-  if (gSHDguntyp == 4) {
+  if (gSHDguntyp == 4)
+    {
     params.push_back({"MULTI-MODE e-GUN", "3500 eV max"});
     params.push_back({"max energy (eV)", to_string(gSHDgunpar[0])});
     params.push_back({"ramp speed (eV/s)", to_string(gSHDgunpar[1])});
@@ -1244,30 +1262,35 @@ int ConvertStrzDataFile(void) {
     params.push_back({"P2+P3 (%)", to_string(100 * gSHDgunpar[4])});
     params.push_back({"P6 (%)", to_string(100 * gSHDgunpar[5])});
     params.push_back({"collector (%)", to_string(100 * gSHDgunpar[6])});
-  } else if (gSHDguntyp == 2) {
+    }
+  else if (gSHDguntyp == 2)
+    {
     params.push_back({"HIGH-INTENSITY e-GUN", "1000 eV max"});
-  }
+    }
 
   // ------------------ output of parameters to screen ---------------------
-  for (const Parameter &p : params) {
+  for (const Parameter &p : params)
+    {
     cout << " " << setw(41) << p.name << ": " << p.value << endl;
-  }
+    }
 
   // --------------------- last consistency checks ---------------------------
-  if ((nrows == 0) || (ncols == 0)) {
+  if ((nrows == 0) || (ncols == 0))
+    {
     cout << endl << " No data in input file " << filename << "." << endl;
     return 0;
-  }
-  if (nbytes != 4) {
-    cout << endl
-         << " Number of bytes (" << nbytes << ") per datum not supported!";
+    }
+  if (nbytes != 4)
+    {
+    cout << endl << " Number of bytes (" << nbytes << ") per datum not supported!";
     return 0;
-  }
+    }
 
   // --------------------- output to ascii file ---------------------------
   ofstream fout(ascfilename);
-  {
-    auto fnum = [](double v) {
+    {
+    auto fnum = [](double v)
+    {
       ostringstream s;
       s << v;
       return s.str();
@@ -1278,10 +1301,10 @@ int ConvertStrzDataFile(void) {
     meta.push_back({"electron current range (A)", fnum(ecur_range)});
     meta.push_back({"ion current range (A)", fnum(icur_range)});
     meta.push_back({"time base (Hz)", fnum(time_base)});
-    outputheader::write(fout, "STRZ file converted to ascii by hydrocal",
-                        ascfilename, meta);
-  }
-  if (abs_data_flag) {
+    outputheader::write(fout, "STRZ file converted to ascii by hydrocal", ascfilename, meta);
+    }
+  if (abs_data_flag)
+    {
     fout << "   ionization counts [1]";
     fout << "   ion curr (counts) [2]";
     fout << "   ele curr (counts) [3]";
@@ -1290,7 +1313,9 @@ int ConvertStrzDataFile(void) {
     if (nrows > 5)
       fout << "   ele loss (counts)  [6]";
     fout << endl;
-  } else if (scan_data_flag) {
+    }
+  else if (scan_data_flag)
+    {
     fout << "   ionization counts [1]";
     fout << "   ion curr (counts) [2]";
     fout << "   ele curr (counts) [3]";
@@ -1298,37 +1323,42 @@ int ConvertStrzDataFile(void) {
     if (nrows > 4)
       fout << "   ele loss (counts)  [5]";
     fout << endl;
-  } else if (mass_data_flag) {
+    }
+  else if (mass_data_flag)
+    {
     fout << "   ion curr (counts) [1]";
     fout << "   mag field at start (counts) [2]";
     fout << "   mag field averaged (counts) [3]";
     fout << "   meas time (counts) [4]";
     fout << endl;
-  }
+    }
   fout << "###-----------------------------------------------------------------"
           "-------------"
        << endl;
 
-  if (nbytes == 4) {
+  if (nbytes == 4)
+    {
     matrix<uint32_t> data(nrows, ncols, 0.0);
-    for (unsigned int i = 0; i < nrows; i++) {
-      for (unsigned int j = 0; j < ncols; j++) {
+    for (unsigned int i = 0; i < nrows; i++)
+      {
+      for (unsigned int j = 0; j < ncols; j++)
+        {
         data(i, j) = read_uint32(strzfile, byteorder);
+        }
       }
-    }
-    for (unsigned int j = 0; j < ncols; j++) {
+    for (unsigned int j = 0; j < ncols; j++)
+      {
       fout << "  " << data(0, j);
-      for (unsigned int i = 1; i < nrows; i++) {
+      for (unsigned int i = 1; i < nrows; i++)
+        {
         fout << ",   " << data(i, j);
-      }
+        }
       fout << endl;
-    }
-  } // end if (nbytes==4);
+      }
+    } // end if (nbytes==4);
   fout.close();
-  cout << endl
-       << " Data written to ascii file " << ascfilename << "." << endl
-       << endl;
+  cout << endl << " Data written to ascii file " << ascfilename << "." << endl << endl;
   return 0;
-}
+  }
 
-} // end namespace STRZ
+  } // end namespace STRZ

@@ -33,14 +33,16 @@
 
 #include "buildinfo.h" // generated at build time: HYDROCAL_VERSION, HYDROCAL_REVISION, HYDROCAL_GITID
 
-namespace outputheader {
+namespace outputheader
+  {
 
 using line_t = std::pair<std::string, std::string>;
 
-inline void write(std::ostream &out, const std::string &description,
-                  const std::string &filename,
-                  const std::vector<line_t> &meta = {}) {
-  auto field = [&out](const std::string &label) {
+inline void write(std::ostream &out, const std::string &description, const std::string &filename,
+                  const std::vector<line_t> &meta = {})
+  {
+  auto field = [&out](const std::string &label)
+  {
     if (label.size() > 27)
       out << "### " << label; // longer labels keep one space, colon shifts
     else
@@ -49,29 +51,31 @@ inline void write(std::ostream &out, const std::string &description,
   };
 
   out << std::string(100, '#') << "\n";
-  {
+    {
     std::string rest = description;
     std::size_t pos;
-    do {
+    do
+      {
       pos = rest.find('\n');
-      out << "### "
-          << (pos == std::string::npos ? rest : rest.substr(0, pos)) << "\n";
+      out << "### " << (pos == std::string::npos ? rest : rest.substr(0, pos)) << "\n";
       if (pos != std::string::npos)
         rest.erase(0, pos + 1);
-    } while (pos != std::string::npos);
-  }
+      } while (pos != std::string::npos);
+    }
   out << "###\n";
 
   time_t rawtime;
   time(&rawtime);
   std::string stamp;
-  if (struct tm *timeinfo = localtime(&rawtime)) {
-    if (char *s = asctime(timeinfo)) {
+  if (struct tm *timeinfo = localtime(&rawtime))
+    {
+    if (char *s = asctime(timeinfo))
+      {
       stamp = s;
       if (!stamp.empty() && stamp.back() == '\n')
         stamp.pop_back();
+      }
     }
-  }
 
   field("hydrocal version");
   out << HYDROCAL_VERSION << "\n";
@@ -83,16 +87,20 @@ inline void write(std::ostream &out, const std::string &description,
   out << filename << "\n";
   field("start date & time");
   out << stamp << "\n";
-  for (const auto &m : meta) {
-    if (m.second.empty()) {
+  for (const auto &m : meta)
+    {
+    if (m.second.empty())
+      {
       // empty value marks a section line, e.g. "lowest occupied subshell"
       out << "### " << m.first << "\n";
-    } else {
+      }
+    else
+      {
       field(m.first);
       out << m.second << "\n";
+      }
     }
-  }
   out << "###\n";
-}
+  }
 
-} // namespace outputheader
+  } // namespace outputheader

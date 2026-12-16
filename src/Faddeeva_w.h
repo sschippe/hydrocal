@@ -30,7 +30,8 @@
 
 #include <complex>
 
-namespace Faddeeva {
+namespace Faddeeva
+  {
 
 // compute w(z) = exp(-z^2) erfc(-iz) [ Faddeeva / scaled complex error func ]
 extern std::complex<double> w(std::complex<double> z, double relerr = 0);
@@ -58,4 +59,4 @@ extern double erfc(double x); // special case for real x
 extern std::complex<double> Dawson(std::complex<double> z, double relerr = 0);
 extern double Dawson(double x); // special case for real x
 
-} // namespace Faddeeva
+  } // namespace Faddeeva

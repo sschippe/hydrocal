@@ -31,14 +31,14 @@
 
 
 ///////////////////////////////////////////////////////////////////////////////
-/** 
+/**
  * @brief  Complex gamma function
  */
 std::complex<double> cgamma_cmplx(const std::complex<double> &z);
 
 
 ///////////////////////////////////////////////////////////////////////////////
-/** 
+/**
  * @brief  Complex log-gamma function
  */
 std::complex<double> clngamma_cmplx(const std::complex<double> &z);
@@ -48,13 +48,11 @@ std::complex<double> clngamma_cmplx(const std::complex<double> &z);
 /**
  * @brief Complex confluent hypergeometric function 1F1(a; b; z)
  */
-void hypconfl_cmplx(double a_re, double a_im, double b, double z_re,
-		    double z_im, std::complex<double> &res);
+void hypconfl_cmplx(double a_re, double a_im, double b, double z_re, double z_im, std::complex<double> &res);
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 /**
  * @brief Complex Gauss hypergeometric function 2F1(a,b; c; z)
  */
-bool hypgeo2_cmplx(const std::complex<double> &a, const std::complex<double> &b,
-		   const std::complex<double> &c, const std::complex<double> &z,
-		   std::complex<double> &res);
+bool hypgeo2_cmplx(const std::complex<double> &a, const std::complex<double> &b, const std::complex<double> &c,
+                   const std::complex<double> &z, std::complex<double> &res);

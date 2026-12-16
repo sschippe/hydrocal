@@ -11,7 +11,8 @@
  */
 #pragma once
 
-namespace STRZ {
+namespace STRZ
+  {
 
 /////////////////////////////////////////////////////////////////////////////////
 /**
@@ -20,4 +21,4 @@ namespace STRZ {
  */
 int ConvertStrzDataFile(void);
 
-} // end namespace STRZ
+  } // end namespace STRZ

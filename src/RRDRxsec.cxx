@@ -47,19 +47,20 @@ vector<double> _sigma_x, _sigma_y, _sigma_dy;
  * @param xesc array of cross section values
  * @param npts array size
  */
-void init_sigma_interpolation(vector<double> energy, vector<double> xsec,
-                              int npts) {
+void init_sigma_interpolation(vector<double> energy, vector<double> xsec, int npts)
+  {
   _sigma_n = npts;
   _sigma_x.resize(npts);
   _sigma_y.resize(npts);
   _sigma_dy.resize(npts);
-  for (int i = 0; i < npts; i++) {
+  for (int i = 0; i < npts; i++)
+    {
     _sigma_x[i] = energy[i];
     _sigma_y[i] = xsec[i];
     //  cout << _sigma_x[i] << " " << _sigma_y[i] << endl;
-  }
+    }
   spline(_sigma_n, _sigma_x, _sigma_y, _sigma_dy);
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -72,14 +73,18 @@ void init_sigma_interpolation(vector<double> energy, vector<double> xsec,
  * @return 0 if the energy is outside the interpolation range
  *
  */
-double sigma_interpolated(double e, double /*z*/, vector<double> /*fraction*/,
-                          int /*use_fraction*/, int /*nmin*/, int /*nmax*/, int /*lmin*/) {
-  if ((e < _sigma_x[0]) || (e > _sigma_x[_sigma_n - 1])) {
+double sigma_interpolated(double e, double /*z*/, vector<double> /*fraction*/, int /*use_fraction*/, int /*nmin*/,
+                          int /*nmax*/, int /*lmin*/)
+  {
+  if ((e < _sigma_x[0]) || (e > _sigma_x[_sigma_n - 1]))
+    {
     return 0;
-  } else {
+    }
+  else
+    {
     return e * splint(e, _sigma_n, _sigma_x, _sigma_y, _sigma_dy);
+    }
   }
-}
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -93,12 +98,11 @@ double sigma_interpolated(double e, double /*z*/, vector<double> /*fraction*/,
  *
  * @return alpha_DR(E)
  */
-double deltapeak(FELE fele, double er, double eV, double ktpar, double ktperp,
-                 double a) {
-  double vsigma =
-      a * hydroconst::clight_cm_s * sqrt(2.0 * er / hydroconst::mec2_eV);
+double deltapeak(FELE fele, double er, double eV, double ktpar, double ktperp, double a)
+  {
+  double vsigma = a * hydroconst::clight_cm_s * sqrt(2.0 * er / hydroconst::mec2_eV);
   return (*fele)(eV, er, ktpar, ktperp) * vsigma;
-}
+  }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -109,7 +113,7 @@ double deltapeak(FELE fele, double er, double eV, double ktpar, double ktperp,
  * @param er resonance energy in eV
  * @param fraction vector of length >=2 passing resonance parameters
  * @param fraction[0] peak area  in cm2 eV
- * @param fraction[1] peak width in eV 
+ * @param fraction[1] peak width in eV
  * @param eV electron-ion collision energy in eV
  * @param kTpar longitudinal temperature of the electron beam in eV
  * @param kTpesp transversal temperature of the electron beam in eV
@@ -118,31 +122,36 @@ double deltapeak(FELE fele, double er, double eV, double ktpar, double ktperp,
  * @return sigma*er if (width<0) and (area>0)
  * @return sigma*(er+(width/2)²/er) if (width<0) and (area<0)
  */
-double sigmalorentzian(double e, double er, vector<double> fraction,
-                       int /*use_fraction*/, int /*nmin*/, int /*nmax*/, int /*lmin*/) {
+double sigmalorentzian(double e, double er, vector<double> fraction, int /*use_fraction*/, int /*nmin*/, int /*nmax*/,
+                       int /*lmin*/)
+  {
   double a = fraction[0];   // peak area
   double g = fraction[1];   // peak width
   double gg = 0.25 * g * g; // (width/2)^2
-  double esigma =
-      0.5 * fabs(a) * e / hydroconst::pi * fabs(g) / ((e - er) * (e - er) + gg);
-  if (g < 0) {
-    if (a < 0) {
+  double esigma = 0.5 * fabs(a) * e / hydroconst::pi * fabs(g) / ((e - er) * (e - er) + gg);
+  if (g < 0)
+    {
+    if (a < 0)
+      {
       esigma *= (er + gg / er) / e;
-    } else {
+      }
+    else
+      {
       esigma *= er / e;
+      }
     }
-  }
   return esigma;
-}
+  }
 
 ////////////////////////////////////////////////////////////////////////////////////
 /**
  * @brief test cross section yielding alpharr = 1.0
  */
-double sigmarrtest(double e, double /*z*/, vector<double> /*fraction*/,
-                   int /*use_fraction*/, int /*nmin*/, int /*nmax*/, int /*lmin*/) {
+double sigmarrtest(double e, double /*z*/, vector<double> /*fraction*/, int /*use_fraction*/, int /*nmin*/,
+                   int /*nmax*/, int /*lmin*/)
+  {
   return 1.0 / hydroconst::clight_cm_s / sqrt(2.0 / hydroconst::mec2_eV / e);
-}
+  }
 
 /////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -154,7 +163,8 @@ double sigmarrtest(double e, double /*z*/, vector<double> /*fraction*/,
  *
  * @return RR cross section times electron-ion collision energy (E) in cm2 eV for E=0
  */
-double sigmarrnrd(double z, int n, int l) { // 
+double sigmarrnrd(double z, int n, int l)
+  { //
   const double Pi = hydroconst::pi;
   const double Alpha = hydroconst::alpha;
   const double A0 = hydroconst::a0_cm;
@@ -162,13 +172,13 @@ double sigmarrnrd(double z, int n, int l) { //
   double nfac = z / n / n * Rydberg;
   double sigma = nfac * nfac * (2.0 * l + 1.0) * fosciBC(n, l);
   return 2.0 * Pi * Pi * A0 * A0 * sigma / Rydberg * Alpha * Alpha * Alpha;
-}
+  }
 
 /////////////////////////////////////////////////////////////////////////////////////
 /**
  * @brief nonrelativistic quantum mechanical hydrogenic RR cross section for subshell n,l
  *
- * from RR cross section via detailed balance 
+ * from RR cross section via detailed balance
  *
  * @param eV electron-ion collision energy in eV
  * @param z nuclear charge
@@ -177,7 +187,8 @@ double sigmarrnrd(double z, int n, int l) { //
  *
  * @return RR cross section times electron-ion collision energy in cm2 eV
  */
-double sigmarrnrd(double eV, double z, int n, int l) { 
+double sigmarrnrd(double eV, double z, int n, int l)
+  {
   const double Pi = hydroconst::pi;
   const double Alpha = hydroconst::alpha;
   const double A0 = hydroconst::a0_cm;
@@ -186,27 +197,28 @@ double sigmarrnrd(double eV, double z, int n, int l) {
   double nfac = (eV + z * z / n / n * Rydberg) / z;
   double sigma = nfac * nfac * (2.0 * l + 1.0) * fosciBC(e, n, l);
   return 2.0 * Pi * Pi * A0 * A0 * sigma / Rydberg * Alpha * Alpha * Alpha;
-}
+  }
 
 /////////////////////////////////////////////////////////////////////////////////////
 /**
  * @brief nonrelativistic hydrogenic photoionization cross section for subshell n,l
  *
- * from RR cross section via detailed balance 
+ * from RR cross section via detailed balance
  *
  * @param Eph_eV photon energy in eV
  * @param z nuclear charge
  * @param n principal quantum number of initial subshell
  * @param l orbital angular momentum quantum number
  *
- * @return photoionization cross section 
+ * @return photoionization cross section
  */
-double sigmapinrd(double Eph_eV, double z, int n, int l) {
+double sigmapinrd(double Eph_eV, double z, int n, int l)
+  {
   double gf = 1;
   double gi = 4 * l + 2;
-  double Erel = Eph_eV - hydroconst::Ryd_eV*z*z/(n * n);
-  return Erel > 1.0E-9 ? 1.022e6 * gf / gi * sigmarrnrd(Erel, z, n, l)/Erel : 0.0;
-}
+  double Erel = Eph_eV - hydroconst::Ryd_eV * z * z / (n * n);
+  return Erel > 1.0E-9 ? 1.022e6 * gf / gi * sigmarrnrd(Erel, z, n, l) / Erel : 0.0;
+  }
 
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -216,15 +228,15 @@ double sigmapinrd(double Eph_eV, double z, int n, int l) {
  * @param eV electron-ion collision energy in eV
  * @param z nuclear charge
  * @param fraction fractional populations for n,l subshells
- * @param use_fraction flags whether the above fractions should be used or not 
+ * @param use_fraction flags whether the above fractions should be used or not
  * @param nmin principal quantum number of lowest shell
  * @param nmax prinicpal quantum number of highest shell
  * @param lmin orbital angular momentum quantum number of lowest subshell
  *
  * @return RR cross section times electron-ion collision energy in cm2 eV
  */
-double sigmarrnrd(double eV, double z, vector<double> fraction, int use_fraction,
-          int nmin, int nmax, int lmin) { 
+double sigmarrnrd(double eV, double z, vector<double> fraction, int use_fraction, int nmin, int nmax, int lmin)
+  {
   const double Pi = hydroconst::pi;
   const double Alpha = hydroconst::alpha;
   const double A0 = hydroconst::a0_cm;
@@ -234,39 +246,47 @@ double sigmarrnrd(double eV, double z, vector<double> fraction, int use_fraction
   double nfac = (eV + z * z / nmin / nmin * Rydberg) / z;
   double lterm = (2.0 * lmin + 1.0) * fosciBC(e, nmin, lmin);
   int n12 = (nmin - 1) * nmin / 2;
-  if (use_fraction) {
+  if (use_fraction)
+    {
     lterm *= fraction[n12 + lmin];
-  } else {
-    lterm *= fraction[0];
-  }
-  double lsum = lterm;
-  for (int l = lmin + 1; l < nmin; l++) {
-    lterm = (2.0 * l + 1.0) * fosciBC(e, nmin, l);
-    if (use_fraction) {
-      lterm *= fraction[n12 + l];
     }
+  else
+    {
+    lterm *= fraction[0];
+    }
+  double lsum = lterm;
+  for (int l = lmin + 1; l < nmin; l++)
+    {
+    lterm = (2.0 * l + 1.0) * fosciBC(e, nmin, l);
+    if (use_fraction)
+      {
+      lterm *= fraction[n12 + l];
+      }
     lsum += lterm;
-  }
+    }
   double nsum = nfac * nfac * lsum;
-  for (int n = nmin + 1; n <= nmax; n++) {
+  for (int n = nmin + 1; n <= nmax; n++)
+    {
     nfac = (eV + z * z / n / n * Rydberg) / z;
     lsum = 0.0;
     n12 = (n - 1) * n / 2;
-    for (int l = 0; l < n; l++) {
+    for (int l = 0; l < n; l++)
+      {
       lterm = (2.0 * l + 1.0) * fosciBC(e, n, l);
-      if (use_fraction) {
+      if (use_fraction)
+        {
         lterm *= fraction[n12 + l];
-      }
+        }
       lsum += lterm;
-    }
+      }
     nsum += nfac * nfac * lsum;
-  }
+    }
   return 2.0 * Pi * Pi * A0 * A0 * nsum / Rydberg * Alpha * Alpha * Alpha;
-}
+  }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////
 /**
- * @brief relativistic (Dirac, dipole approximation) n,l-specific RR cross section (DID) 
+ * @brief relativistic (Dirac, dipole approximation) n,l-specific RR cross section (DID)
  *
  * @param eV electron-ion collision energy in eV
  * @param z nuclear charge
@@ -276,20 +296,23 @@ double sigmarrnrd(double eV, double z, vector<double> fraction, int use_fraction
  * @return RR cross section times electron-ion collision energy in cm2 eV
  */
 double sigmarrdid(double eV, double z, int n, int l)
-{  
-  int  kappa = kappa_from_lj(l, l+0.5);
+  {
+  int kappa = kappa_from_lj(l, l + 0.5);
   double sigma1 = dirac_rr_xsec_dipole(eV, z, n, kappa);
-  if (sigma1 < 0.0) return 0.0; // convergence problems may lead to negative values
-  double w1 = 2.0*(l+0.5)+1.0;
+  if (sigma1 < 0.0)
+    return 0.0; // convergence problems may lead to negative values
+  double w1 = 2.0 * (l + 0.5) + 1.0;
   double sigma2 = 0.0, w2 = 0.0;
-  if (l>0) {
-    kappa = kappa_from_lj(l, l-0.5);
+  if (l > 0)
+    {
+    kappa = kappa_from_lj(l, l - 0.5);
     sigma2 = dirac_rr_xsec_dipole(eV, z, n, kappa);
-    if (sigma2 < 0.0) return 0.0; // convergence problems may lead to negative values
-    w2 = 2.0*(l-0.5)+1.0;
+    if (sigma2 < 0.0)
+      return 0.0; // convergence problems may lead to negative values
+    w2 = 2.0 * (l - 0.5) + 1.0;
+    }
+  return (w1 * sigma1 + w2 * sigma2) * eV;
   }
-  return (w1*sigma1+w2*sigma2)*eV;
-}
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -298,32 +321,34 @@ double sigmarrdid(double eV, double z, int n, int l)
  * @param eV electron-ion collision energy in eV
  * @param z nuclear charge
  * @param fraction fractional populations for n,l subshells
- * @param use_fraction flags whether the above fractions should be used or not 
+ * @param use_fraction flags whether the above fractions should be used or not
  * @param nmin principal quantum number of lowest shell
  * @param nmax prinicpal qauntum number of highest shell
  * @param lmin orbital angular momentum quantum number of lowest subshell
  *
  * @return RR cross section times electron-ion collision energy in cm2 eV
  */
-double sigmarrdid(double eV, double z, vector<double> fraction, int use_fraction,
-          int nmin, int nmax, int lmin)
-{
+double sigmarrdid(double eV, double z, vector<double> fraction, int use_fraction, int nmin, int nmax, int lmin)
+  {
   double sum = 0.0;
-  for (int n=nmin; n<=nmax; n++) {
+  for (int n = nmin; n <= nmax; n++)
+    {
     int n12 = (n - 1) * n / 2;
-    int l0 = (n==nmin) ? lmin : 0;
-    for (int l=l0; l<n; l++) {
-      double sigma = sigmarrdid(eV,z,n,l);
-      if (use_fraction) sigma *=fraction[n12+l];
+    int l0 = (n == nmin) ? lmin : 0;
+    for (int l = l0; l < n; l++)
+      {
+      double sigma = sigmarrdid(eV, z, n, l);
+      if (use_fraction)
+        sigma *= fraction[n12 + l];
       sum += sigma;
+      }
     }
-  }
   return sum;
-}
+  }
 
 /////////////////////////////////////////////////////////////////////////////////////////////////////////
 /**
- * @brief relativistic (Dirac, full retardation) n,l-specific RR cross section (DIR) 
+ * @brief relativistic (Dirac, full retardation) n,l-specific RR cross section (DIR)
  *
  * @param eV electron-ion collision energy in eV
  * @param z nuclear charge
@@ -333,20 +358,23 @@ double sigmarrdid(double eV, double z, vector<double> fraction, int use_fraction
  * @return RR cross section times electron-ion collision energy in cm2 eV
  */
 double sigmarrdir(double eV, double z, int n, int l)
-{  
-  int  kappa = kappa_from_lj(l, l+0.5);
+  {
+  int kappa = kappa_from_lj(l, l + 0.5);
   double sigma1 = dirac_rr_xsec_retarded(eV, z, n, kappa);
-  if (sigma1 < 0.0) return 0.0; // convergence problems may lead to negative values
-  double w1 = 2.0*(l+0.5)+1.0;
+  if (sigma1 < 0.0)
+    return 0.0; // convergence problems may lead to negative values
+  double w1 = 2.0 * (l + 0.5) + 1.0;
   double sigma2 = 0.0, w2 = 0.0;
-  if (l>0) {
-    kappa = kappa_from_lj(l, l-0.5);
+  if (l > 0)
+    {
+    kappa = kappa_from_lj(l, l - 0.5);
     sigma2 = dirac_rr_xsec_retarded(eV, z, n, kappa);
-    if (sigma2 < 0.0) return 0.0; // convergence problems may lead to negative values
-    w2 = 2.0*(l-0.5)+1.0;
+    if (sigma2 < 0.0)
+      return 0.0; // convergence problems may lead to negative values
+    w2 = 2.0 * (l - 0.5) + 1.0;
+    }
+  return (w1 * sigma1 + w2 * sigma2) * eV;
   }
-  return (w1*sigma1+w2*sigma2)*eV;
-}
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -355,28 +383,30 @@ double sigmarrdir(double eV, double z, int n, int l)
  * @param eV electron-ion collision energy in eV
  * @param z nuclear charge
  * @param fraction fractional populations for n,l subshells
- * @param use_fraction flags whether the above fractions should be used or not 
+ * @param use_fraction flags whether the above fractions should be used or not
  * @param nmin principal quantum number of lowest shell
  * @param nmax prinicpal qauntum number of highest shell
  * @param lmin orbital angular momentum quantum number of lowest subshell
  *
  * @return RR cross section times electron-ion collision energy in cm2 eV
  */
-double sigmarrdir(double eV, double z, vector<double> fraction, int use_fraction,
-          int nmin, int nmax, int lmin)
-{
+double sigmarrdir(double eV, double z, vector<double> fraction, int use_fraction, int nmin, int nmax, int lmin)
+  {
   double sum = 0.0;
-  for (int n=nmin; n<=nmax; n++) {
+  for (int n = nmin; n <= nmax; n++)
+    {
     int n12 = (n - 1) * n / 2;
-    int l0 = (n==nmin) ? lmin : 0;
-    for (int l=l0; l<n; l++) {
-      double sigma = sigmarrdir(eV,z,n,l);
-      if (use_fraction) sigma *=fraction[n12+l];
+    int l0 = (n == nmin) ? lmin : 0;
+    for (int l = l0; l < n; l++)
+      {
+      double sigma = sigmarrdir(eV, z, n, l);
+      if (use_fraction)
+        sigma *= fraction[n12 + l];
       sum += sigma;
+      }
     }
-  }
   return sum;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -386,75 +416,61 @@ double sigmarrdir(double eV, double z, vector<double> fraction, int use_fraction
  *
  * @param correction factor
  */
-double stobbe(int n) {
+double stobbe(int n)
+  {
   double lsum = 0.0;
-  for (int l = 0; l < n; l++) {
+  for (int l = 0; l < n; l++)
+    {
     lsum += (2.0 * l + 1.0) * fosciBC(n, l);
-  }
+    }
   return 3.0 * sqrt(3.0) * hydroconst::pi / 16 / n / n / n * lsum;
-}
+  }
 
 /////////////////////////////////////////////////////////////////////////////////////
 /**
  * @brief output of low-energy Stobbe correction factors to file
  */
-void calc_stobbe(void) {
+void calc_stobbe(void)
+  {
   int nmax;
   ofstream fout;
 
   cout << " Give nmax : ";
   cin >> nmax;
   fout.open("Stobbecorr.dat");
-  outputheader::write(fout, "Low-energy Stobbe correction factors", "Stobbecorr.dat",
-                      {{"nmax", std::to_string(nmax)}});
+  outputheader::write(fout, "Low-energy Stobbe correction factors", "Stobbecorr.dat", {{"nmax", std::to_string(nmax)}});
   for (int n = 1; n <= nmax; n++) // n starts at 1 (stobbe(0) divides by n^3=0)
     fout << n << " " << stobbe(n) << "\n";
   fout.close();
   cout << "\n Stobbe correction factors written to Stobbecorr.dat.\n\n";
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////////////////
 /**
  * @brief precomputed low-energy Stobbe correction factors
  */
-double kstobbe(int n) {
+double kstobbe(int n)
+  {
   const double stobbetab[100] = {
-      0.7973014601263097, 0.876185137748039, 0.907508212449926,
-      0.924743401639527,  0.93581638846388,  0.943608658751098,
-      0.949431439764705,  0.953971669087505, 0.957626026642256,
-      0.960640572468532,  0.963176553031456, 0.965344334771262,
-      0.967222177180456,  0.96886722316249,  0.970322239758068,
-      0.971619916920603,  0.972785701488747, 0.973839719665624,
-      0.974798114035793,  0.975673993973899, 0.976478124451407,
-      0.97721943395042,   0.97790539484623,  0.978542312298236,
-      0.979135546461289,  0.979689685399302, 0.980208681071948,
-      0.980695957327253,  0.981154496436549, 0.981586909013667,
-      0.981995490945762,  0.982382270081938, 0.982749044779071,
-      0.983097415924431,  0.983428813695211, 0.983744520043171,
-      0.984045687685223,  0.984333356221232, 0.984608465876629,
-      0.984871869270909,  0.985124341537149, 0.985366589057629,
-      0.985599257032808,  0.985822936062623, 0.986038167888209,
-      0.986245450417208,  0.986445242135483, 0.98663796599147,
-      0.986824012825752,  0.98700374440719,  0.987177496127627,
-      0.987345579399426,  0.987508283793644, 0.987665878951198,
-      0.987818616294869,  0.987966730566065, 0.988110441207099,
-      0.9882499536069,    0.988385460225757, 0.988517141612672,
-      0.988645167327187,  0.988769696776052, 0.988890879973833,
-      0.989008858235477,  0.989123764807859, 0.989235725446557,
-      0.989344858943334,  0.989451277609236, 0.989555087717599,
-      0.989656389910845,  0.989755279574496, 0.989851847181457,
-      0.989946178609314,  0.990038355433108, 0.990128455195772,
-      0.990216551658218,  0.990302715030843, 0.99038701218806,
-      0.990469506867306,  0.990550259853813, 0.990629329152346,
-      0.990706770146964,  0.990782635749768, 0.990856976539537,
-      0.990929840891035,  0.99100127509572,  0.991071323474532,
-      0.991140028483344,  0.991207430811654, 0.991273569474995,
-      0.991338481901563,  0.991402204013441, 0.991464770302852,
-      0.991526213903768,  0.991586566659212, 0.991645859184559,
-      0.99170412092711,   0.991761380222187, 0.991817664345996,
-      0.991872999565475};
+    0.7973014601263097, 0.876185137748039, 0.907508212449926, 0.924743401639527, 0.93581638846388,  0.943608658751098,
+    0.949431439764705,  0.953971669087505, 0.957626026642256, 0.960640572468532, 0.963176553031456, 0.965344334771262,
+    0.967222177180456,  0.96886722316249,  0.970322239758068, 0.971619916920603, 0.972785701488747, 0.973839719665624,
+    0.974798114035793,  0.975673993973899, 0.976478124451407, 0.97721943395042,  0.97790539484623,  0.978542312298236,
+    0.979135546461289,  0.979689685399302, 0.980208681071948, 0.980695957327253, 0.981154496436549, 0.981586909013667,
+    0.981995490945762,  0.982382270081938, 0.982749044779071, 0.983097415924431, 0.983428813695211, 0.983744520043171,
+    0.984045687685223,  0.984333356221232, 0.984608465876629, 0.984871869270909, 0.985124341537149, 0.985366589057629,
+    0.985599257032808,  0.985822936062623, 0.986038167888209, 0.986245450417208, 0.986445242135483, 0.98663796599147,
+    0.986824012825752,  0.98700374440719,  0.987177496127627, 0.987345579399426, 0.987508283793644, 0.987665878951198,
+    0.987818616294869,  0.987966730566065, 0.988110441207099, 0.9882499536069,   0.988385460225757, 0.988517141612672,
+    0.988645167327187,  0.988769696776052, 0.988890879973833, 0.989008858235477, 0.989123764807859, 0.989235725446557,
+    0.989344858943334,  0.989451277609236, 0.989555087717599, 0.989656389910845, 0.989755279574496, 0.989851847181457,
+    0.989946178609314,  0.990038355433108, 0.990128455195772, 0.990216551658218, 0.990302715030843, 0.99038701218806,
+    0.990469506867306,  0.990550259853813, 0.990629329152346, 0.990706770146964, 0.990782635749768, 0.990856976539537,
+    0.990929840891035,  0.99100127509572,  0.991071323474532, 0.991140028483344, 0.991207430811654, 0.991273569474995,
+    0.991338481901563,  0.991402204013441, 0.991464770302852, 0.991526213903768, 0.991586566659212, 0.991645859184559,
+    0.99170412092711,   0.991761380222187, 0.991817664345996, 0.991872999565475};
   return (n >= 1 && n <= 100) ? stobbetab[n - 1] : 1.0;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////
 /**
@@ -463,15 +479,15 @@ double kstobbe(int n) {
  * @param eV electron-ion collision energy in eV
  * @param z nuclear charge
  * @param fraction fractional populations for n,l subshells
- * @param use_fraction flags whether the above fractions should be used or not 
+ * @param use_fraction flags whether the above fractions should be used or not
  * @param nmin principal quantum number of lowest shell
  * @param nmax prinicpal quantum number of highest shell
  * @param lmin orbital angular momentum quantum number of lowest subshell
  *
  * @return RR cross section times electron-ion collision energy in cm2 eV
  */
-double sigmarrscl(double eV, double z, vector<double> fraction, int use_fraction,
-           int nmin, int nmax, int lmin) {
+double sigmarrscl(double eV, double z, vector<double> fraction, int use_fraction, int nmin, int nmax, int lmin)
+  {
   const double Pi = hydroconst::pi;
   const double Alpha = hydroconst::alpha;
   const double A0 = hydroconst::a0_cm;
@@ -480,40 +496,47 @@ double sigmarrscl(double eV, double z, vector<double> fraction, int use_fraction
   double z2 = z * z * Rydberg;
   double meanfraction = 1.0;
   int n12 = (nmin - 1) * nmin / 2;
-  if (use_fraction) {
+  if (use_fraction)
+    {
     meanfraction = 0.0;
-    for (int l = 0; l < nmin; l++) {
+    for (int l = 0; l < nmin; l++)
+      {
       meanfraction += fraction[n12 + l] * (2 * l + 1);
-    }
+      }
     meanfraction /= (nmin * nmin);
-  } else {
+    }
+  else
+    {
     // calculate fraction of holes of nmin-shell from fraction of holes
     // of nmin,lmin-subshell stored in fraction[0]
-    meanfraction =
-        (nmin * nmin - lmin * lmin - (1 - fraction[0]) * (2 * lmin + 1)) /
-        nmin / nmin;
-  }
+    meanfraction = (nmin * nmin - lmin * lmin - (1 - fraction[0]) * (2 * lmin + 1)) / nmin / nmin;
+    }
   double nsum = meanfraction * z2 / (1.0 + nmin * nmin * eV / z2) / nmin;
   if (z > 0)
     nsum *= kstobbe(nmin);
-  for (int n = nmin + 1; n <= nmax; n++) {
+  for (int n = nmin + 1; n <= nmax; n++)
+    {
     n12 = (n - 1) * n / 2;
-    if (use_fraction) {
+    if (use_fraction)
+      {
       meanfraction = 0.0;
-      for (int l = 0; l < n; l++) {
+      for (int l = 0; l < n; l++)
+        {
         meanfraction += fraction[n12 + l] * (2 * l + 1);
-      }
+        }
       meanfraction /= (n * n);
-    } else {
+      }
+    else
+      {
       meanfraction = 1.0;
-    }
+      }
     double nterm = meanfraction * z2 / (1.0 + n * n * eV / z2) / n;
     if (z > 0)
       nterm *= kstobbe(n);
     nsum += nterm;
-  }
+    }
   return 32.0 * Pi * Alpha * Alpha * Alpha * A0 * A0 / 3.0 / sqrt(3.0) * nsum;
-}
+  }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -522,30 +545,27 @@ double sigmarrscl(double eV, double z, vector<double> fraction, int use_fraction
  * @param eV electron-ion collision energy in eV
  * @param z nuclear charge
  * @param fraction fractional populations for n,l subshells
- * @param use_fraction flags whether the above fractions should be used or not 
+ * @param use_fraction flags whether the above fractions should be used or not
  * @param nmin principal quantum number of lowest shell
  * @param nmax prinicpal quantum number of highest shell
  * @param lmin orbital angular momentum quantum number of lowest subshell
  *
  * @return RR cross section times electron-ion collision energy in cm2 eV
  */
-double sigmarrnrdscl(double eV, double z, vector<double> fraction,
-		     int use_fraction, int nmin, int nmax, int lmin)
-{
+double sigmarrnrdscl(double eV, double z, vector<double> fraction, int use_fraction, int nmin, int nmax, int lmin)
+  {
   int nqm = 49;
   nqm = nmax > nqm ? nqm : nmax;
   double sigma = sigmarrnrd(eV, z, fraction, use_fraction, nmin, nqm, lmin);
-  if (nmax > nqm) {
-    double ratio =
-        hydroconst::pi * 3.0 * sqrt(3.0) / 16.0 *
-        sigmarrnrd(eV, z, fraction, use_fraction, nqm + 1, nqm + 1, lmin) /
-        stobbe(nqm + 1) /
-        sigmarrscl(eV, z, fraction, use_fraction, nqm + 1, nqm + 1, lmin);
-    sigma +=
-        ratio * sigmarrscl(eV, z, fraction, use_fraction, nqm + 1, nmax, lmin);
-  }
+  if (nmax > nqm)
+    {
+    double ratio = hydroconst::pi * 3.0 * sqrt(3.0) / 16.0 *
+                   sigmarrnrd(eV, z, fraction, use_fraction, nqm + 1, nqm + 1, lmin) / stobbe(nqm + 1) /
+                   sigmarrscl(eV, z, fraction, use_fraction, nqm + 1, nqm + 1, lmin);
+    sigma += ratio * sigmarrscl(eV, z, fraction, use_fraction, nqm + 1, nmax, lmin);
+    }
   return sigma;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////
 /**
@@ -563,13 +583,12 @@ double sigmarrnrdscl(double eV, double z, vector<double> fraction,
  *
  * @return RR cross section times electron-ion collision energy in cm2 eV
  */
-double sigmarrsci(double eV, double z, vector<double> fraction, int n2,
-                   int nmin, int nmax, int lmin) { // e*sigma (eV cm^2)
+double sigmarrsci(double eV, double z, vector<double> fraction, int n2, int nmin, int nmax, int lmin)
+  { // e*sigma (eV cm^2)
   double sigma = sigmarrscl(eV, z, fraction, 0, nmin, n2 - 1, lmin);
-  sigma +=
-      2.1E-22 * hydroconst::Ryd_eV * z * z * log((double(nmax) / double(n2)));
+  sigma += 2.1E-22 * hydroconst::Ryd_eV * z * z * log((double(nmax) / double(n2)));
   return sigma;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////
 /**
@@ -583,7 +602,8 @@ double sigmarrsci(double eV, double z, vector<double> fraction, int n2,
  *
  * @return RR rate coefficient
  */
-double alphaRRplasmaSCL(double kt, double z, int nmin, int nmax, int nele) {
+double alphaRRplasmaSCL(double kt, double z, int nmin, int nmax, int nele)
+  {
   const double Pi = hydroconst::pi;
   const double Alpha = hydroconst::alpha;
   const double A0 = hydroconst::a0_cm;
@@ -596,13 +616,13 @@ double alphaRRplasmaSCL(double kt, double z, int nmin, int nmax, int nele) {
   double fac = 32.0 * Pi * Alpha * Alpha * Alpha * A0 * A0 / 3.0 / sqrt(3.0);
   fac *= 4.0 * Clight * z2r * z2r / sqrt(2 * Pi * kt * Melectron) / kt;
   double t = 1.0 - nele / (2.0 * nmin * nmin);
-  double ratecoeff =
-      fac / pow(double(nmin), 3.0) * e1exp(x / nmin / nmin) * t * kstobbe(nmin);
-  for (int n = nmin + 1; n <= nmax; n++) {
+  double ratecoeff = fac / pow(double(nmin), 3.0) * e1exp(x / nmin / nmin) * t * kstobbe(nmin);
+  for (int n = nmin + 1; n <= nmax; n++)
+    {
     ratecoeff += kstobbe(n) * fac / pow(double(n), 3.0) * e1exp(x / n / n);
-  }
+    }
   return ratecoeff;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////
 /**
@@ -616,7 +636,8 @@ double alphaRRplasmaSCL(double kt, double z, int nmin, int nmax, int nele) {
  *
  * @return RR cooling coefficient
  */
-double betaRRplasmaSCL(double kt, double z, int nmin, int nmax, int nele) {
+double betaRRplasmaSCL(double kt, double z, int nmin, int nmax, int nele)
+  {
   const double Pi = hydroconst::pi;
   const double Alpha = hydroconst::alpha;
   const double A0 = hydroconst::a0_cm;
@@ -629,15 +650,13 @@ double betaRRplasmaSCL(double kt, double z, int nmin, int nmax, int nele) {
   double fac = 32.0 * Pi * Alpha * Alpha * Alpha * A0 * A0 / 3.0 / sqrt(3.0);
   fac *= 4.0 * Clight * z2r * z2r / sqrt(2 * Pi * kt * Melectron) / kt;
   double t = 1.0 - nele / (2.0 * nmin * nmin);
-  double ratecoeff = fac / pow(double(nmin), 3.0) *
-                     (1 - x / nmin / nmin * e1exp(x / nmin / nmin)) * t *
-                     kstobbe(nmin);
-  for (int n = nmin + 1; n <= nmax; n++) {
-    ratecoeff += kstobbe(n) * fac / pow(double(n), 3.0) *
-                 (1 - x / n / n * e1exp(x / n / n));
-  }
+  double ratecoeff = fac / pow(double(nmin), 3.0) * (1 - x / nmin / nmin * e1exp(x / nmin / nmin)) * t * kstobbe(nmin);
+  for (int n = nmin + 1; n <= nmax; n++)
+    {
+    ratecoeff += kstobbe(n) * fac / pow(double(n), 3.0) * (1 - x / n / n * e1exp(x / n / n));
+    }
   return ratecoeff;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////
 /**
@@ -646,20 +665,22 @@ double betaRRplasmaSCL(double kt, double z, int nmin, int nmax, int nele) {
  * Shared by all menus that offer these models (RR cross sections,
  * merged-beams and plasma rate coefficients).
  */
-void print_cross_section_models(void) {
+void print_cross_section_models(void)
+  {
   printf("\n   SCL  semiclassical: Bethe & Salpeter with Stobbe (Gaunt) factors");
   printf("\n   NRD  nonrelativistic dipole approximation");
   printf("\n   DID  relativistic (Dirac) dipole approximation");
   printf("\n   DIR  relativistic (Dirac), fully retarded");
-}
+  }
 
 //////////////////////////////////////////////////////////////////////
 /**
  * @brief entry to interactive RR calculations
  */
-void calc_sigmaRR(void) {
+void calc_sigmaRR(void)
+  {
   double z, jmin, emin, emax, edelta, eV, t = 0.0, sigma = 0.0, IP = 0.0;
-  int nint=1, l, nmin, lmin, nmax, nele=0, kappa = 0, choice = 0;
+  int nint = 1, l, nmin, lmin, nmax, nele = 0, kappa = 0, choice = 0;
   int fdim = 2, use_fraction = 0;
   char answer;
   string filename, fnroot, header, line;
@@ -685,32 +706,41 @@ void calc_sigmaRR(void) {
   cout << "\n 13:  comparison: DID vs. DIR";
   cout << "\n 14:  comparison: DIR vs. IE";
   cout << "\n 15:  DIR convergence check";
-  while ((choice < 1) || (choice > 15)) {
+  while ((choice < 1) || (choice > 15))
+    {
     cout << "\n\n Make a choice (0 quits) ..........................: ";
     cin >> choice;
-    if (choice==0) return;
-  }
-    
+    if (choice == 0)
+      return;
+    }
+
   cout << "\n Give effective nuclear charge ....................: ";
   cin >> z;
   z = fabs(z);
-  if (choice == 1) {
+  if (choice == 1)
+    {
     z = -fabs(z); // flags that Stobbe corrections are not applied
-  } 
+    }
 
-  if ((choice == 6) || (choice == 7)) {
+  if ((choice == 6) || (choice == 7))
+    {
     cout << "\n Give n,l .........................................: ";
     cin >> nmin >> lmin;
-  } else if ((choice == 10) || (choice == 14)) {
+    }
+  else if ((choice == 10) || (choice == 14))
+    {
     cout << "\n Give n, l, j .....................................: ";
     cin >> nmin >> lmin >> jmin;
-    while (nmin>3) {
+    while (nmin > 3)
+      {
       cout << " ATTENTION: Ichihara & Eichler cross sections avalable only for n<=3!" << endl;
       cout << "\n Give n, l, j .....................................: ";
       cin >> nmin >> lmin >> jmin;
-    }
+      }
     kappa = kappa_from_lj(lmin, jmin);
-  } else if (choice==15) {
+    }
+  else if (choice == 15)
+    {
     cout << "\n Give n, l, j .....................................: ";
     cin >> nmin >> lmin >> jmin;
     kappa = kappa_from_lj(lmin, jmin);
@@ -718,59 +748,68 @@ void calc_sigmaRR(void) {
     cin >> dir_tolerance;
     cout << "\n Give max number of channnels .....................: ";
     cin >> dir_max_no_channels;
-  } else if ((choice == 11) || (choice==12) || (choice==13)) {
+    }
+  else if ((choice == 11) || (choice == 12) || (choice == 13))
+    {
     cout << "\n Give n, l ........................................: ";
     cin >> nmin >> lmin;
-  } else {
+    }
+  else
+    {
     cout << "\n Give nmin, lmin, nmax ............................: ";
     cin >> nmin >> lmin >> nmax;
     cout << "\n Give number of electrons in minimum n,l shell ....: ";
     cin >> nele;
     t = 1.0 - nele / (4.0 * lmin + 2.0); /* fraction of holes in min n,l subshell */
-    if (choice == 8) {
+    if (choice == 8)
+      {
       use_fraction = 0;
       cout << "\n Give n where integration dn starts ...............: ";
       cin >> nint;
-    } else if (choice == 9) {
+      }
+    else if (choice == 9)
+      {
       use_fraction = 0;
       cout << "\n Give first ionization potential in eV ............: ";
       cin >> IP;
-    } else {
+      }
+    else
+      {
       cout << "\n Use surviving fractions from file ? (y/n) ........: ";
       cin >> answer;
-      if ((answer == 'y') || (answer == 'Y')) {
+      if ((answer == 'y') || (answer == 'Y'))
+        {
         use_fraction = 1;
         fdim = nmax * (nmax + 1) / 2;
+        }
       }
     }
-  }
 
   cout << "\n Give filename for output (*.sig) .................: ";
   cin >> fnroot;
   filename = fnroot + ".sig";
   fout.open(filename);
 
-  if (choice == 7) {
+  if (choice == 7)
+    {
     ostringstream zout7;
     zout7 << fixed << setprecision(2) << z;
     ostringstream evout;
     evout << eV;
-    outputheader::write(
-        fout,
-        "RR cross sections from nonrelativistic dipole approximation, n,l "
-        "matrix at fixed energy",
-        filename,
-        {{"Publication", "Atoms 14, 89 (2026)"},
-         {"DOI", "https://doi.org/10.3390/atoms14120089"},
-         {"cross section type", "RR-NRD"},
-         {"nuclear charge", zout7.str()},
-         {"energy (eV)", evout.str()},
-         {"nmax", std::to_string(nmax)}});
+    outputheader::write(fout,
+                        "RR cross sections from nonrelativistic dipole approximation, n,l "
+                        "matrix at fixed energy",
+                        filename,
+                        {{"Publication", "Atoms 14, 89 (2026)"},
+                         {"DOI", "https://doi.org/10.3390/atoms14120089"},
+                         {"cross section type", "RR-NRD"},
+                         {"nuclear charge", zout7.str()},
+                         {"energy (eV)", evout.str()},
+                         {"nmax", std::to_string(nmax)}});
     filename = fnroot + ".snl";
     fout2.open(filename);
-    outputheader::write(
-        fout2, "Semiclassical RR cross sections, n- and l-resolved", filename,
-        {{"nmax", std::to_string(nmax)}});
+    outputheader::write(fout2, "Semiclassical RR cross sections, n- and l-resolved", filename,
+                        {{"nmax", std::to_string(nmax)}});
     fout2 << "    n   lmax lmean lhalf interpolated\n";
     vector<double> es(nmax, 0.0);
     vector<double> esmean(nmax, 0.0);
@@ -782,88 +821,101 @@ void calc_sigmaRR(void) {
     cout << "\n 4: sigma(n,l) relative to maximum value per n";
     cout << "\n Make a choice ...................................: ";
     cin >> choice2;
-    for (int n = 1; n <= nmax; n++) {
+    for (int n = 1; n <= nmax; n++)
+      {
       double esmax = 0.0, estot = 0.0, esout;
       int lmax = 0;
-      for (l = 0; l < n; l++) {
+      for (l = 0; l < n; l++)
+        {
         es[l] = sigmarrnrd(eV, z, n, l);
         estot += es[l];
         esmean[l] = estot / (l + 1.0);
-        if (es[l] > esmax) {
+        if (es[l] > esmax)
+          {
           lmax = l;
           esmax = es[l];
+          }
         }
-      }
-      switch (choice2) {
-      case 2:
-        for (l = 0; l < n; l++) {
-          esout = es[l] > 1e-99 ? es[l] : 1e-99;
-          fout << setw(12) << setprecision(6) << esout;
+      switch (choice2)
+        {
+        case 2:
+          for (l = 0; l < n; l++)
+            {
+            esout = es[l] > 1e-99 ? es[l] : 1e-99;
+            fout << setw(12) << setprecision(6) << esout;
+            }
+          break;
+        case 3:
+          for (l = 0; l < n; l++)
+            {
+            fout << setw(12) << setprecision(6) << es[l] / estot;
+            }
+          break;
+        case 4:
+          for (l = 0; l < n; l++)
+            {
+            fout << setw(12) << setprecision(6) << es[l] / esmax;
+            }
+          break;
+        default:
+          for (l = 0; l < n; l++)
+            {
+            esout = es[l] / eV > 1e-99 ? es[l] / eV : 1e-99;
+            fout << setw(12) << setprecision(6) << esout;
+            }
+          break;
         }
-        break;
-      case 3:
-        for (l = 0; l < n; l++) {
-          fout << setw(12) << setprecision(6) << es[l] / estot;
-        }
-        break;
-      case 4:
-        for (l = 0; l < n; l++) {
-          fout << setw(12) << setprecision(6) << es[l] / esmax;
-        }
-        break;
-      default:
-        for (l = 0; l < n; l++) {
-          esout = es[l] / eV > 1e-99 ? es[l] / eV : 1e-99;
-          fout << setw(12) << setprecision(6) << esout;
-        }
-        break;
-      }
-      for (int k = n; k < nmax; k++) {
+      for (int k = n; k < nmax; k++)
+        {
         fout << setw(12) << setprecision(6) << 1e-99;
-      }
+        }
       fout << "\n";
 
       int lhalf = 0, lmean = 0;
-      for (int ll = n - 1; ll >= 0; ll--) {
-        if ((lhalf == 0) && (es[ll] > 0.5 * es[lmax])) {
+      for (int ll = n - 1; ll >= 0; ll--)
+        {
+        if ((lhalf == 0) && (es[ll] > 0.5 * es[lmax]))
+          {
           lhalf = ll;
-        }
-        if ((lmean == 0) && (es[ll] > 0.5 * esmean[ll])) {
+          }
+        if ((lmean == 0) && (es[ll] > 0.5 * esmean[ll]))
+          {
           lmean = ll;
+          }
         }
-      }
 
-      double ilhalf = lhalf > 0 ? lhalf + (0.5 * es[lmax] - es[lhalf]) /
-                                              (es[lhalf + 1] - es[lhalf])
-                                : 0;
-      fout2 << setw(5) << n << " " << setw(5) << lmax << " " << setw(5) << lmean
-            << " " << setw(5) << lhalf << " " << setw(12) << setprecision(5)
-            << ilhalf << "\n";
-    } // end for(n...)
+      double ilhalf = lhalf > 0 ? lhalf + (0.5 * es[lmax] - es[lhalf]) / (es[lhalf + 1] - es[lhalf]) : 0;
+      fout2 << setw(5) << n << " " << setw(5) << lmax << " " << setw(5) << lmean << " " << setw(5) << lhalf << " "
+            << setw(12) << setprecision(5) << ilhalf << "\n";
+      } // end for(n...)
     fout.close();
     fout2.close();
-    cout << "\n Quantum mechanical RR (NRD) cross sections at E = " << setw(10)
-         << setprecision(3) << eV << " eV";
+    cout << "\n Quantum mechanical RR (NRD) cross sections at E = " << setw(10) << setprecision(3) << eV << " eV";
     cout << "\n written in matrix form to file " << fnroot << ".sig.\n";
     return;
-  }
+    }
 
   vector<double> fraction(fdim, 1.0);
-  if (use_fraction) {
-    for (int k = 0; k < fdim; k++) {
+  if (use_fraction)
+    {
+    for (int k = 0; k < fdim; k++)
+      {
       fraction[k] = 1.0;
-    }
-    for (l = 0; l < lmin; l++) {
+      }
+    for (l = 0; l < lmin; l++)
+      {
       fraction[(nmin - 1) * nmin / 2 + l] = 0.0;
-    }
+      }
     fraction[(nmin - 1) * nmin / 2 + lmin] = t;
     nmax = readfraction(fraction, header, nmax);
     cout << "\n surviving fractions " << header << "\n";
-  } else {
+    }
+  else
+    {
     fraction[0] = t;
-  }
+    }
 
-  {
+    {
     ostringstream zout;
     zout << fixed << setprecision(2) << z;
     ostringstream jout;
@@ -871,128 +923,129 @@ void calc_sigmaRR(void) {
     vector<outputheader::line_t> meta;
     meta.push_back({"Publication", "Atoms 14, 89 (2026)"});
     meta.push_back({"DOI", "https://doi.org/10.3390/atoms14120089"});
-    switch (choice) {
-    case 1:
-      meta.push_back({"calculation", "Bethe & Salpeter RR cross section without Gaunt factors"});
-      meta.push_back({"cross section type", "BS"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"nmin", to_string(nmin)});
-      meta.push_back({"lmin", to_string(lmin)});
-      meta.push_back({"nele", to_string(nele)});
-      meta.push_back({"nmax", to_string(nmax)});
-      break;
-    case 2:
-      meta.push_back({"calculation", "semiclassical RR cross section, i.e. Bethe & Salpeter with Gaunt factors"});
-      meta.push_back({"cross section type", "RR-SCL"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"nmin", to_string(nmin)});
-      meta.push_back({"lmin", to_string(lmin)});
-      meta.push_back({"nele", to_string(nele)});
-      meta.push_back({"nmax", to_string(nmax)});
-      break;
-    case 3:
-      meta.push_back({"calculation", "RR cross section from nonrelativistic dipole approximation"});
-      meta.push_back({"cross section type", "RR-NRD"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"nmin", to_string(nmin)});
-      meta.push_back({"lmin", to_string(lmin)});
-      meta.push_back({"nele", to_string(nele)});
-      meta.push_back({"nmax", to_string(nmax)});
-      break;
-    case 4:
-      meta.push_back({"calculation", "RR cross section from relativistic (Dirac) dipole approximation"});
-      meta.push_back({"cross section type", "RR-DID"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"n", to_string(nmin)});
-      meta.push_back({"l", to_string(lmin)});
-      meta.push_back({"j", jout.str()});
-      break;
-    case 5:
-      meta.push_back({"calculation", "relativistic (Dirac) fully retarded RR cross section"});
-      meta.push_back({"cross section type", "RR-DIR"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"n", to_string(nmin)});
-      meta.push_back({"l", to_string(lmin)});
-      meta.push_back({"j", jout.str()});
-      break;
-    case 6:
-      meta.push_back({"calculation", "RR cross section from nonrelativistic dipole approximation"});
-      meta.push_back({"cross section type", "RR-NRD"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"n", to_string(nmin)});
-      meta.push_back({"l", to_string(lmin)});
-      break;
-    case 8:
-      meta.push_back({"calculation", "semiclassical RR cross section with high-n integration"});
-      meta.push_back({"cross section type", "RR-SCI"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"nmin", to_string(nmin)});
-      meta.push_back({"lmin", to_string(lmin)});
-      meta.push_back({"nele", to_string(nele)});
-      meta.push_back({"nint", to_string(nint)});
-      meta.push_back({"nmax", to_string(nmax)});
-      break;
-    case 9:
-      meta.push_back({"calculation", "PI cross section from nonrelativistic dipole approximation"});
-      meta.push_back({"cross section type", "PI-NRD"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"n", to_string(nmin)});
-      meta.push_back({"l", to_string(lmin)});
-      break;
-    case 10:
-      meta.push_back({"calculation", "Ichihara & Eichler tabulated RR cross section (interpolated)"});
-      meta.push_back({"cross section type", "RR-IE"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"n", to_string(nmin)});
-      meta.push_back({"l", to_string(lmin)});
-      meta.push_back({"j", jout.str()});
-      break;
-    case 11:
-      meta.push_back({"calculation", "comparison: semiclassical (SCL) vs. nonrelativistic dipole (NRD)"});
-      meta.push_back({"cross section type", "RR-SCL/RR-NRD"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"n", to_string(nmin)});
-      meta.push_back({"l", to_string(lmin)});
-      break;
-    case 12:
-      meta.push_back({"calculation", "comparison: nonrelativistic dipole (NRD) vs. relativistic dipole (DID)"});
-      meta.push_back({"cross section type", "RR-NRD/RR-DID"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"n", to_string(nmin)});
-      meta.push_back({"l", to_string(lmin)});
-      break;
-    case 13:
-      meta.push_back({"calculation", "comparison: Dirac dipole (DID) vs. Dirac fully retarded (DIR)"});
-      meta.push_back({"cross section type", "RR-DID/RR-DIR"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"n", to_string(nmin)});
-      meta.push_back({"l", to_string(lmin)});
-      break;
-    case 14:
-      meta.push_back({"calculation", "comparison: Dirac fully retarded (DIR) vs. Ichihara & Eichler (IE)"});
-      meta.push_back({"cross section type", "RR-DIR/RR-IE"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"n", to_string(nmin)});
-      meta.push_back({"l", to_string(lmin)});
-      meta.push_back({"j", jout.str()});
-      break;
-    case 15:
-      meta.push_back({"calculation", "convergence check of relativistic (Dirac) fully retarded RR cross section"});
-      meta.push_back({"cross section type", "RR-DIR"});
-      meta.push_back({"nuclear charge", zout.str()});
-      meta.push_back({"n", to_string(nmin)});
-      meta.push_back({"l", to_string(lmin)});
-      meta.push_back({"j", jout.str()});
-      meta.push_back({"max no channels", to_string(dir_max_no_channels)});
-      break;
-    }
+    switch (choice)
+      {
+      case 1:
+        meta.push_back({"calculation", "Bethe & Salpeter RR cross section without Gaunt factors"});
+        meta.push_back({"cross section type", "BS"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"nmin", to_string(nmin)});
+        meta.push_back({"lmin", to_string(lmin)});
+        meta.push_back({"nele", to_string(nele)});
+        meta.push_back({"nmax", to_string(nmax)});
+        break;
+      case 2:
+        meta.push_back({"calculation", "semiclassical RR cross section, i.e. Bethe & Salpeter with Gaunt factors"});
+        meta.push_back({"cross section type", "RR-SCL"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"nmin", to_string(nmin)});
+        meta.push_back({"lmin", to_string(lmin)});
+        meta.push_back({"nele", to_string(nele)});
+        meta.push_back({"nmax", to_string(nmax)});
+        break;
+      case 3:
+        meta.push_back({"calculation", "RR cross section from nonrelativistic dipole approximation"});
+        meta.push_back({"cross section type", "RR-NRD"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"nmin", to_string(nmin)});
+        meta.push_back({"lmin", to_string(lmin)});
+        meta.push_back({"nele", to_string(nele)});
+        meta.push_back({"nmax", to_string(nmax)});
+        break;
+      case 4:
+        meta.push_back({"calculation", "RR cross section from relativistic (Dirac) dipole approximation"});
+        meta.push_back({"cross section type", "RR-DID"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"n", to_string(nmin)});
+        meta.push_back({"l", to_string(lmin)});
+        meta.push_back({"j", jout.str()});
+        break;
+      case 5:
+        meta.push_back({"calculation", "relativistic (Dirac) fully retarded RR cross section"});
+        meta.push_back({"cross section type", "RR-DIR"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"n", to_string(nmin)});
+        meta.push_back({"l", to_string(lmin)});
+        meta.push_back({"j", jout.str()});
+        break;
+      case 6:
+        meta.push_back({"calculation", "RR cross section from nonrelativistic dipole approximation"});
+        meta.push_back({"cross section type", "RR-NRD"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"n", to_string(nmin)});
+        meta.push_back({"l", to_string(lmin)});
+        break;
+      case 8:
+        meta.push_back({"calculation", "semiclassical RR cross section with high-n integration"});
+        meta.push_back({"cross section type", "RR-SCI"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"nmin", to_string(nmin)});
+        meta.push_back({"lmin", to_string(lmin)});
+        meta.push_back({"nele", to_string(nele)});
+        meta.push_back({"nint", to_string(nint)});
+        meta.push_back({"nmax", to_string(nmax)});
+        break;
+      case 9:
+        meta.push_back({"calculation", "PI cross section from nonrelativistic dipole approximation"});
+        meta.push_back({"cross section type", "PI-NRD"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"n", to_string(nmin)});
+        meta.push_back({"l", to_string(lmin)});
+        break;
+      case 10:
+        meta.push_back({"calculation", "Ichihara & Eichler tabulated RR cross section (interpolated)"});
+        meta.push_back({"cross section type", "RR-IE"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"n", to_string(nmin)});
+        meta.push_back({"l", to_string(lmin)});
+        meta.push_back({"j", jout.str()});
+        break;
+      case 11:
+        meta.push_back({"calculation", "comparison: semiclassical (SCL) vs. nonrelativistic dipole (NRD)"});
+        meta.push_back({"cross section type", "RR-SCL/RR-NRD"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"n", to_string(nmin)});
+        meta.push_back({"l", to_string(lmin)});
+        break;
+      case 12:
+        meta.push_back({"calculation", "comparison: nonrelativistic dipole (NRD) vs. relativistic dipole (DID)"});
+        meta.push_back({"cross section type", "RR-NRD/RR-DID"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"n", to_string(nmin)});
+        meta.push_back({"l", to_string(lmin)});
+        break;
+      case 13:
+        meta.push_back({"calculation", "comparison: Dirac dipole (DID) vs. Dirac fully retarded (DIR)"});
+        meta.push_back({"cross section type", "RR-DID/RR-DIR"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"n", to_string(nmin)});
+        meta.push_back({"l", to_string(lmin)});
+        break;
+      case 14:
+        meta.push_back({"calculation", "comparison: Dirac fully retarded (DIR) vs. Ichihara & Eichler (IE)"});
+        meta.push_back({"cross section type", "RR-DIR/RR-IE"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"n", to_string(nmin)});
+        meta.push_back({"l", to_string(lmin)});
+        meta.push_back({"j", jout.str()});
+        break;
+      case 15:
+        meta.push_back({"calculation", "convergence check of relativistic (Dirac) fully retarded RR cross section"});
+        meta.push_back({"cross section type", "RR-DIR"});
+        meta.push_back({"nuclear charge", zout.str()});
+        meta.push_back({"n", to_string(nmin)});
+        meta.push_back({"l", to_string(lmin)});
+        meta.push_back({"j", jout.str()});
+        meta.push_back({"max no channels", to_string(dir_max_no_channels)});
+        break;
+      }
     if (use_fraction)
       meta.push_back({"surviving fractions", header});
     outputheader::write(fout,
                         "Cross sections for radiative recombination (RR) of "
                         "bare ions",
                         filename, meta);
-  }
+    }
 
   int steps;
   ifstream fenergy;
@@ -1001,191 +1054,212 @@ void calc_sigmaRR(void) {
   cin >> filename;
   int read_energy = (filename != "0");
 
-  if (read_energy) {
+  if (read_energy)
+    {
     fenergy.open(filename);
-    if (!fenergy.is_open()) {
+    if (!fenergy.is_open())
+      {
       read_energy = 0;
       cout << "\n file " << filename << " not found!";
-    } else { // count the number of energies given in the data file
+      }
+    else
+      { // count the number of energies given in the data file
       steps = 0;
-      while (getline(fenergy, line))  steps++;
+      while (getline(fenergy, line))
+        steps++;
       steps--;
       fenergy.close();
+      }
     }
-  }
-  if (!read_energy) {
+  if (!read_energy)
+    {
     cout << "\n Give energy range (emin,emax,delta) ..............: ";
     cin >> emin >> emax >> edelta;
     steps = int((emax - emin) / edelta);
-  }
+    }
 
   fout << "###############################################################################\n";
-  if (choice == 11) {
+  if (choice == 11)
+    {
     cout << "\n     Ecm (eV)     sSCL (cm^2)      sNRD (cm^2)    sSCL/sNRD\n";
     fout << "###  Ecm (eV) [1]  sSCL (cm^2) [2]  sNRD (cm^2) [3]  sSCL/sNRD [4]\n";
-  } else if (choice == 12) {
+    }
+  else if (choice == 12)
+    {
     cout << "\n     Ecm (eV)     sNRD (cm^2)      sDID (cm^2)    sNRD/sDID\n";
     fout << "###  Ecm (eV) [1]  sNRD (cm^2) [2]  sDID (cm^2) [3]  sNRD/sDID [4]\n";
-  } else if (choice == 13) {
+    }
+  else if (choice == 13)
+    {
     cout << "\n     Ecm (eV)     sDID (cm^2)      sDIR (cm^2)    sDID/sDIR\n";
     fout << "###  Ecm (eV) [1]  sDID (cm^2) [2]  sDIR (cm^2) [3]  sDID/sDIR [4]\n";
-  } else if (choice == 14) {
+    }
+  else if (choice == 14)
+    {
     cout << "\n     Ecm (eV)     sDIR (cm^2)      sIE (cm^2)     sDIR/sIE\n";
     fout << "###  Ecm (eV) [1]  sDIR (cm^2) [2]   sIE (cm^2) [3]  sDIR/sIE [4]\n";
-  } else if (choice == 15) {
+    }
+  else if (choice == 15)
+    {
     cout << "\n     Ecm (eV)     sDIR (cm^2)        tol    nKc\n";
     fout << "###  Ecm (eV) [1]  sDIR (cm^2) [2]  tol [3]  nKc [4]\n";
-  } else {
+    }
+  else
+    {
     cout << "\n     Ecm (eV)        sigma (cm^2)    E*sigma (eV cm^2)\n";
     fout << "###  Ecm (eV) [1]  sigma (cm^2) [2]   E*sigma (eV cm^2) [3] \n";
-  }
+    }
   fout << "###-------------------------------------------------------------------\n";
 
   if (read_energy)
     fenergy.open(filename);
 
-  for (int i = 0; i <= steps; i++) {
-    if (read_energy) {
+  for (int i = 0; i <= steps; i++)
+    {
+    if (read_energy)
+      {
       getline(fenergy, line);
       istringstream ss(line);
       ss >> eV;
-    } else {
+      }
+    else
+      {
       eV = emin + i * edelta;
       if (emin < 0)
         eV = exp(log(10.0) * eV);
-    }
+      }
 
-    switch (choice) {
-    case 1:
-      sigma = sigmarrscl(eV, z, fraction, use_fraction, nmin, nmax, lmin);
-      break;
-    case 2:
-      sigma = sigmarrscl(eV, z, fraction, use_fraction, nmin, nmax, lmin);
-      break;
-    case 3:
-      sigma = sigmarrnrd(eV, z, fraction, use_fraction, nmin, nmax, lmin);
-      break;
-    case 4:
-      sigma = sigmarrdid(eV, z, fraction, use_fraction, nmin, nmax, lmin);
-      break;
-    case 5:
-      sigma = sigmarrdir(eV, z, fraction, use_fraction, nmin, nmax, lmin);
-      break;
-    case 8:
-      sigma = sigmarrsci(eV, z, fraction, nint, nmin, nmax, lmin);
-      break;
-    case 9:
-      sigma = sigmapinrd(eV, z, nmin, lmin);
-      break;
-    case 10: {
-      sigma = sigma_IchiharaEichlerRR(eV, (int)z, nmin, lmin, jmin) * eV;
-      break;
-    }
-    case 11: {
-      double sigma_qmd = 0.0, sigma_scl = 0.0;
-      if (eV>0.0) {
-	 sigma_qmd = sigmarrnrd(eV, z, fraction, use_fraction, nmin, nmin, lmin)/eV;
-	 sigma_scl = sigmarrscl(eV, z, fraction, use_fraction, nmin, nmin, lmin)/eV;
+    switch (choice)
+      {
+      case 1:
+        sigma = sigmarrscl(eV, z, fraction, use_fraction, nmin, nmax, lmin);
+        break;
+      case 2:
+        sigma = sigmarrscl(eV, z, fraction, use_fraction, nmin, nmax, lmin);
+        break;
+      case 3:
+        sigma = sigmarrnrd(eV, z, fraction, use_fraction, nmin, nmax, lmin);
+        break;
+      case 4:
+        sigma = sigmarrdid(eV, z, fraction, use_fraction, nmin, nmax, lmin);
+        break;
+      case 5:
+        sigma = sigmarrdir(eV, z, fraction, use_fraction, nmin, nmax, lmin);
+        break;
+      case 8:
+        sigma = sigmarrsci(eV, z, fraction, nint, nmin, nmax, lmin);
+        break;
+      case 9:
+        sigma = sigmapinrd(eV, z, nmin, lmin);
+        break;
+      case 10:
+        {
+        sigma = sigma_IchiharaEichlerRR(eV, (int)z, nmin, lmin, jmin) * eV;
+        break;
+        }
+      case 11:
+        {
+        double sigma_qmd = 0.0, sigma_scl = 0.0;
+        if (eV > 0.0)
+          {
+          sigma_qmd = sigmarrnrd(eV, z, fraction, use_fraction, nmin, nmin, lmin) / eV;
+          sigma_scl = sigmarrscl(eV, z, fraction, use_fraction, nmin, nmin, lmin) / eV;
+          }
+        double ratio = sigma_qmd > 0.0 ? sigma_scl / sigma_qmd : 0.0;
+        cout << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << eV << " " << setw(15) << uppercase
+             << defaultfloat << setprecision(5) << sigma_scl << " " << setw(15) << uppercase << defaultfloat
+             << setprecision(5) << sigma_qmd << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << ratio
+             << "\n";
+        fout << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << eV << " " << setw(15) << uppercase
+             << defaultfloat << setprecision(5) << sigma_scl << " " << setw(15) << uppercase << defaultfloat
+             << setprecision(5) << sigma_qmd << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << ratio
+             << "\n";
+        break;
+        }
+      case 12:
+        {
+        double sigma_qmd = 0.0, sigma_did = 0.0;
+        if (eV > 0.0)
+          {
+          sigma_qmd = sigmarrnrd(eV, z, nmin, lmin) / eV;
+          sigma_did = sigmarrdid(eV, z, nmin, lmin) / eV;
+          }
+        double ratio = sigma_qmd > 0.0 ? sigma_qmd / sigma_did : 0.0;
+        cout << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << eV << " " << setw(15) << uppercase
+             << defaultfloat << setprecision(5) << sigma_qmd << " " << setw(15) << uppercase << defaultfloat
+             << setprecision(5) << sigma_did << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << ratio
+             << "\n";
+        fout << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << eV << " " << setw(15) << uppercase
+             << defaultfloat << setprecision(5) << sigma_qmd << " " << setw(15) << uppercase << defaultfloat
+             << setprecision(5) << sigma_did << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << ratio
+             << "\n";
+        break;
+        }
+      case 13:
+        {
+        double sigma_did = 0.0, sigma_dir = 0.0;
+        if (eV > 0.0)
+          {
+          sigma_did = sigmarrdid(eV, z, nmin, lmin) / eV;
+          sigma_dir = sigmarrdir(eV, z, nmin, lmin) / eV;
+          }
+        double ratio = sigma_dir > 0.0 ? sigma_did / sigma_dir : 0.0;
+        cout << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << eV << " " << setw(15) << uppercase
+             << defaultfloat << setprecision(5) << sigma_did << " " << setw(15) << uppercase << defaultfloat
+             << setprecision(5) << sigma_dir << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << ratio
+             << "\n";
+        fout << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << eV << " " << setw(15) << uppercase
+             << defaultfloat << setprecision(5) << sigma_did << " " << setw(15) << uppercase << defaultfloat
+             << setprecision(5) << sigma_dir << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << ratio
+             << "\n";
+        break;
+        }
+      case 14:
+        {
+        double sigma_dir = dirac_rr_xsec_retarded(eV, z, nmin, kappa);
+        double sigma_ie = sigma_IchiharaEichlerRR(eV, (int)z, nmin, lmin, jmin);
+        double ratio = sigma_ie > 0.0 ? sigma_dir / sigma_ie : 0.0;
+        cout << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << eV << " " << setw(15) << uppercase
+             << defaultfloat << setprecision(5) << sigma_dir << " " << setw(15) << uppercase << defaultfloat
+             << setprecision(5) << sigma_ie << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << ratio
+             << "\n";
+        fout << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << eV << " " << setw(15) << uppercase
+             << defaultfloat << setprecision(5) << sigma_dir << " " << setw(15) << uppercase << defaultfloat
+             << setprecision(5) << sigma_ie << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << ratio
+             << "\n";
+        break;
+        }
+      case 15:
+        {
+        int dir_max_channel = 0.0;
+        double sigma_dir =
+          dirac_rr_xsec_retarded(eV, z, nmin, kappa, dir_tolerance, dir_max_no_channels, dir_max_channel);
+        cout << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << eV << " " << setw(15) << uppercase
+             << defaultfloat << setprecision(7) << sigma_dir << " " << setw(12) << dir_tolerance << " " << setw(4)
+             << dir_max_channel << "\n";
+        fout << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << eV << " " << setw(15) << uppercase
+             << defaultfloat << setprecision(7) << sigma_dir << " " << setw(12) << dir_tolerance << " " << setw(4)
+             << dir_max_channel << "\n";
+        break;
+        }
+      default:
+        sigma = sigmarrnrd(eV, z, nmin, lmin);
+        break;
       }
-      double ratio = sigma_qmd > 0.0 ? sigma_scl / sigma_qmd : 0.0;
-      cout << " " << setw(12) << uppercase << defaultfloat << setprecision(5)
-	   << eV << " " << setw(15) << uppercase << defaultfloat
-	   << setprecision(5) << sigma_scl << " " << setw(15) << uppercase
-	   << defaultfloat << setprecision(5) << sigma_qmd << " " << setw(12)
-	   << uppercase << defaultfloat << setprecision(5) << ratio << "\n";
-      fout << " " << setw(12) << uppercase << defaultfloat << setprecision(5)
-         << eV << " " << setw(15) << uppercase << defaultfloat
-	   << setprecision(5) << sigma_scl << " " << setw(15) << uppercase
-         << defaultfloat << setprecision(5) << sigma_qmd << " " << setw(12)
-         << uppercase << defaultfloat << setprecision(5) << ratio << "\n";
-      break;
-    }
-    case 12: {
-      double sigma_qmd = 0.0, sigma_did= 0.0;
-      if (eV>0.0) {
-	sigma_qmd = sigmarrnrd(eV, z, nmin, lmin)/eV;
-	sigma_did = sigmarrdid(eV, z, nmin, lmin)/eV;
+    if (choice <= 10)
+      {
+      cout << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << eV << "     " << setw(15) << uppercase
+           << defaultfloat << setprecision(5) << sigma / eV << "      " << setw(15) << uppercase << defaultfloat
+           << setprecision(5) << sigma << "\n";
+      fout << " " << setw(12) << uppercase << defaultfloat << setprecision(5) << eV << "     " << setw(15) << uppercase
+           << defaultfloat << setprecision(5) << sigma / eV << "      " << setw(15) << uppercase << defaultfloat
+           << setprecision(5) << sigma << "\n";
       }
-      double ratio = sigma_qmd > 0.0 ? sigma_qmd / sigma_did : 0.0;
-      cout << " " << setw(12) << uppercase << defaultfloat << setprecision(5)
-	   << eV << " " << setw(15) << uppercase << defaultfloat
-	   << setprecision(5) << sigma_qmd << " " << setw(15) << uppercase
-	   << defaultfloat << setprecision(5) << sigma_did << " " << setw(12)
-	   << uppercase << defaultfloat << setprecision(5) << ratio  << "\n";
-      fout << " " << setw(12) << uppercase << defaultfloat << setprecision(5)
-         << eV << " " << setw(15) << uppercase << defaultfloat
-	   << setprecision(5) << sigma_qmd << " " << setw(15) << uppercase
-         << defaultfloat << setprecision(5) << sigma_did << " " << setw(12)
-         << uppercase << defaultfloat << setprecision(5) << ratio << "\n";
-      break;
     }
-    case 13: {
-      double sigma_did= 0.0, sigma_dir=0.0;
-      if (eV>0.0) {
-	sigma_did = sigmarrdid(eV, z, nmin, lmin)/eV;
-	sigma_dir = sigmarrdir(eV, z, nmin, lmin)/eV;
-      }
-      double ratio = sigma_dir > 0.0 ? sigma_did / sigma_dir : 0.0;
-      cout << " " << setw(12) << uppercase << defaultfloat << setprecision(5)
-	   << eV << " " << setw(15) << uppercase << defaultfloat
-	   << setprecision(5) << sigma_did << " " << setw(15) << uppercase
-	   << defaultfloat << setprecision(5) << sigma_dir << " " << setw(12)
-	   << uppercase << defaultfloat << setprecision(5) << ratio  << "\n";
-      fout << " " << setw(12) << uppercase << defaultfloat << setprecision(5)
-         << eV << " " << setw(15) << uppercase << defaultfloat
-	   << setprecision(5) << sigma_did << " " << setw(15) << uppercase
-         << defaultfloat << setprecision(5) << sigma_dir << " " << setw(12)
-         << uppercase << defaultfloat << setprecision(5) << ratio << "\n";
-      break;
-    }
-    case 14: {
-      double sigma_dir = dirac_rr_xsec_retarded(eV, z, nmin, kappa);
-      double sigma_ie = sigma_IchiharaEichlerRR(eV, (int)z, nmin, lmin, jmin);
-      double ratio = sigma_ie > 0.0 ? sigma_dir / sigma_ie : 0.0;
-      cout << " " << setw(12) << uppercase << defaultfloat << setprecision(5)
-           << eV << " " << setw(15) << uppercase << defaultfloat
-           << setprecision(5) << sigma_dir << " " << setw(15) << uppercase
-           << defaultfloat << setprecision(5) << sigma_ie << " " << setw(12)
-           << uppercase << defaultfloat << setprecision(5) << ratio << "\n";
-      fout << " " << setw(12) << uppercase << defaultfloat << setprecision(5)
-           << eV << " " << setw(15) << uppercase << defaultfloat
-           << setprecision(5) << sigma_dir << " " << setw(15) << uppercase
-           << defaultfloat << setprecision(5) << sigma_ie << " " << setw(12)
-           << uppercase << defaultfloat << setprecision(5) << ratio << "\n";
-      break;
-    }
-    case 15: {
-      int dir_max_channel = 0.0;
-      double sigma_dir = dirac_rr_xsec_retarded(eV, z, nmin, kappa, dir_tolerance, dir_max_no_channels, dir_max_channel);
-      cout << " " << setw(12) << uppercase << defaultfloat << setprecision(5)
-           << eV << " " << setw(15) << uppercase << defaultfloat
-           << setprecision(7) << sigma_dir << " " << setw(12)  << dir_tolerance << " " 
-           << setw(4) << dir_max_channel << "\n";
-      fout << " " << setw(12) << uppercase << defaultfloat << setprecision(5)
-           << eV << " " << setw(15) << uppercase << defaultfloat
-           << setprecision(7) << sigma_dir << " " << setw(12)  << dir_tolerance << " "
-	   << setw(4) << dir_max_channel << "\n";
-      break;
-    }
-    default:
-      sigma = sigmarrnrd(eV, z, nmin, lmin);
-      break;
-    }
-    if (choice <= 10) {
-      cout << " " << setw(12) << uppercase << defaultfloat << setprecision(5)
-	   << eV << "     " << setw(15) << uppercase << defaultfloat
-	   << setprecision(5) << sigma / eV << "      " << setw(15) << uppercase
-	   << defaultfloat << setprecision(5) << sigma << "\n";
-      fout << " " << setw(12) << uppercase << defaultfloat << setprecision(5)
-	   << eV << "     " << setw(15) << uppercase << defaultfloat
-	   << setprecision(5) << sigma / eV << "      " << setw(15) << uppercase
-	   << defaultfloat << setprecision(5) << sigma << "\n";
-    }
-  }
   if (read_energy)
     fenergy.close();
   fout.close();
-}
+  }
 
 
 //////////////////////////////////////////////////////////////////////

@@ -28,35 +28,38 @@ using namespace std;
  * @param  Ie	electron current in A
  * @param  rr	ratio of radii (beam tube / electron beam)
  */
-double SpaceCharge(double Ee, double Ie, double rr) {
+double SpaceCharge(double Ee, double Ie, double rr)
+  {
   const int maxiter = 10;
   const double eps = 1.E-5;
   const double me = hydroconst::mec2_eV;
 
-  double pi_eps0_c =
-      hydroconst::pi * hydroconst::eps0_As_Vm * hydroconst::clight_m_s;
+  double pi_eps0_c = hydroconst::pi * hydroconst::eps0_As_Vm * hydroconst::clight_m_s;
 
   double factor = 0.25 * Ie * (1.0 + 2.0 * log(rr)) / pi_eps0_c / me;
   double Uk = Ee / me;
   double enew = 0.92 * Uk;
   double acc = 1.0;
   int i = 0;
-  do {
+  do
+    {
     i++;
     double eold = enew;
     enew = Uk - factor * (eold + 1.0) / sqrt(eold * (eold + 2.0));
     acc = fabs(eold / enew - 1.0);
-    if (i > maxiter) {
+    if (i > maxiter)
+      {
       printf("Warning:: max number of iterations exceeded!\n");
       printf("          accuracy now :: %8.2e\n", acc);
       break;
-    }
-  } while (acc > eps);
+      }
+    } while (acc > eps);
 
   return Ee - enew * me;
-}
+  }
 
-void beam_storage_time(void) {
+void beam_storage_time(void)
+  {
   const int Nelem = 101; // max Z (+1) of elements considered
 
   double B[Nelem][Nelem] = {0}; // atomic electron binding energies (source:
@@ -819,36 +822,30 @@ void beam_storage_time(void) {
   int ion_Q = 4;             // ion charge
 
   // TSR default values
-  double ring_acceptance = 0.002;     // ring acceptance in mrad
-  double ring_pressure = 5.0E-11;     // pressure of ring vacuum in mbar
-  double ring_temperature = 25;       // ring temperature in degree Celsius
-  double ring_dipole_rho = 1.15;      // bending radius of dipole magnet in m
-  double electron_current = 0.04;     // cooler electron current in A
-  double cathode_diameter = 0.009525; // 3/8"
-  double expansion_factor = 27.56; // magnetic expansion factor of electron beam
-                                   // yielding 5 cm beam diameter
-  double cathode_temperature = 0.11; // temperature of cooler cathode in eV
-  double longitudinal_temperature =
-      0.0002; // longitudinal temperature of the electron beam in eV
-  double cooler_length = 1.2;       // length of straight section in cooler in m
-  double ring_circumference = 55.4; // circumference of storage ring in m
-  double straight_section =
-      8.3; // length of straight sections of storage ring in m
-  double tube_diameter = 0.1; // inner diameter of vacuum pipe in cooler in m
-  double RR_enhancement_factor =
-      2.5; // accounts for RR enhancement at very low energies
+  double ring_acceptance = 0.002;           // ring acceptance in mrad
+  double ring_pressure = 5.0E-11;           // pressure of ring vacuum in mbar
+  double ring_temperature = 25;             // ring temperature in degree Celsius
+  double ring_dipole_rho = 1.15;            // bending radius of dipole magnet in m
+  double electron_current = 0.04;           // cooler electron current in A
+  double cathode_diameter = 0.009525;       // 3/8"
+  double expansion_factor = 27.56;          // magnetic expansion factor of electron beam
+                                            // yielding 5 cm beam diameter
+  double cathode_temperature = 0.11;        // temperature of cooler cathode in eV
+  double longitudinal_temperature = 0.0002; // longitudinal temperature of the electron beam in eV
+  double cooler_length = 1.2;               // length of straight section in cooler in m
+  double ring_circumference = 55.4;         // circumference of storage ring in m
+  double straight_section = 8.3;            // length of straight sections of storage ring in m
+  double tube_diameter = 0.1;               // inner diameter of vacuum pipe in cooler in m
+  double RR_enhancement_factor = 2.5;       // accounts for RR enhancement at very low energies
 
-  double gas_composition[Nelem] = {
-      0}; // composition of the residual gas in terms of particle numbers
-  gas_composition[1] = 0.9343;  //  H(Z= 1)
-  gas_composition[6] = 0.0223;  //  C(Z= 6)
-  gas_composition[7] = 0.0075;  //  N(Z= 7)
-  gas_composition[8] = 0.0329;  //  0(Z= 8)
-  gas_composition[18] = 0.0030; // Ar(Z=18)
+  double gas_composition[Nelem] = {0}; // composition of the residual gas in terms of particle numbers
+  gas_composition[1] = 0.9343;         //  H(Z= 1)
+  gas_composition[6] = 0.0223;         //  C(Z= 6)
+  gas_composition[7] = 0.0075;         //  N(Z= 7)
+  gas_composition[8] = 0.0329;         //  0(Z= 8)
+  gas_composition[18] = 0.0030;        // Ar(Z=18)
 
-  cout << endl
-       << " Estimation of the ion-beam lifetime in a heavy-ion storage ring "
-       << endl;
+  cout << endl << " Estimation of the ion-beam lifetime in a heavy-ion storage ring " << endl;
   cout << " based on a FORTRAN code by M. Grieser (MPIK Heidelberg)" << endl;
   int ring_selector = 1;
   cout << " Which storage ring? 1: TSR, 2: CRYRING@ESR, 3: ESR, 0: manual "
@@ -866,76 +863,74 @@ void beam_storage_time(void) {
   cout << " Give ion charge state Q .............: ";
   cin >> ion_Q;
 
-  if (ring_selector == 1) {       // TSR default values
-    ring_dipole_rho = 1.15;       // bending radius of dipole magnet in m
-    ring_acceptance = 0.002;      // ring acceptance in mrad
-    ring_temperature = 25;        // ring temperature in degree Celsius
-    ring_pressure = 5.0E-11;      // pressure of ring vacuum in mbar
-    gas_composition[1] = 0.9343;  //  H(Z= 1)
-    gas_composition[6] = 0.0223;  //  C(Z= 6)
-    gas_composition[7] = 0.0075;  //  N(Z= 7)
-    gas_composition[8] = 0.0329;  //  0(Z= 8)
-    gas_composition[18] = 0.0030; // Ar(Z=18)
-    electron_current = 0.04;      // cooler electron current in A
-    cathode_diameter = 0.009525;  // 3/8"
-    tube_diameter = 0.1;          // inner diameter of vacuum pipe in m
-    expansion_factor = 25.0;      // magnetic expansion factor of electron beam
-    cathode_temperature = 0.11;   // temperature of cooler cathode in eV
-    longitudinal_temperature =
-        0.0002;          // longitudinal temperature of the electron beam in eV
-    cooler_length = 1.2; // length of cooler (without toroids) in m
-    ring_circumference = 55.4; // circumference of storage ring in m
-    straight_section =
-        11.8; // length of ecool straight section in m (approximate value)
-    RR_enhancement_factor =
-        2.5; // accounts for RR enhancement at very low energies
-  } else if (ring_selector == 2) { // CRYRING@ESR default values
-    ring_dipole_rho = 1.2;         // bending radius of dipole magnet
-    ring_acceptance = 0.002;       // ring acceptance in mrad
-    ring_temperature = 25;         // ring temperature in degree Celsius
-    ring_pressure = 3.0E-11;       // pressure of ring vacuum in mbar
-    gas_composition[1] = 0.9343;   //  H(Z= 1)
-    gas_composition[6] = 0.0223;   //  C(Z= 6)
-    gas_composition[7] = 0.0075;   //  N(Z= 7)
-    gas_composition[8] = 0.0329;   //  0(Z= 8)
-    gas_composition[18] = 0.0030;  // Ar(Z=18)
-    electron_current = 0.01225;    // cooler electron current in A
-    cathode_diameter = 0.004;      // 4 mm
-    tube_diameter = 0.1;           // inner diameter of vacuum pipe in m
-    expansion_factor = 33.0;       // magnetic expansion factor of electron beam
-    cathode_temperature = 0.11;    // temperature of cooler cathode in eV
-    longitudinal_temperature =
-        0.0001;          // longitudinal temperature of the electron beam in eV
-    cooler_length = 0.9; // length of cooler (without toroids) in m
-    ring_circumference = 54.178; // circumference of storage ring in m
-    straight_section =
-        4.5; // length of ecool straight section in m (approximate value)
-    RR_enhancement_factor =
-        2.5; // accounts for RR enhancement at very low energies
-  } else if (ring_selector == 3) { // ESR default values
-    ring_dipole_rho = 6.25;        // bending radius of dipole magnet
-    ring_acceptance = 0.002;       // ring acceptance in mrad
-    ring_temperature = 25;         // ring temperature in degree Celsius
-    ring_pressure = 3.0E-11;       // pressure of ring vacuum in mbar
-    gas_composition[1] = 0.9343;   //  H(Z= 1)
-    gas_composition[6] = 0.0223;   //  C(Z= 6)
-    gas_composition[7] = 0.0075;   //  N(Z= 7)
-    gas_composition[8] = 0.0329;   //  0(Z= 8)
-    gas_composition[18] = 0.0030;  // Ar(Z=18)
-    electron_current = 0.2;        // cooler electron current in A
-    cathode_diameter = 0.0508;     // 50.8 mm
-    tube_diameter = 0.25;          // inner diameter of vacuum pipe in m
-    expansion_factor = 1.0;        // magnetic expansion factor of electron beam
-    cathode_temperature = 0.11;    // temperature of cooler cathode in eV
-    longitudinal_temperature =
-        0.0002;          // longitudinal temperature of the electron beam in eV
-    cooler_length = 2.5; // length of cooler (without toroids) in m
-    ring_circumference = 108.36; // circumference of storage ring in m
-    straight_section =
-        21.0; // length of ecool straight section in m (approximate value)
-    RR_enhancement_factor =
-        2.5; // accounts for RR enhancement at very low energies
-  } else {
+  if (ring_selector == 1)
+    {                                  // TSR default values
+    ring_dipole_rho = 1.15;            // bending radius of dipole magnet in m
+    ring_acceptance = 0.002;           // ring acceptance in mrad
+    ring_temperature = 25;             // ring temperature in degree Celsius
+    ring_pressure = 5.0E-11;           // pressure of ring vacuum in mbar
+    gas_composition[1] = 0.9343;       //  H(Z= 1)
+    gas_composition[6] = 0.0223;       //  C(Z= 6)
+    gas_composition[7] = 0.0075;       //  N(Z= 7)
+    gas_composition[8] = 0.0329;       //  0(Z= 8)
+    gas_composition[18] = 0.0030;      // Ar(Z=18)
+    electron_current = 0.04;           // cooler electron current in A
+    cathode_diameter = 0.009525;       // 3/8"
+    tube_diameter = 0.1;               // inner diameter of vacuum pipe in m
+    expansion_factor = 25.0;           // magnetic expansion factor of electron beam
+    cathode_temperature = 0.11;        // temperature of cooler cathode in eV
+    longitudinal_temperature = 0.0002; // longitudinal temperature of the electron beam in eV
+    cooler_length = 1.2;               // length of cooler (without toroids) in m
+    ring_circumference = 55.4;         // circumference of storage ring in m
+    straight_section = 11.8;           // length of ecool straight section in m (approximate value)
+    RR_enhancement_factor = 2.5;       // accounts for RR enhancement at very low energies
+    }
+  else if (ring_selector == 2)
+    {                                  // CRYRING@ESR default values
+    ring_dipole_rho = 1.2;             // bending radius of dipole magnet
+    ring_acceptance = 0.002;           // ring acceptance in mrad
+    ring_temperature = 25;             // ring temperature in degree Celsius
+    ring_pressure = 3.0E-11;           // pressure of ring vacuum in mbar
+    gas_composition[1] = 0.9343;       //  H(Z= 1)
+    gas_composition[6] = 0.0223;       //  C(Z= 6)
+    gas_composition[7] = 0.0075;       //  N(Z= 7)
+    gas_composition[8] = 0.0329;       //  0(Z= 8)
+    gas_composition[18] = 0.0030;      // Ar(Z=18)
+    electron_current = 0.01225;        // cooler electron current in A
+    cathode_diameter = 0.004;          // 4 mm
+    tube_diameter = 0.1;               // inner diameter of vacuum pipe in m
+    expansion_factor = 33.0;           // magnetic expansion factor of electron beam
+    cathode_temperature = 0.11;        // temperature of cooler cathode in eV
+    longitudinal_temperature = 0.0001; // longitudinal temperature of the electron beam in eV
+    cooler_length = 0.9;               // length of cooler (without toroids) in m
+    ring_circumference = 54.178;       // circumference of storage ring in m
+    straight_section = 4.5;            // length of ecool straight section in m (approximate value)
+    RR_enhancement_factor = 2.5;       // accounts for RR enhancement at very low energies
+    }
+  else if (ring_selector == 3)
+    {                                  // ESR default values
+    ring_dipole_rho = 6.25;            // bending radius of dipole magnet
+    ring_acceptance = 0.002;           // ring acceptance in mrad
+    ring_temperature = 25;             // ring temperature in degree Celsius
+    ring_pressure = 3.0E-11;           // pressure of ring vacuum in mbar
+    gas_composition[1] = 0.9343;       //  H(Z= 1)
+    gas_composition[6] = 0.0223;       //  C(Z= 6)
+    gas_composition[7] = 0.0075;       //  N(Z= 7)
+    gas_composition[8] = 0.0329;       //  0(Z= 8)
+    gas_composition[18] = 0.0030;      // Ar(Z=18)
+    electron_current = 0.2;            // cooler electron current in A
+    cathode_diameter = 0.0508;         // 50.8 mm
+    tube_diameter = 0.25;              // inner diameter of vacuum pipe in m
+    expansion_factor = 1.0;            // magnetic expansion factor of electron beam
+    cathode_temperature = 0.11;        // temperature of cooler cathode in eV
+    longitudinal_temperature = 0.0002; // longitudinal temperature of the electron beam in eV
+    cooler_length = 2.5;               // length of cooler (without toroids) in m
+    ring_circumference = 108.36;       // circumference of storage ring in m
+    straight_section = 21.0;           // length of ecool straight section in m (approximate value)
+    RR_enhancement_factor = 2.5;       // accounts for RR enhancement at very low energies
+    }
+  else
+    {
     cout << endl;
     cout << " Give ring acceptance in mrad ........: ";
     cin >> ring_acceptance;
@@ -951,116 +946,123 @@ void beam_storage_time(void) {
     cathode_diameter *= 0.001; // mm -> m
     cout << " Give bending radius of dipole in m ..: ";
     cin >> ring_dipole_rho;
-  }
+    }
 
   char answer;
   cout << endl;
   cout << " electron current: " << electron_current << " A " << endl;
   cout << " electron current ok? (y/n) ..........: ";
   cin >> answer;
-  if ((answer == 'N') || (answer == 'n')) {
+  if ((answer == 'N') || (answer == 'n'))
+    {
     cout << " Give electron current in A ..........: ";
     cin >> electron_current;
-  }
+    }
   cout << endl;
 
   cout << " expansion factor: " << expansion_factor << endl;
   cout << " expansion factor ok? (y/n) ..........: ";
   cin >> answer;
-  if ((answer == 'N') || (answer == 'n')) {
+  if ((answer == 'N') || (answer == 'n'))
+    {
     cout << " Give expansion factor ...............: ";
     cin >> expansion_factor;
-  }
+    }
   double transverse_temperature = cathode_temperature / expansion_factor;
 
   cout << endl;
-  cout << " transverse temperature: " << transverse_temperature * 1E3 << " meV"
-       << endl;
+  cout << " transverse temperature: " << transverse_temperature * 1E3 << " meV" << endl;
   cout << " transverse temperature ok? (y/n) ....: ";
   cin >> answer;
-  if ((answer == 'N') || (answer == 'n')) {
+  if ((answer == 'N') || (answer == 'n'))
+    {
     cout << " Give transverse temperature in meV ..: ";
     cin >> transverse_temperature;
     transverse_temperature *= 1E-3; // meV -> eV
-  }
+    }
 
   cout << endl;
-  cout << " longitudinal temperature: " << longitudinal_temperature * 1E3
-       << " meV" << endl;
+  cout << " longitudinal temperature: " << longitudinal_temperature * 1E3 << " meV" << endl;
   cout << " longitudinal temperature ok? (y/n) ..: ";
   cin >> answer;
-  if ((answer == 'N') || (answer == 'n')) {
+  if ((answer == 'N') || (answer == 'n'))
+    {
     cout << " Give longitudinal temperature in meV : ";
     cin >> longitudinal_temperature;
     longitudinal_temperature *= 1E-3; // meV -> eV
-  }
+    }
 
   cout << endl;
   cout << " ring temperature: " << ring_temperature << " °C" << endl;
   cout << " temperature ok? (y/n) ...............: ";
   cin >> answer;
-  if ((answer == 'N') || (answer == 'n')) {
+  if ((answer == 'N') || (answer == 'n'))
+    {
     cout << " Give ring temperature in °C .........: ";
     cin >> ring_temperature;
-  }
+    }
 
   cout << endl;
   cout << " ring vacuum: " << ring_pressure << " mbar" << endl;
   cout << " pressure ok? (y/n) ..................: ";
   cin >> answer;
-  if ((answer == 'N') || (answer == 'n')) {
+  if ((answer == 'N') || (answer == 'n'))
+    {
     cout << " Give pressure in mbar ...............: ";
     cin >> ring_pressure;
-  }
+    }
 
   cout << endl;
   cout << " residual-gas composition " << endl;
   cout << "  Z   %" << endl;
   double sum_gas = 0.0;
-  for (int n = 1; n < Nelem; n++) {
+  for (int n = 1; n < Nelem; n++)
+    {
     if (gas_composition[n] < 1E-9)
       continue;
     sum_gas += gas_composition[n];
-    cout << " " << setw(2) << n << "  " << setw(5) << 100 * gas_composition[n]
-         << endl;
-  }
+    cout << " " << setw(2) << n << "  " << setw(5) << 100 * gas_composition[n] << endl;
+    }
   cout << " sum: " << sum_gas * 100 << endl;
   cout << " residual-gas composition ok? (y/n) ..: ";
   cin >> answer;
-  if ((answer == 'N') || (answer == 'n')) {
+  if ((answer == 'N') || (answer == 'n'))
+    {
   input_of_composition:
     cout << endl;
     for (int n = 0; n < Nelem; n++)
       gas_composition[n] = 0.0;
     sum_gas = 0.0;
     int counter = 0;
-    for (;;) {
+    for (;;)
+      {
       counter++;
       int z;
       double fraction;
-      cout << " Give Z of element " << setw(2) << counter
-           << ": (0 quits) .....: ";
+      cout << " Give Z of element " << setw(2) << counter << ": (0 quits) .....: ";
       cin >> z;
       if (z == 0)
         break;
-      if (z >= Nelem) {
+      if (z >= Nelem)
+        {
         cout << "ERROR: Z-value out of range" << endl;
-      } else {
-        cout << " Give fraction of element " << setw(2) << counter
-             << " in % ....: ";
+        }
+      else
+        {
+        cout << " Give fraction of element " << setw(2) << counter << " in % ....: ";
         cin >> fraction;
         gas_composition[z] = 0.01 * fraction;
         sum_gas += fraction;
+        }
       }
-    }
-    if (fabs(sum_gas - 100.0) > 1E-3) {
+    if (fabs(sum_gas - 100.0) > 1E-3)
+      {
       cout << endl;
-      cout << " ERORR: Sum of all components: " << sum_gas
-           << "% != 100%. Start over." << endl;
+      cout << " ERORR: Sum of all components: " << sum_gas << "% != 100%. Start over." << endl;
       goto input_of_composition;
-    }
+      }
 
-  } // end if (answer ...)
+    } // end if (answer ...)
 
   ring_pressure *= 100.0;     // conversion from mbar to Pascal
   ring_temperature += 273.16; // conversion from degree Celsius to Kelvin
@@ -1068,12 +1070,13 @@ void beam_storage_time(void) {
   bool warn_flag = false;
   double ebind[Nelem] = {0};
   int ion_N = ion_Z - ion_Q; // number of electrons on stored ion
-  for (int n = 1; n <= ion_N; n++) {
+  for (int n = 1; n <= ion_N; n++)
+    {
     ebind[n] = B[ion_Z][ion_Z + 1 - n];
     // cout << n << "  " << ebind[n] << endl;
     if (ebind[n] == 0.0)
       warn_flag = true;
-  }
+    }
   if (warn_flag)
     cout << endl
          << " WARNING:: Not all binding energies found in internal table. "
@@ -1081,56 +1084,54 @@ void beam_storage_time(void) {
          << endl;
 
   double atom_density =
-      2.0 * ring_pressure /
-      (hydroconst::kB_J_K *
-       ring_temperature); // in m^-3, factor 2 because of 2 atoms per molecule
+    2.0 * ring_pressure / (hydroconst::kB_J_K * ring_temperature); // in m^-3, factor 2 because of 2 atoms per molecule
   double ion_mass = ion_A * muc2;
   double ion_energy = cooling_energy * ion_mass / mec2;
   double ion_gamma = 1.0 + cooling_energy / mec2;
   double ion_beta = sqrt(1.0 - pow(ion_gamma, -2));
   double ion_velocity = cLight * ion_beta; // in m/s
-  double rigidity =
-      ion_gamma * ion_beta * ion_mass / ion_Q / hydroconst::clight_m_s;
-  double ring_dipole_E = ion_mass * ion_gamma * ion_beta * ion_beta / ion_Q /
-                         ring_dipole_rho; // electric field in dipole in V / m
+  double rigidity = ion_gamma * ion_beta * ion_mass / ion_Q / hydroconst::clight_m_s;
+  double ring_dipole_E =
+    ion_mass * ion_gamma * ion_beta * ion_beta / ion_Q / ring_dipole_rho; // electric field in dipole in V / m
   int RR_nmax = (int)sqrt(sqrt(pow(ion_Q, 3) * 5.142E11 / (9 * ring_dipole_E)));
 
   cout << endl;
   cout << " max n for RR from field ionization: " << RR_nmax << endl;
   cout << " max n ok? (y/n) .....................: ";
   cin >> answer;
-  if ((answer == 'N') || (answer == 'n')) {
+  if ((answer == 'N') || (answer == 'n'))
+    {
     cout << " Give max n for RR ...................: ";
     cin >> RR_nmax;
-  }
+    }
 
   cout << endl;
   cout << " RR enhancement factor: " << RR_enhancement_factor << endl;
   cout << " factor ok? (y/n) ....................: ";
   cin >> answer;
-  if ((answer == 'N') || (answer == 'n')) {
+  if ((answer == 'N') || (answer == 'n'))
+    {
     cout << " Give RR enhancement factor ..........: ";
     cin >> RR_enhancement_factor;
     ;
-  }
+    }
 
   //-------------------------------------------------------------------------
   // beam lifetime due to single and multiple scattering fromresidual gas
   double sum_msc = 0.0; // multiple scattering
   double sum_ssc = 0.0; // single scattering
-  for (int n = 1; n < Nelem; n++) {
+  for (int n = 1; n < Nelem; n++)
+    {
     if (gas_composition[n] < 1E-9)
       continue;
     double Zgas = int(n);
     // cout << n << " " << gas_composition[n] << endl;
-    double thetamin =
-        2.84E-6 * pow(Zgas, 1.0 / 3.0) / (ion_A * ion_beta * ion_gamma);
-    double t = hydroconst::pi * pow(1.5E-18 * Zgas * ion_Q / ion_A, 2.0) *
-               14.67 * pow(ring_acceptance, -2.0) * pow(ion_beta, -4.0);
-    sum_msc += t * atom_density * gas_composition[n] * ion_velocity *
-               log(ring_acceptance / thetamin);
+    double thetamin = 2.84E-6 * pow(Zgas, 1.0 / 3.0) / (ion_A * ion_beta * ion_gamma);
+    double t = hydroconst::pi * pow(1.5E-18 * Zgas * ion_Q / ion_A, 2.0) * 14.67 * pow(ring_acceptance, -2.0) *
+               pow(ion_beta, -4.0);
+    sum_msc += t * atom_density * gas_composition[n] * ion_velocity * log(ring_acceptance / thetamin);
     sum_ssc += t * atom_density * gas_composition[n] * ion_velocity / 3.67;
-  }
+    }
   double tmsc = 1.0 / sum_msc;
   double tssc = 1.0 / sum_ssc;
 
@@ -1138,21 +1139,20 @@ void beam_storage_time(void) {
   // beam lifetime due to electron capture in collisions with residual gas
   // particles see Schlachter et al. Phys. Rev. A, 27 (1983) 3372
   double sum_c = 0.0;
-  for (int n = 1; n < Nelem; n++) {
+  for (int n = 1; n < Nelem; n++)
+    {
     if (gas_composition[n] < 1E-9)
       continue;
     double Zgas = int(n);
     double keV_per_nucleon = 0.001 * ion_energy / ion_A;
-    double scaled_energy =
-        keV_per_nucleon * pow(ion_Q, -0.7) * pow(Zgas, -1.25);
+    double scaled_energy = keV_per_nucleon * pow(ion_Q, -0.7) * pow(Zgas, -1.25);
     double a1 = -0.037 * pow(scaled_energy, 2.2);
     double a2 = -2.44e-5 * pow(scaled_energy, 2.6);
-    double scaled_xsec =
-        1.1E-12 * pow(scaled_energy, -4.8) * (1.0 - exp(a1)) * (1.0 - exp(a2));
+    double scaled_xsec = 1.1E-12 * pow(scaled_energy, -4.8) * (1.0 - exp(a1)) * (1.0 - exp(a2));
     double xsec = scaled_xsec * sqrt(ion_Q) * pow(Zgas, -1.8); // in m^2
 
     sum_c += xsec * atom_density * gas_composition[n] * ion_velocity;
-  }
+    }
   double tc = 1.0 / sum_c;
 
   //-------------------------------------------------------------------------
@@ -1162,28 +1162,31 @@ void beam_storage_time(void) {
   const double alpha = hydroconst::alpha;     // fine-structure constant
   double v0 = alpha * hydroconst::clight_m_s; // Bohr velocity in m/s
   double sum_s = 1E-99;                       // to prevent division by zero
-  for (int n = 1; n < Nelem; n++) {
+  for (int n = 1; n < Nelem; n++)
+    {
     if (gas_composition[n] < 1E-9)
       continue;
     double Zgas = int(n);
     double sum = 0;
     double sum1 = 0;
-    for (int k = 1; k <= ion_N; k++) {
+    for (int k = 1; k <= ion_N; k++)
+      {
       if (ebind[k] < 1E-3)
         continue;
       sum += e0 / ebind[k];
       sum1 += sqrt(e0 / ebind[k]);
-    }
+      }
     double xsec = 0.0;
-    if (ion_Q >= Zgas) {
-      xsec = 4.0 * hydroconst::pi * pow(a0 * v0 / ion_velocity, 2) * Zgas *
-             (Zgas + 1.0) * sum;
-    } else {
-      xsec = hydroconst::pi * a0 * a0 * pow(Zgas, 2.0 / 3.0) * v0 /
-             ion_velocity * sum1;
-    }
+    if (ion_Q >= Zgas)
+      {
+      xsec = 4.0 * hydroconst::pi * pow(a0 * v0 / ion_velocity, 2) * Zgas * (Zgas + 1.0) * sum;
+      }
+    else
+      {
+      xsec = hydroconst::pi * a0 * a0 * pow(Zgas, 2.0 / 3.0) * v0 / ion_velocity * sum1;
+      }
     sum_s += xsec * atom_density * gas_composition[n] * ion_velocity;
-  }
+    }
   double ts = 1.0 / sum_s;
 
   //-------------------------------------------------------------------------
@@ -1191,21 +1194,16 @@ void beam_storage_time(void) {
 
   double electron_beam_radius = 0.5 * cathode_diameter * sqrt(expansion_factor);
   double electron_beam_area = hydroconst::pi * pow(electron_beam_radius, 2.0);
-  double electron_density =
-      electron_current /
-      (ion_velocity * electron_beam_area * hydroconst::e_As); // in m^-3
+  double electron_density = electron_current / (ion_velocity * electron_beam_area * hydroconst::e_As); // in m^-3
   double length_ratio = ring_circumference / cooler_length;
 
   // estimate for the space charge
   // cooling energy should be electron_energy - space_charge;
   // we should first estimate the electron energy and then calculate the space
   // charge here we just say that the electron is the cooling energy
-  double space_charge1 =
-      SpaceCharge(cooling_energy, electron_current,
-                  0.5 * tube_diameter / electron_beam_radius);
+  double space_charge1 = SpaceCharge(cooling_energy, electron_current, 0.5 * tube_diameter / electron_beam_radius);
   double space_charge2 =
-      SpaceCharge(cooling_energy + space_charge1, electron_current,
-                  0.5 * tube_diameter / electron_beam_radius);
+    SpaceCharge(cooling_energy + space_charge1, electron_current, 0.5 * tube_diameter / electron_beam_radius);
 
   /*
   // for alpha_rec and alpha_coll see EPAC 1988, page 962
@@ -1223,119 +1221,84 @@ void beam_storage_time(void) {
   // first find the lowest not fully occupied subshell and the number of
   // electrons therein
   int n_principal, n_sum = 0;
-  for (n_principal = 1; n_principal < ion_Z; n_principal++) {
+  for (n_principal = 1; n_principal < ion_Z; n_principal++)
+    {
     n_sum += 2 * n_principal * n_principal;
     if (n_sum > ion_N)
       break;
-  }
+    }
   double RR_nmin = n_principal; // lowest not fully occupied shell
   n_sum -= 2 * RR_nmin * RR_nmin;
   int l_orbital, l_sum = 0;
-  for (l_orbital = 0; l_orbital < RR_nmin; l_orbital++) {
+  for (l_orbital = 0; l_orbital < RR_nmin; l_orbital++)
+    {
     l_sum += 2 * (2 * l_orbital + 1);
     if (l_sum > (ion_N - n_sum))
       break;
-  }
+    }
   double RR_lmin = l_orbital; // lowest not fully occupied subshell
   l_sum -= 2 * (2 * RR_lmin + 1);
-  double RR_nele =
-      ion_N - n_sum -
-      l_sum; // number of electron in lowest not fully occupied subshell
+  double RR_nele = ion_N - n_sum - l_sum; // number of electron in lowest not fully occupied subshell
   double alphaRRscl = 1.0E-6 * RR_enhancement_factor *
-                      alpharrscl_cooler(1.0e-6, longitudinal_temperature,
-                                        transverse_temperature, ion_Q, RR_nmin,
+                      alpharrscl_cooler(1.0e-6, longitudinal_temperature, transverse_temperature, ion_Q, RR_nmin,
                                         RR_nmax, RR_lmin, RR_nele);
   double trec = length_ratio / (electron_density * alphaRRscl);
 
   // sums of all lifetime limiting processes
-  double tecool = 1.0 / (sum_s + sum_ssc + sum_c +
-                         1.0 / trec); //+1.0/tcoll); // with ecool (no multiple
-                                      //scattering in cooled beam)
-  double tring = 1.0 / (sum_s + sum_ssc + sum_msc + sum_c); // without ecool
+  double tecool = 1.0 / (sum_s + sum_ssc + sum_c + 1.0 / trec); //+1.0/tcoll); // with ecool (no multiple
+                                                                // scattering in cooled beam)
+  double tring = 1.0 / (sum_s + sum_ssc + sum_msc + sum_c);     // without ecool
 
   cout << endl;
-  cout << " ion mass in u ...................................: " << ion_A
-       << endl;
-  cout << " ion nuclear charge ..............................: " << ion_Z
-       << endl;
-  cout << " ion charge state ................................: " << ion_Q
-       << endl;
-  cout << " beam energy in MeV ..............................: "
-       << ion_energy * 1E-6 << endl;
-  cout << " beam energy in MeV/u ............................: "
-       << ion_energy * 1E-6 / ion_A << endl;
-  cout << " beam beta .......................................: " << ion_beta
-       << endl;
-  cout << " beam rigidity in T m.............................: " << rigidity
-       << endl;
-  cout << " ring circumference in m .........................: "
-       << ring_circumference << endl;
-  cout << " ring acceptance in mrad .........................: "
-       << 1000.0 * ring_acceptance << endl;
-  cout << " ring temperature in °C ..........................: "
-       << ring_temperature - 273.16 << endl;
-  cout << " ring vacuum pressure in mbar ....................: "
-       << ring_pressure * 0.01 << endl;
-  cout << " residual gas density in m^-3 ....................: "
-       << 0.5 * atom_density << endl; // factor 0.5 for 2-atomic molecules
+  cout << " ion mass in u ...................................: " << ion_A << endl;
+  cout << " ion nuclear charge ..............................: " << ion_Z << endl;
+  cout << " ion charge state ................................: " << ion_Q << endl;
+  cout << " beam energy in MeV ..............................: " << ion_energy * 1E-6 << endl;
+  cout << " beam energy in MeV/u ............................: " << ion_energy * 1E-6 / ion_A << endl;
+  cout << " beam beta .......................................: " << ion_beta << endl;
+  cout << " beam rigidity in T m.............................: " << rigidity << endl;
+  cout << " ring circumference in m .........................: " << ring_circumference << endl;
+  cout << " ring acceptance in mrad .........................: " << 1000.0 * ring_acceptance << endl;
+  cout << " ring temperature in °C ..........................: " << ring_temperature - 273.16 << endl;
+  cout << " ring vacuum pressure in mbar ....................: " << ring_pressure * 0.01 << endl;
+  cout << " residual gas density in m^-3 ....................: " << 0.5 * atom_density
+       << endl; // factor 0.5 for 2-atomic molecules
   cout << " residual gas composition " << endl;
   cout << "  Z   %" << endl;
-  for (int n = 1; n < Nelem; n++) {
+  for (int n = 1; n < Nelem; n++)
+    {
     if (gas_composition[n] < 1E-9)
       continue;
-    cout << " " << setw(2) << n << "  " << setw(5) << 100 * gas_composition[n]
-         << endl;
-  }
-  cout << " cooler length in m ..............................: "
-       << cooler_length << endl;
-  cout << " electron current in A ...........................: "
-       << electron_current << endl;
-  cout << " magnetic expansion factor .......................: "
-       << expansion_factor << endl;
-  cout << " electron-beam diameter in mm ....................: "
-       << 2000.0 * electron_beam_radius << endl;
-  cout << " electron density in cm^-3 .......................: "
-       << 1.0E-6 * electron_density << endl;
-  cout << " cooler cathode temperature in meV ...............: "
-       << 1000.0 * cathode_temperature << endl;
-  cout << " cooling energy in eV ............................: "
-       << cooling_energy << endl;
-  cout << " space_charge (0th iteration) in eV ..............: "
-       << space_charge1 << endl;
-  cout << " space_charge (1st iteration) in eV ..............: "
-       << space_charge2 << endl;
+    cout << " " << setw(2) << n << "  " << setw(5) << 100 * gas_composition[n] << endl;
+    }
+  cout << " cooler length in m ..............................: " << cooler_length << endl;
+  cout << " electron current in A ...........................: " << electron_current << endl;
+  cout << " magnetic expansion factor .......................: " << expansion_factor << endl;
+  cout << " electron-beam diameter in mm ....................: " << 2000.0 * electron_beam_radius << endl;
+  cout << " electron density in cm^-3 .......................: " << 1.0E-6 * electron_density << endl;
+  cout << " cooler cathode temperature in meV ...............: " << 1000.0 * cathode_temperature << endl;
+  cout << " cooling energy in eV ............................: " << cooling_energy << endl;
+  cout << " space_charge (0th iteration) in eV ..............: " << space_charge1 << endl;
+  cout << " space_charge (1st iteration) in eV ..............: " << space_charge2 << endl;
 
-  cout << " transverse temperature in meV ...................: "
-       << 1000.0 * transverse_temperature << endl;
-  cout << " longitudinal temperature in meV .................: "
-       << 1000.0 * longitudinal_temperature << endl;
-  cout << " RR nmin .........................................: " << RR_nmin
-       << endl;
-  cout << " RR lmin .........................................: " << RR_lmin
-       << endl;
-  cout << " RR nele [no. electrons in subshell (nmin,lmin)] .: " << RR_nele
-       << endl;
-  cout << " RR nmax .........................................: " << RR_nmax
-       << endl;
-  cout << " RR enhancement factor ...........................: "
-       << RR_enhancement_factor << endl;
-  cout << " RR alpha in cm^3 s^-1 ...........................: "
-       << alphaRRscl * 1.0E6 << endl;
+  cout << " transverse temperature in meV ...................: " << 1000.0 * transverse_temperature << endl;
+  cout << " longitudinal temperature in meV .................: " << 1000.0 * longitudinal_temperature << endl;
+  cout << " RR nmin .........................................: " << RR_nmin << endl;
+  cout << " RR lmin .........................................: " << RR_lmin << endl;
+  cout << " RR nele [no. electrons in subshell (nmin,lmin)] .: " << RR_nele << endl;
+  cout << " RR nmax .........................................: " << RR_nmax << endl;
+  cout << " RR enhancement factor ...........................: " << RR_enhancement_factor << endl;
+  cout << " RR alpha in cm^3 s^-1 ...........................: " << alphaRRscl * 1.0E6 << endl;
   cout << endl;
-  cout << " beam lifetime due to multiple scattering in s ...: " << tmsc
-       << endl;
-  cout << " beam lifetime due to single scattering in s .....: " << tssc
-       << endl;
+  cout << " beam lifetime due to multiple scattering in s ...: " << tmsc << endl;
+  cout << " beam lifetime due to single scattering in s .....: " << tssc << endl;
   cout << " beam lifetime due to charge capture in s ........: " << tc << endl;
   cout << " beam lifetime due to stripping in s .............: " << ts << endl;
-  cout << " beam lifetime due to recombination in cooler in s: " << trec
-       << endl;
+  cout << " beam lifetime due to recombination in cooler in s: " << trec << endl;
   // cout << " beam lifetime due to collisions in cooler in s ..: " << tcoll <<
   // endl << endl;
-  cout << " beam lifetime with electron cooling in s ........: " << tecool
-       << endl;
-  cout << " beam lifetime without electron cooling in s .....: " << tring
-       << endl;
+  cout << " beam lifetime with electron cooling in s ........: " << tecool << endl;
+  cout << " beam lifetime without electron cooling in s .....: " << tring << endl;
   cout << endl;
 
   // detector count rates
@@ -1345,23 +1308,17 @@ void beam_storage_time(void) {
   cin >> Nion;
   cout << endl;
   */
-  double rate_rec_cooler = Nion * electron_density * alphaRRscl *
-                           (1.0 - ion_beta * ion_beta) * cooler_length /
-                           ring_circumference;
+  double rate_rec_cooler =
+    Nion * electron_density * alphaRRscl * (1.0 - ion_beta * ion_beta) * cooler_length / ring_circumference;
   double rate_rec_gas = sum_c * Nion * straight_section / ring_circumference;
   double rate_ion_gas = sum_s * Nion * straight_section / ring_circumference;
   cout << " detector count rates for 1E6 stored ions and a residual gas "
           "pressure of "
        << ring_pressure * 0.01 << " mbar: " << endl
        << endl;
-  cout << "       recombination detector from ecool (Hz) ....: "
-       << rate_rec_cooler << endl;
-  cout << "     recombination detector from res.gas (Hz) ....: " << rate_rec_gas
-       << endl;
-  cout << "    total rate on recombination detector (Hz) ....: "
-       << rate_rec_gas + rate_rec_cooler << endl
-       << endl;
-  cout << "        ionization detector from res.gas (Hz) ....: " << rate_ion_gas
-       << endl;
+  cout << "       recombination detector from ecool (Hz) ....: " << rate_rec_cooler << endl;
+  cout << "     recombination detector from res.gas (Hz) ....: " << rate_rec_gas << endl;
+  cout << "    total rate on recombination detector (Hz) ....: " << rate_rec_gas + rate_rec_cooler << endl << endl;
+  cout << "        ionization detector from res.gas (Hz) ....: " << rate_ion_gas << endl;
   cout << endl;
-}
+  }

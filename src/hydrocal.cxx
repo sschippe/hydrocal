@@ -75,9 +75,11 @@ using namespace std;
  * </ol>
  */
 
-void math_group(void) {
+void math_group(void)
+  {
   int i = 1, choice = 0;
-  do {
+  do
+    {
     printf("\n\n Mathematical functions group: \n\n");
     printf(" 1) basic mathematical functions\n");
     printf(" 2) Clebsch Gordan coefficient\n");
@@ -89,39 +91,40 @@ void math_group(void) {
   error:
     printf("\n Make your choice (0 quits)                : ");
     choice = read_menu_choice();
-    switch (choice) {
-    case 0:
-      i = 0;
-      break;
-    case 1:
-      printf("\n");
-      TestMath();
-      break;
-    case 2:
-      printf("\n");
-      testCG();
-      break;
-    case 3:
-      printf("\n");
-      test3J();
-      break;
-    case 4:
-      printf("\n");
-      test6J();
-      break;
-    case 5:
-      printf("\n");
-      test9J();
-      break;
-    case 6:
-      printf("\n");
-      StarkCG();
-      break;
-    default:
-      goto error;
-    }
-  } while (i);
-}
+    switch (choice)
+      {
+      case 0:
+        i = 0;
+        break;
+      case 1:
+        printf("\n");
+        TestMath();
+        break;
+      case 2:
+        printf("\n");
+        testCG();
+        break;
+      case 3:
+        printf("\n");
+        test3J();
+        break;
+      case 4:
+        printf("\n");
+        test6J();
+        break;
+      case 5:
+        printf("\n");
+        test9J();
+        break;
+      case 6:
+        printf("\n");
+        StarkCG();
+        break;
+      default:
+        goto error;
+      }
+    } while (i);
+  }
 
 /////////////////////////////////////////////////////////////////////////////
 /**
@@ -136,9 +139,11 @@ void math_group(void) {
  * </ol>
  */
 
-void dipole_group(void) {
+void dipole_group(void)
+  {
   int i = 1, choice = 0;
-  do {
+  do
+    {
     printf("\n\n Hydrogenic dipole transition group: \n\n");
     printf(" 1) bound-bound oscillator strength\n");
     printf(" 2) bound-continuum oscillator strength\n");
@@ -149,35 +154,36 @@ void dipole_group(void) {
   error:
     printf("\n Make your choice (0 quits)                : ");
     choice = read_menu_choice();
-    switch (choice) {
-    case 0:
-      i = 0;
-      break;
-    case 1:
-      printf("\n");
-      testOsciBB();
-      break;
-    case 2:
-      printf("\n");
-      testOsciBC();
-      break;
-    case 3:
-      printf("\n");
-      testLifetime();
-      break;
-    case 4:
-      printf("\n");
-      testStrength();
-      break;
-    case 5:
-      printf("\n");
-      testDiracLifetime();
-      break;
-    default:
-      goto error;
-    }
-  } while (i);
-}
+    switch (choice)
+      {
+      case 0:
+        i = 0;
+        break;
+      case 1:
+        printf("\n");
+        testOsciBB();
+        break;
+      case 2:
+        printf("\n");
+        testOsciBC();
+        break;
+      case 3:
+        printf("\n");
+        testLifetime();
+        break;
+      case 4:
+        printf("\n");
+        testStrength();
+        break;
+      case 5:
+        printf("\n");
+        testDiracLifetime();
+        break;
+      default:
+        goto error;
+      }
+    } while (i);
+  }
 
 /////////////////////////////////////////////////////////////////////////////
 /**
@@ -189,9 +195,11 @@ void dipole_group(void) {
  * </ol>
  */
 
-void polari_group(void) {
+void polari_group(void)
+  {
   int i = 1, choice = 0;
-  do {
+  do
+    {
     printf("\n\n Polarization group: \n\n");
     printf(" 1) hyperfine splittings\n");
     printf(" 2) depolarization factor\n");
@@ -200,27 +208,28 @@ void polari_group(void) {
   error:
     printf("\n Make your choice (0 quits)                : ");
     choice = read_menu_choice();
-    switch (choice) {
-    case 0:
-      i = 0;
-      break;
-    case 1:
-      printf("\n");
-      testHF();
-      break;
-    case 2:
-      printf("\n");
-      testDepol();
-      break;
-    case 3:
-      printf("\n");
-      testPol();
-      break;
-    default:
-      goto error;
-    }
-  } while (i);
-}
+    switch (choice)
+      {
+      case 0:
+        i = 0;
+        break;
+      case 1:
+        printf("\n");
+        testHF();
+        break;
+      case 2:
+        printf("\n");
+        testDepol();
+        break;
+      case 3:
+        printf("\n");
+        testPol();
+        break;
+      default:
+        goto error;
+      }
+    } while (i);
+  }
 
 /////////////////////////////////////////////////////////////////////////////
 /**
@@ -235,9 +244,11 @@ void polari_group(void) {
  * </ol>
  */
 
-void fieldion_group(void) {
+void fieldion_group(void)
+  {
   int i = 1, choice = 0;
-  do {
+  do
+    {
     printf("\n\n Field ionization group: \n\n");
     printf(" 1) highest n contributing to RR (ngamma)\n");
     printf(" 2) field ionisation rates and survival probabilities");
@@ -249,39 +260,40 @@ void fieldion_group(void) {
   error:
     printf("\n Make your choice (0 quits)                : ");
     choice = read_menu_choice();
-    switch (choice) {
-    case 0:
-      i = 0;
-      break;
-    case 1:
-      printf("\n");
-      ngamma(); // CoolerFractions.cxx
-      break;
-    case 2:
-      printf("\n");
-      testFI(); // fieldion.cxx
-      break;
-    case 3:
-      printf("\n");
-      fractionTable(0); // CoolerFractions.cxx
-      break;
-    case 4:
-      printf("\n");
-      FIhydrogen(); // fieldion2.cxx
-      break;
-    case 5:
-      printf("\n");
-      setup_batch(); // CoolerFractions.cxx
-      break;
-    case 6:
-      printf("\n");
-      fractionTable(1); // CoolerFractions.cxx
-      break;
-    default:
-      goto error;
-    }
-  } while (i);
-}
+    switch (choice)
+      {
+      case 0:
+        i = 0;
+        break;
+      case 1:
+        printf("\n");
+        ngamma(); // CoolerFractions.cxx
+        break;
+      case 2:
+        printf("\n");
+        testFI(); // fieldion.cxx
+        break;
+      case 3:
+        printf("\n");
+        fractionTable(0); // CoolerFractions.cxx
+        break;
+      case 4:
+        printf("\n");
+        FIhydrogen(); // fieldion2.cxx
+        break;
+      case 5:
+        printf("\n");
+        setup_batch(); // CoolerFractions.cxx
+        break;
+      case 6:
+        printf("\n");
+        fractionTable(1); // CoolerFractions.cxx
+        break;
+      default:
+        goto error;
+      }
+    } while (i);
+  }
 
 /////////////////////////////////////////////////////////////////////////////
 /**
@@ -295,9 +307,11 @@ void fieldion_group(void) {
  * </ol>
  */
 
-void RRxsec_group(void) {
+void RRxsec_group(void)
+  {
   int i = 1, choice = 0;
-  do {
+  do
+    {
     printf("\n\n RR cross sections group: \n\n");
     printf(" 1) RR cross sections\n");
     printf(" 2) Stobbe correction factors\n");
@@ -306,27 +320,28 @@ void RRxsec_group(void) {
   error:
     printf("\n Make your choice (0 quits)                : ");
     choice = read_menu_choice();
-    switch (choice) {
-    case 0:
-      i = 0;
-      break;
-    case 1:
-      printf("\n");
-      calc_sigmaRR();
-      break;
-    case 2:
-      printf("\n");
-      calc_stobbe();
-      break;
-    case 3:
-      printf("\n");
-      calc_spectrum(); // RRphotons.cxx
-      break;
-    default:
-      goto error;
-    }
-  } while (i);
-}
+    switch (choice)
+      {
+      case 0:
+        i = 0;
+        break;
+      case 1:
+        printf("\n");
+        calc_sigmaRR();
+        break;
+      case 2:
+        printf("\n");
+        calc_stobbe();
+        break;
+      case 3:
+        printf("\n");
+        calc_spectrum(); // RRphotons.cxx
+        break;
+      default:
+        goto error;
+      }
+    } while (i);
+  }
 
 /////////////////////////////////////////////////////////////////////////////
 /**
@@ -348,9 +363,11 @@ void RRxsec_group(void) {
  * </ol>
  */
 
-void ratecoeff_group(void) {
+void ratecoeff_group(void)
+  {
   int i = 1, choice = 0;
-  do {
+  do
+    {
     printf("\n\n RR and DR rate coefficients group: \n\n");
     printf(" Merged-beams experiments:\n");
     printf(" 1) Merged-beams rate coeff. from theoretical cross sections\n");
@@ -369,49 +386,50 @@ void ratecoeff_group(void) {
   error:
     printf("\n Make your choice (0 quits)                : ");
     choice = read_menu_choice();
-    switch (choice) {
-    case 0:
-      i = 0;
-      break;
-    case 1:
-      printf("\n");
-      calc_alpha(1); // RRDRratecoeff.cxx
-      break;
-    case 2:
-      printf("\n");
-      CoolerMonteCarlo(); // CoolerMonteCarlo.cxx
-      break;
-    case 3:
-      printf("\n");
-      CoolerDeconvolve(); // CoolerDeconvolve.cxx
-      break;
-    case 4:
-      printf("\n");
-      calc_alpha(2); // RRDRratecoeff.cxx
-      break;
-    case 5:
-      printf("\n");
-      RRDRconvolve_PlasmaRateCoeff(); // RRDRconvolve.cxx
-      break;
-    case 6:
+    switch (choice)
       {
-	string adfname; 
-	printf("\n  Give name of ADAS ADF09 file: ");
-	cin >> adfname;
-	ADASadf09 *adas = new ADASadf09(adfname);
-	adas -> write_ratecoef();
-	delete adas;
+      case 0:
+        i = 0;
+        break;
+      case 1:
+        printf("\n");
+        calc_alpha(1); // RRDRratecoeff.cxx
+        break;
+      case 2:
+        printf("\n");
+        CoolerMonteCarlo(); // CoolerMonteCarlo.cxx
+        break;
+      case 3:
+        printf("\n");
+        CoolerDeconvolve(); // CoolerDeconvolve.cxx
+        break;
+      case 4:
+        printf("\n");
+        calc_alpha(2); // RRDRratecoeff.cxx
+        break;
+      case 5:
+        printf("\n");
+        RRDRconvolve_PlasmaRateCoeff(); // RRDRconvolve.cxx
+        break;
+      case 6:
+        {
+        string adfname;
+        printf("\n  Give name of ADAS ADF09 file: ");
+        cin >> adfname;
+        ADASadf09 *adas = new ADASadf09(adfname);
+        adas->write_ratecoef();
+        delete adas;
+        }
+        break;
+      case 7:
+        printf("\n");
+        test_fele(); // fele.cxxw
+        break;
+      default:
+        goto error;
       }
-      break;
-    case 7:
-      printf("\n");
-      test_fele(); // fele.cxxw
-      break;
-    default:
-      goto error;
-    }
-  } while (i);
-}
+    } while (i);
+  }
 
 /////////////////////////////////////////////////////////////////////////////
 /**
@@ -424,9 +442,11 @@ void ratecoeff_group(void) {
  * </ol>
  */
 
-void modelspe_group(void) {
+void modelspe_group(void)
+  {
   int i = 1, choice = 0;
-  do {
+  do
+    {
     printf("\n\n DR Model spectrum group: \n\n");
     printf(" 1) Resonance energies of a Rydberg series\n");
     printf(" 2) DR model spectrum\n");
@@ -436,31 +456,32 @@ void modelspe_group(void) {
   error:
     printf("\n Make your choice (0 quits)                : ");
     choice = read_menu_choice();
-    switch (choice) {
-    case 0:
-      i = 0;
-      break;
-    case 1:
-      printf("\n");
-      rydbergseries();
-      break;
-    case 2:
-      printf("\n");
-      calcdr();
-      break;
-    case 3:
-      printf("\n");
-      CalcminField(); // Stark.cxx
-      break;
-    case 4:
-      printf("\n");
-      HyperfineDR();
-      break;
-    default:
-      goto error;
-    }
-  } while (i);
-}
+    switch (choice)
+      {
+      case 0:
+        i = 0;
+        break;
+      case 1:
+        printf("\n");
+        rydbergseries();
+        break;
+      case 2:
+        printf("\n");
+        calcdr();
+        break;
+      case 3:
+        printf("\n");
+        CalcminField(); // Stark.cxx
+        break;
+      case 4:
+        printf("\n");
+        HyperfineDR();
+        break;
+      default:
+        goto error;
+      }
+    } while (i);
+  }
 
 /////////////////////////////////////////////////////////////////////////////
 /**
@@ -479,9 +500,11 @@ void modelspe_group(void) {
  * <li>sum of peaks (peak parameters, calls #sum_of_peaks)</li>
  * </ol>
  */
-void convolution_group(void) {
+void convolution_group(void)
+  {
   int i = 1, choice = 0;
-  do {
+  do
+    {
     printf("\n\n Convolution group: \n\n");
     printf(" Rate coefficients:\n");
     printf(" 1) Merged-beams rate coeff. from theoretical cross sections\n");
@@ -498,39 +521,40 @@ void convolution_group(void) {
   error:
     printf("\n Make your choice (0 quits)                : ");
     choice = read_menu_choice();
-    switch (choice) {
-    case 0:
-      i = 0;
-      break;
-    case 1:
-      printf("\n");
-      calc_alpha(1); // RRDRratecoeff.cxx
-      break;
-    case 2:
-      printf("\n");
-      calc_alpha(2); // RRDRratecoeff.cxx
-      break;
-    case 3:
-      printf("\n");
-      RRDRconvolve_PlasmaRateCoeff(); // RRDRconvolve.cxx
-      break;
-    case 4:
-      printf("\n");
-      RRDRconvolve_MBrateCoeff(1); // RRDRconvolve.cxx
-      break;
-    case 5:
-      printf("\n");
-      RRDRconvolve_MBrateCoeff(2); // RRDRconvolve.cxx
-      break;
-    case 6:
-      printf("\n");
-      sum_of_peaks(); // peakfunctions.cxx
-      break;
-    default:
-      goto error;
-    }
-  } while (i);
-}
+    switch (choice)
+      {
+      case 0:
+        i = 0;
+        break;
+      case 1:
+        printf("\n");
+        calc_alpha(1); // RRDRratecoeff.cxx
+        break;
+      case 2:
+        printf("\n");
+        calc_alpha(2); // RRDRratecoeff.cxx
+        break;
+      case 3:
+        printf("\n");
+        RRDRconvolve_PlasmaRateCoeff(); // RRDRconvolve.cxx
+        break;
+      case 4:
+        printf("\n");
+        RRDRconvolve_MBrateCoeff(1); // RRDRconvolve.cxx
+        break;
+      case 5:
+        printf("\n");
+        RRDRconvolve_MBrateCoeff(2); // RRDRconvolve.cxx
+        break;
+      case 6:
+        printf("\n");
+        sum_of_peaks(); // peakfunctions.cxx
+        break;
+      default:
+        goto error;
+      }
+    } while (i);
+  }
 
 /////////////////////////////////////////////////////////////////////////////
 /**
@@ -545,12 +569,13 @@ void convolution_group(void) {
  * <li>Burgess formula for PI cross sections (calls #BurgessPIxsec)</li>
  * </ol>
  */
-void photoionization_group(void) {
+void photoionization_group(void)
+  {
   int i = 1, choice = 0;
-  do {
+  do
+    {
     printf("\n\n Photoionization group: \n\n");
-    printf(
-        " 1) Monte-Carlo simulation of molecular breakup in the PIPE setup\n");
+    printf(" 1) Monte-Carlo simulation of molecular breakup in the PIPE setup\n");
     printf(" 2) Franck-Condon factors for harmonic and Morse potentials\n");
     printf(" 3) Photoionization cross sections from TOPbase\n");
     printf(" 4) PI cross sections (Burgess formula)\n");
@@ -558,31 +583,32 @@ void photoionization_group(void) {
   error:
     printf("\n Make your choice (0 quits)                : ");
     choice = read_menu_choice();
-    switch (choice) {
-    case 0:
-      i = 0;
-      break;
-    case 1:
-      printf("\n");
-      PIPE_MonteCarlo(); // PIPE-MonteCarlo.cxx
-      break;
-    case 2:
-      printf("\n");
-      FranckCondon(); // FranckCondon.cxx
-      break;
-    case 3:
-      printf("\n");
-      convolve_TOPbase_PI(); // TOPbase.cxx
-      break;
-    case 4:
-      printf("\n");
-      BurgessPIxsec(); // burgess.cxx
-      break;
-    default:
-      goto error;
-    }
-  } while (i);
-}
+    switch (choice)
+      {
+      case 0:
+        i = 0;
+        break;
+      case 1:
+        printf("\n");
+        PIPE_MonteCarlo(); // PIPE-MonteCarlo.cxx
+        break;
+      case 2:
+        printf("\n");
+        FranckCondon(); // FranckCondon.cxx
+        break;
+      case 3:
+        printf("\n");
+        convolve_TOPbase_PI(); // TOPbase.cxx
+        break;
+      case 4:
+        printf("\n");
+        BurgessPIxsec(); // burgess.cxx
+        break;
+      default:
+        goto error;
+      }
+    } while (i);
+  }
 
 /////////////////////////////////////////////////////////////////////////////
 /**
@@ -595,9 +621,11 @@ void photoionization_group(void) {
  * <li>meta cascade from autostructure oic file (calls #MetaCascadeAS)</li>
  * </ol>
  */
-void ionbeam_group(void) {
+void ionbeam_group(void)
+  {
   int i = 1, choice = 0;
-  do {
+  do
+    {
     printf("\n\n Ion beam group: \n\n");
     printf(" 1) Relativistic transformation for merged beams\n");
     printf(" 2) Bethe Bloch stopping power and ion ranges\n");
@@ -608,36 +636,37 @@ void ionbeam_group(void) {
   error:
     printf("\n Make your choice (0 quits)                : ");
     choice = read_menu_choice();
-    switch (choice) {
-    case 0:
-      i = 0;
-      break;
-    case 1:
-      printf("\n");
-      kinema(); // kinema.cxx
-      break;
-    case 2:
-      printf("\n");
-      BetheBloch(); // BetheBloch.cxx
-      break;
-    case 3:
-      printf("\n");
-      stripping(); // stripping.cxx
-      break;
-    case 4:
-      printf("\n");
-      beam_storage_time(); // storagetime.cxx
-      break;
-    case 5:
-      printf("\n");
-      LevelPopulations(); // LevelPopulations.cxx
-      break;
-    default:
-      goto error;
-    }
+    switch (choice)
+      {
+      case 0:
+        i = 0;
+        break;
+      case 1:
+        printf("\n");
+        kinema(); // kinema.cxx
+        break;
+      case 2:
+        printf("\n");
+        BetheBloch(); // BetheBloch.cxx
+        break;
+      case 3:
+        printf("\n");
+        stripping(); // stripping.cxx
+        break;
+      case 4:
+        printf("\n");
+        beam_storage_time(); // storagetime.cxx
+        break;
+      case 5:
+        printf("\n");
+        LevelPopulations(); // LevelPopulations.cxx
+        break;
+      default:
+        goto error;
+      }
     choice = 0;
-  } while (i);
-}
+    } while (i);
+  }
 
 /////////////////////////////////////////////////////////////////////////////
 /**
@@ -647,9 +676,11 @@ void ionbeam_group(void) {
  * <li>reading and processing of autostructure data (calls #TestAutosO1)</li>
  * </ol>
  */
-void miscellaneus_group(void) {
+void miscellaneus_group(void)
+  {
   int i = 1, choice = 0;
-  do {
+  do
+    {
     int ret_val = 0;
     printf("\n\n Miscellaneous group: \n\n");
     printf(" 1) Weizsaecker mass formula\n");
@@ -659,41 +690,43 @@ void miscellaneus_group(void) {
   error:
     printf("\n Make your choice (0 quits)                : ");
     choice = read_menu_choice();
-    switch (choice) {
-    case 0:
-      i = 0;
-      break;
-    case 1:
-      printf("\n");
-      TestWeizmass(); // kinema.cxx
-      break;
-    case 2:
-      printf("\n");
-      TestAutosO1();
-      break;
-    case 3:
-      printf("\n");
-      while (ret_val != 3) {
-        ret_val = STRZ::ConvertStrzDataFile();
+    switch (choice)
+      {
+      case 0:
+        i = 0;
+        break;
+      case 1:
+        printf("\n");
+        TestWeizmass(); // kinema.cxx
+        break;
+      case 2:
+        printf("\n");
+        TestAutosO1();
+        break;
+      case 3:
+        printf("\n");
+        while (ret_val != 3)
+          {
+          ret_val = STRZ::ConvertStrzDataFile();
+          }
+        break;
+      default:
+        goto error;
       }
-      break;
-    default:
-      goto error;
-    }
     choice = 0;
-  } while (i);
-}
+    } while (i);
+  }
 
 /////////////////////////////////////////////////////////////////////////////
 /**
  * the main program from where the above menues can be accessed
  */
-int main(void) {
+int main(void)
+  {
   int i = 1, choice = 0;
   hydrocal_install_stdin_guard(); // end of input ends the program
   printf(" **************************************************************\n");
-  printf(" *  hydrocal %s, revision %-15s           *\n", HYDROCAL_VERSION,
-         HYDROCAL_REVISION);
+  printf(" *  hydrocal %s, revision %-15s           *\n", HYDROCAL_VERSION, HYDROCAL_REVISION);
   printf(" *                                                            *\n");
   printf(" *         Compilation of hydrogenic atomic structure         *\n");
   printf(" *               and other useful calculations                *\n");
@@ -708,7 +741,8 @@ int main(void) {
   printf(" *            e-mail: stefan.schippers@uni-giessen.de         *\n");
   printf(" **************************************************************\n");
 
-  do {
+  do
+    {
     printf("\n\n Calculate what ? \n\n");
     printf(" 1) mathematical functions and 3n-j symbols\n");
     printf(" 2) hydrogenic dipole transitions\n");
@@ -724,60 +758,61 @@ int main(void) {
   error:
     printf("\n Make your choice (0 quits )               : ");
     choice = read_menu_choice();
-    switch (choice) {
-    case 0:
-      i = 0;
-      break;
-    case 1:
-      printf("\n");
-      math_group();
-      break;
-    case 2:
-      printf("\n");
-      dipole_group();
-      break;
-    case 3:
-      printf("\n");
-      polari_group();
-      break;
-    case 4:
-      printf("\n");
-      fieldion_group();
-      break;
-    case 5:
-      printf("\n");
-      RRxsec_group();
-      break;
-    case 6:
-      printf("\n");
-      ratecoeff_group();
-      break;
-    case 7:
-      printf("\n");
-      modelspe_group();
-      break;
-    case 8:
-      printf("\n");
-      convolution_group();
-      break;
-    case 9:
-      printf("\n");
-      photoionization_group();
-      break;
-    case 10:
-      printf("\n");
-      ionbeam_group();
-      break;
-    case 11:
-      printf("\n");
-      miscellaneus_group();
-      break;
-    default:
-      goto error;
-    }
+    switch (choice)
+      {
+      case 0:
+        i = 0;
+        break;
+      case 1:
+        printf("\n");
+        math_group();
+        break;
+      case 2:
+        printf("\n");
+        dipole_group();
+        break;
+      case 3:
+        printf("\n");
+        polari_group();
+        break;
+      case 4:
+        printf("\n");
+        fieldion_group();
+        break;
+      case 5:
+        printf("\n");
+        RRxsec_group();
+        break;
+      case 6:
+        printf("\n");
+        ratecoeff_group();
+        break;
+      case 7:
+        printf("\n");
+        modelspe_group();
+        break;
+      case 8:
+        printf("\n");
+        convolution_group();
+        break;
+      case 9:
+        printf("\n");
+        photoionization_group();
+        break;
+      case 10:
+        printf("\n");
+        ionbeam_group();
+        break;
+      case 11:
+        printf("\n");
+        miscellaneus_group();
+        break;
+      default:
+        goto error;
+      }
     choice = 0;
-  } while (i);
+    } while (i);
   printf("\n");
   printf("\n");
   return 1;
-}
+  }

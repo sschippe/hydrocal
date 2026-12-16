@@ -44,7 +44,8 @@ using namespace std;
  * @param Rbbp on exit, array of matrix elements for l -> l+1
  * @param Rbbm on exit, array of matrix elements for l -> l-1
  */
-void CalcRbb(int n1, int n2, vector<double> &Rbbp, vector<double> &Rbbm) {
+void CalcRbb(int n1, int n2, vector<double> &Rbbp, vector<double> &Rbbm)
+  {
   // start value
   int nm = n1 - n2;
   int np = n1 + n2;
@@ -57,13 +58,14 @@ void CalcRbb(int n1, int n2, vector<double> &Rbbp, vector<double> &Rbbm) {
   if (nm == 1)
     fac *= nn2;
 
-  for (int n = 0; n <= nm; n++) {
+  for (int n = 0; n <= nm; n++)
+    {
     if ((n >= 2) && (n < nm))
       fac *= xm / sqrt(double(n));
     int nii = n + n22;
     if ((nii >= n22) && (nii <= np))
       fac *= xp * sqrt(double(nii));
-  }
+    }
   for (int n = 2; n < n22; n++)
     fac *= xp;
   Rbbm[n2] = fac;
@@ -71,7 +73,8 @@ void CalcRbb(int n1, int n2, vector<double> &Rbbp, vector<double> &Rbbm) {
 
   // recursion
   double a, ap, am;
-  for (int l = n2 - 1; l >= 0; l--) {
+  for (int l = n2 - 1; l >= 0; l--)
+    {
     int l1 = l + 1;
     a = 2 * sqrt(double((n2 + l) * (n2 - l))) / double(n2);
     am = (2 * l + 1) * sqrt(double((n1 + l1) * (n1 - l1))) / double(n1 * l1);
@@ -81,8 +84,8 @@ void CalcRbb(int n1, int n2, vector<double> &Rbbp, vector<double> &Rbbm) {
     am = sqrt(double((n1 + l1) * (n1 - l1))) / double(n1 * l1);
     ap = (2 * l + 1) * sqrt(double((n2 + l1) * (n2 - l1))) / double(n2 * l1);
     Rbbp[l] = (am * Rbbm[l1] + ap * Rbbp[l1]) / a;
+    }
   }
-}
 
 //------------------------------------------------------------------------------------------------------
 /**
@@ -94,7 +97,8 @@ void CalcRbb(int n1, int n2, vector<double> &Rbbp, vector<double> &Rbbm) {
  * @param Rbcp on exit, array of matrix elements for l -> l+1
  * @param Rbcm on exit, array of matrix elements for l -> l-1
  */
-void CalcRbc(double k, int n2, vector<double> &Rbcp, vector<double> &Rbcm) {
+void CalcRbc(double k, int n2, vector<double> &Rbcp, vector<double> &Rbcm)
+  {
   // start values
   int n;
   double ksqr = k * k;
@@ -113,7 +117,8 @@ void CalcRbc(double k, int n2, vector<double> &Rbcp, vector<double> &Rbcm) {
 
   // recursion
   double a, ap, am;
-  for (int l = n2 - 1; l >= 0; l--) {
+  for (int l = n2 - 1; l >= 0; l--)
+    {
     int l1 = l + 1;
     a = 2 * sqrt(double((n2 + l) * (n2 - l))) / double(n2);
     am = (2 * l + 1) * sqrt(k * k + l1 * l1) / double(k * l1);
@@ -123,8 +128,8 @@ void CalcRbc(double k, int n2, vector<double> &Rbcp, vector<double> &Rbcm) {
     am = sqrt(k * k + l1 * l1) / double(k * l1);
     ap = (2 * l + 1) * sqrt(double((n2 + l1) * (n2 - l1))) / double(n2 * l1);
     Rbcp[l] = (am * Rbcm[l1] + ap * Rbcp[l1]) / a;
+    }
   }
-}
 
 //------------------------------------------------------------------------------------------------------
 /**
@@ -142,45 +147,52 @@ void CalcRbc(double k, int n2, vector<double> &Rbcp, vector<double> &Rbcm) {
  * In order to avoid unnecessary calculations, in any summation of
  * oscillator strengths, sum over l before summing over n.
  */
-double fosciBB(int n1, int l1, int n2, int l2) {
+double fosciBB(int n1, int l1, int n2, int l2)
+  {
   static int n1_calculated = 0;
   static int n2_calculated = 0;
-  static vector<double>
-      Rbbp; // stores <n2, l1+1 | r | n1, l1> for fixed n1,n2, and all l1
-  static vector<double>
-      Rbbm; // stores <n2, l1-1 | r | n1, l1> for fixed n1 n2, and all l1
+  static vector<double> Rbbp; // stores <n2, l1+1 | r | n1, l1> for fixed n1,n2, and all l1
+  static vector<double> Rbbm; // stores <n2, l1-1 | r | n1, l1> for fixed n1 n2, and all l1
 
   if (n1 == n2)
     return 0.0;
 
   // radial matrix elements are only newly calculated when n1 or n2 have changed
   // from before
-  if ((n1_calculated != n1) || (n2_calculated != n2)) {
+  if ((n1_calculated != n1) || (n2_calculated != n2))
+    {
     int ndim = n1 > n2 ? n1 + 1 : n2 + 1;
     Rbbp.resize(ndim, 0.0);
     Rbbm.resize(ndim, 0.0);
-    if (n1 > n2) {
+    if (n1 > n2)
+      {
       CalcRbb(n1, n2, Rbbp, Rbbm);
-    } else {
+      }
+    else
+      {
       CalcRbb(n2, n1, Rbbp, Rbbm);
-    }
+      }
     n1_calculated = n1;
     n2_calculated = n2;
     // for (int nn=0; nn<ndim; nn++) printf("%g %g\n",Rbbm[nn],Rbbp[nn]);
-  }
+    }
 
   double n1sqr = n1 * n1;
   double n2sqr = n2 * n2;
   double ll = 3.0 * (2.0 * l1 + 1.0);
-  if (l2 == (l1 - 1)) {
+  if (l2 == (l1 - 1))
+    {
     double r = n1 > n2 ? Rbbm[l1] : Rbbp[l2 + 1];
     return (1.0 / n1sqr - 1.0 / n2sqr) * l1 / ll * r * r;
-  } else if (l2 == (l1 + 1)) {
+    }
+  else if (l2 == (l1 + 1))
+    {
     double r = n1 > n2 ? Rbbp[l1 + 1] : Rbbm[l2];
     return (1.0 / n1sqr - 1.0 / n2sqr) * l2 / ll * r * r;
-  } else
+    }
+  else
     return 0;
-}
+  }
 
 //------------------------------------------------------------------------------------------------------
 /**
@@ -197,7 +209,8 @@ double fosciBB(int n1, int l1, int n2, int l2) {
  * In order to avoid unnecessary calculations, in any summation of
  * oscillator strengths, sum over l before summing over n.
  */
-double fosciBC(double e, int n, int l) {
+double fosciBC(double e, int n, int l)
+  {
   static int n_calculated = 0;
   static double k_calculated = -1.0;
   static vector<double> Rbcp, Rbcm;
@@ -208,19 +221,20 @@ double fosciBC(double e, int n, int l) {
 
   // radial matrix elements are only newly calculated when n or k have changed
   // from before
-  if ((n_calculated != n) || (k_calculated != k)) {
+  if ((n_calculated != n) || (k_calculated != k))
+    {
     Rbcp.resize(n + 1, 0.0);
     Rbcm.resize(n + 1, 0.0);
     CalcRbc(k, n, Rbcp, Rbcm);
     k_calculated = k;
     n_calculated = n;
-  }
+    }
   double fac = (e + 1.0 / n / n) / 3 / (2 * l + 1);
   double rm = Rbcm[l + 1];
   double rp = l > 0 ? Rbcp[l] : 0;
 
   return fac * ((l + 1) * rm * rm + l * rp * rp);
-}
+  }
 
 
 //------------------------------------------------------------------------------------------------------
@@ -232,18 +246,20 @@ double fosciBC(double e, int n, int l) {
  *
  * @return bound-free matrix element squared
  */
-double rpsqr0(int n, int l) {
+double rpsqr0(int n, int l)
+  {
   double n4 = n * 4.0;
   double prod = pow(n4, 3);
   double ll = 0;
-  for (int m = -l; m <= l; m++) {
+  for (int m = -l; m <= l; m++)
+    {
     ll++;
     prod *= (n + m) * n4 / ll / ll;
-  }
+    }
   double hyp1 = hypconfl(-n + l + 1, 2 * l + 2, n4);
   double hyp2 = hypconfl(-n + l + 2, 2 * l + 3, n4);
   return prod * pow(hyp1 + (n - l - 1.0) / (l + 1.0) * hyp2, 2);
-}
+  }
 
 //------------------------------------------------------------------------------------------------------
 /**
@@ -254,18 +270,20 @@ double rpsqr0(int n, int l) {
  *
  * @return bound-free matrix element squared
  */
-double rmsqr0(int n, int l) {
+double rmsqr0(int n, int l)
+  {
   double n4 = n * 4.0;
   double prod = (n - l) * (n + l) * n4;
   double ll = 0;
-  for (int m = -l + 1; m <= l - 1; m++) {
+  for (int m = -l + 1; m <= l - 1; m++)
+    {
     ll++;
     prod *= (n + m) * n4 / ll / ll;
-  }
+    }
   double hyp1 = hypconfl(-n + l + 1, 2 * l, n4);
   double hyp2 = hypconfl(-n + l - 1, 2 * l, n4);
   return prod * pow(hyp1 - hyp2, 2);
-}
+  }
 
 //------------------------------------------------------------------------------------------------------
 /**
@@ -276,10 +294,11 @@ double rmsqr0(int n, int l) {
  *
  * @return bound-free oscillator strength at threshold
  */
-double fosciBC(int n, int l) {
+double fosciBC(int n, int l)
+  {
   double r = l == 0 ? rpsqr0(n, l) : l * rmsqr0(n, l) + (l + 1) * rpsqr0(n, l);
   return r * exp(-4.0 * n) / (2 * l + 1) / 6.0;
-}
+  }
 
 //------------------------------------------------------------------------------------------------------
 /**
@@ -291,38 +310,45 @@ double fosciBC(int n, int l) {
  *
  * @return bound-free oscillator strength at threshold
  */
-double fosciBC(int n, int l, int m) {
+double fosciBC(int n, int l, int m)
+  {
   double r;
-  if (l == 0) {
+  if (l == 0)
+    {
     r = rpsqr0(n, 0);
-  } else {
+    }
+  else
+    {
     double splus = 0.0, sminus = 0.0;
-    for (int dm = -1; dm <= 1; dm++) {
+    for (int dm = -1; dm <= 1; dm++)
+      {
       splus += Strength(l, l + 1, m, dm);
       sminus += Strength(l, l - 1, m, dm);
-    }
+      }
     r = l * rmsqr0(n, l) * splus + (l + 1) * rpsqr0(n, l) * sminus;
-  }
+    }
   return r * exp(-4.0 * n) / (2 * l + 1) / 6.0;
-}
+  }
 
 //------------------------------------------------------------------------------------------------------
 /**
  * @brief test subroutine for bound-bound oscillator strength
  */
-void testOsciBB(void) {
+void testOsciBB(void)
+  {
   int n1, l1, n2, l2;
 
   printf(" Give n,l and n',l' for n,l -> n',l' transition : ");
   scanf("%d %d %d %d", &n1, &l1, &n2, &l2);
   printf("\n\n fBB = %12.4G \n\n", fosciBB(n1, l1, n2, l2));
-}
+  }
 
 //------------------------------------------------------------------------------------------------------
 /**
  * @brief test subroutine for bound-free oscillator strength
  */
-void testOsciBC(void) {
+void testOsciBC(void)
+  {
   double x, f;
   int n, l;
 
@@ -330,4 +356,4 @@ void testOsciBC(void) {
   scanf("%lf %d %d", &x, &n, &l);
   f = x == 0 ? fosciBC(n, l) : fosciBC(x / n / n, n, l);
   printf("\n\n nfBC = %g /Ryd \n\n", f / n);
-}
+  }

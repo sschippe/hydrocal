@@ -41,32 +41,35 @@
 
 using namespace std;
 
-namespace {
+namespace
+  {
 
 // Fixed state ordering used by the data tables, keyed by (n, kappa).
-struct NK {
+struct NK
+  {
   int n, kappa;
-};
-  
+  };
+
 const NK kStates[] = {
-    {1, -1},  // 1s1/2
-    {2, -1},  // 2s1/2
-    {2, 1},   // 2p1/2
-    {2, -2},  // 2p3/2
-    {3, -1},  // 3s1/2
-    {3, 1},   // 3p1/2
-    {3, -2},  // 3p3/2
-    {3, 2},   // 3d3/2
-    {3, -3},  // 3d5/2
+  {1, -1}, // 1s1/2
+  {2, -1}, // 2s1/2
+  {2, 1},  // 2p1/2
+  {2, -2}, // 2p3/2
+  {3, -1}, // 3s1/2
+  {3, 1},  // 3p1/2
+  {3, -2}, // 3p3/2
+  {3, 2},  // 3d3/2
+  {3, -3}, // 3d5/2
 };
 
 // Per-state natural cubic spline in log10(Te) vs log10(sigma*Te) space,
 // built once for every tabulated (Z, state) on first use.
-struct Interp {
-  int Z; // nuclear charge
-  int state; // one of the states defined just above 
+struct Interp
+  {
+  int Z;     // nuclear charge
+  int state; // one of the states defined just above
   vector<double> lx, ly, y2;
-};
+  };
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -78,34 +81,38 @@ struct Interp {
  *
  * @return a vector of Interp records covering all tabulated (Z, state)
  */
-const vector<Interp> &interpolators() {
-  static const vector<Interp> v = [] {
+const vector<Interp> &interpolators()
+  {
+  static const vector<Interp> v = []
+  {
     vector<Interp> out;
-    for (int Z = 1; Z <= 112; Z++) {
-      const IchiharaEichlerData::Table *t =
-          IchiharaEichlerData::FindTable(Z);
-      for (int s = 0; s < (int)(sizeof(kStates) / sizeof(kStates[0])); s++) {
+    for (int Z = 1; Z <= 112; Z++)
+      {
+      const IchiharaEichlerData::Table *t = IchiharaEichlerData::FindTable(Z);
+      for (int s = 0; s < (int)(sizeof(kStates) / sizeof(kStates[0])); s++)
+        {
         Interp it;
         it.Z = Z;
         it.state = s;
-        for (int i = 0; i < t->nRows; i++) {
+        for (int i = 0; i < t->nRows; i++)
+          {
           double sigma_barn = t->sigma[s * t->nRows + i];
           if (sigma_barn < 0.0)
             break; // column stops here for this state
           it.lx.push_back(log10(t->Te[i]));
           it.ly.push_back(log10(sigma_barn * t->Te[i]));
-        }
+          }
         it.y2.resize(it.lx.size());
         spline((int)it.lx.size(), it.lx, it.ly, it.y2);
         out.push_back(move(it));
+        }
       }
-    }
     return out;
   }();
   return v;
-}
+  }
 
-} // namespace
+  } // namespace
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -126,22 +133,26 @@ const vector<Interp> &interpolators() {
  *         E_el_eV falls outside the energy range for which the paper
  *         prints digits for that state
  */
-double sigma_IchiharaEichlerRR(double E_el_eV, int Z, int n, int l, double j) {
+double sigma_IchiharaEichlerRR(double E_el_eV, int Z, int n, int l, double j)
+  {
   if (E_el_eV <= 0.0 || Z < 1 || Z > 112)
     return 0.0;
 
   int kappa = kappa_from_lj(l, j);
   int state = -1;
-  for (int s = 0; s < (int)(sizeof(kStates) / sizeof(kStates[0])); s++) {
-    if (kStates[s].n == n && kStates[s].kappa == kappa) {
+  for (int s = 0; s < (int)(sizeof(kStates) / sizeof(kStates[0])); s++)
+    {
+    if (kStates[s].n == n && kStates[s].kappa == kappa)
+      {
       state = s;
       break;
+      }
     }
-  }
   if (state < 0)
     return 0.0;
 
-  for (auto &it : interpolators()) {
+  for (auto &it : interpolators())
+    {
     if (it.Z != Z || it.state != state)
       continue;
     int npts = (int)it.lx.size();
@@ -154,9 +165,9 @@ double sigma_IchiharaEichlerRR(double E_el_eV, int Z, int n, int l, double j) {
     double lsigmaE = splint(lt, npts, it.lx, it.ly, it.y2);
     double sigma_barn = pow(10.0, lsigmaE) / E_el_eV;
     return sigma_barn * 1e-24; // barn -> cm^2
-  }
+    }
   return 0.0;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////////
@@ -178,10 +189,11 @@ double sigma_IchiharaEichlerRR(double E_el_eV, int Z, int n, int l, double j) {
  * @param P       (in/out) large component, updated to r_b
  * @param Q       (in/out) small component, updated to r_b
  */
-static void integrate_PQ(int kappa_c, double gamma_c, double c, double E_el,
-                         double z, double r_a, double r_b, double &P,
-                         double &Q) {
-  if (r_b == r_a) return;
+static void integrate_PQ(int kappa_c, double gamma_c, double c, double E_el, double z, double r_a, double r_b,
+                         double &P, double &Q)
+  {
+  if (r_b == r_a)
+    return;
 
   // The raw radial functions P, Q span ~40 orders of magnitude between the
   // origin (P ~ r^gamma_c, down to ~1e-36 for gamma_c ~ 6, r0 = 1e-6) and
@@ -206,27 +218,26 @@ static void integrate_PQ(int kappa_c, double gamma_c, double c, double E_el,
   const bool use_raw = (fabs(P) > thr) || (fabs(Q) > thr);
 
   double rp_a = use_raw ? 1.0 : pow(r_a, gamma_c);
-  std::array<double, 2> y{use_raw ? P : P / rp_a,
-                          use_raw ? Q : Q / rp_a};
+  std::array<double, 2> y{use_raw ? P : P / rp_a, use_raw ? Q : Q / rp_a};
 
-  auto deriv = [&](const std::array<double, 2> &yv, std::array<double, 2> &dy,
-                    double rr) {
-    if (use_raw) {
+  auto deriv = [&](const std::array<double, 2> &yv, std::array<double, 2> &dy, double rr)
+  {
+    if (use_raw)
+      {
       dy[0] = -(kappa_c / rr) * yv[0] + (2.0 * c * c + E_el + z / rr) * yv[1] / c;
-      dy[1] =  (kappa_c / rr) * yv[1] - (E_el + z / rr) * yv[0] / c;
-    } else {
-      dy[0] = -((kappa_c + gamma_c) / rr) * yv[0] +
-              (2.0 * c * c + E_el + z / rr) * yv[1] / c;
-      dy[1] =  ((kappa_c - gamma_c) / rr) * yv[1] -
-              (E_el + z / rr) * yv[0] / c;
-    }
+      dy[1] = (kappa_c / rr) * yv[1] - (E_el + z / rr) * yv[0] / c;
+      }
+    else
+      {
+      dy[0] = -((kappa_c + gamma_c) / rr) * yv[0] + (2.0 * c * c + E_el + z / rr) * yv[1] / c;
+      dy[1] = ((kappa_c - gamma_c) / rr) * yv[1] - (E_el + z / rr) * yv[0] / c;
+      }
   };
 
 #ifdef HYDROCAL_HAVE_BOOST_ODEINT
   namespace odeint = boost::numeric::odeint;
   double abs_err = 1e-30, rel_err = 1e-10;
-  auto stepper = odeint::make_controlled(
-      abs_err, rel_err, odeint::runge_kutta_dopri5<std::array<double, 2>>());
+  auto stepper = odeint::make_controlled(abs_err, rel_err, odeint::runge_kutta_dopri5<std::array<double, 2>>());
   // The initial step must also respect the local curvature scale ~r_a, not
   // just the requested span: for the very first marching call out of r0
   // (~1e-6), a span/100 guess is many orders of magnitude larger than r0
@@ -246,7 +257,8 @@ static void integrate_PQ(int kappa_c, double gamma_c, double c, double E_el,
   nsub = std::min(nsub, 500000);
   double h = span / nsub;
   double rr = r_a;
-  for (int i = 0; i < nsub; i++) {
+  for (int i = 0; i < nsub; i++)
+    {
     std::array<double, 2> k1, k2, k3, k4, ytmp;
     deriv(y, k1, rr);
     ytmp = {y[0] + 0.5 * h * k1[0], y[1] + 0.5 * h * k1[1]};
@@ -258,14 +270,13 @@ static void integrate_PQ(int kappa_c, double gamma_c, double c, double E_el,
     y[0] += h / 6.0 * (k1[0] + 2.0 * k2[0] + 2.0 * k3[0] + k4[0]);
     y[1] += h / 6.0 * (k1[1] + 2.0 * k2[1] + 2.0 * k3[1] + k4[1]);
     rr += h;
-  }
+    }
 #endif
 
   double rp_b = use_raw ? 1.0 : pow(r_b, gamma_c);
   P = rp_b * y[0];
   Q = rp_b * y[1];
-}
-
+  }
 
 
 //////////////////////////////////////////////////////////////////////////
@@ -279,16 +290,17 @@ static void integrate_PQ(int kappa_c, double gamma_c, double c, double E_el,
  * the analytic bound-free integral (dirac_rr_bf_analytic), guaranteeing
  * that the analytic and numerical paths use the same continuum
  */
-struct ContinuumParams {
-  double k;   ///< wavenumber of the electron 
-  double s;   ///< sqrt(kappa_c² - Z² alpha²);
-  double b1;  ///< (E_el + q0 * q2 * W0) / (c * (q2 - q0));
-  double c12; ///< (E_el + q2 * q2 * W0) / (c * (q2 - q0));
-  double q0;  ///< (s + kappa_c) * c / Z;
-  double q2;  ///< (kappa_c - s) * c / Z;
-  double N;   ///< energy normalisation, fixed by the exact asymptotic branch amplitudes.
+struct ContinuumParams
+  {
+  double k;          ///< wavenumber of the electron
+  double s;          ///< sqrt(kappa_c² - Z² alpha²);
+  double b1;         ///< (E_el + q0 * q2 * W0) / (c * (q2 - q0));
+  double c12;        ///< (E_el + q2 * q2 * W0) / (c * (q2 - q0));
+  double q0;         ///< (s + kappa_c) * c / Z;
+  double q2;         ///< (kappa_c - s) * c / Z;
+  double N;          ///< energy normalisation, fixed by the exact asymptotic branch amplitudes.
   complex<double> a; ///< s*[1 + i*(b1/k)];
-};
+  };
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -298,7 +310,8 @@ struct ContinuumParams {
  * @param z nuclear charge
  * @param kappa_c relativistic angular momentum quantum number of the continuum electron
  */
-static ContinuumParams dirac_continuum_params(double E_el_eV, double z, int kappa_c) {
+static ContinuumParams dirac_continuum_params(double E_el_eV, double z, int kappa_c)
+  {
   using hydroconst::alpha;
   using hydroconst::pi;
   static thread_local double cache_E = numeric_limits<double>::quiet_NaN();
@@ -306,7 +319,8 @@ static ContinuumParams dirac_continuum_params(double E_el_eV, double z, int kapp
   static thread_local int cache_kappa = 0;
   static thread_local ContinuumParams cp;
   bool hit = (cache_E == E_el_eV && cache_z == z && cache_kappa == kappa_c);
-  if (!hit) {
+  if (!hit)
+    {
     double c = 1.0 / alpha;
     double E_el = E_el_eV / (2.0 * hydroconst::Ryd_eV); // Hartree
     cp.k = sqrt(E_el * (E_el + 2.0 * c * c)) / c;
@@ -330,12 +344,8 @@ static ContinuumParams dirac_continuum_params(double E_el_eV, double z, int kapp
     complex<double> twos = 2.0 * cp.s;
     complex<double> log_minus2ik = log(complex<double>(0.0, -2.0 * cp.k));
     complex<double> log_2ik = log(complex<double>(0.0, 2.0 * cp.k));
-    complex<double> C_in =
-        cgamma_cmplx(twos) *
-        exp(-clngamma_cmplx(cp.a) + (cp.a - twos) * log_minus2ik);
-    complex<double> C_out =
-        cgamma_cmplx(twos) *
-        exp(-clngamma_cmplx(twos - cp.a) - cp.a * log_2ik);
+    complex<double> C_in = cgamma_cmplx(twos) * exp(-clngamma_cmplx(cp.a) + (cp.a - twos) * log_minus2ik);
+    complex<double> C_out = cgamma_cmplx(twos) * exp(-clngamma_cmplx(twos - cp.a) - cp.a * log_2ik);
     complex<double> t_in = -(complex<double>(0.0, cp.k) + cp.b1) / cp.c12;
     complex<double> t_out = (complex<double>(0.0, cp.k) - cp.b1) / cp.c12;
     complex<double> CinP = (1.0 + t_in) * C_in;
@@ -347,9 +357,9 @@ static ContinuumParams dirac_continuum_params(double E_el_eV, double z, int kapp
     cache_E = E_el_eV;
     cache_z = z;
     cache_kappa = kappa_c;
-  }
+    }
   return cp;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -376,31 +386,30 @@ static ContinuumParams dirac_continuum_params(double E_el_eV, double z, int kapp
  * @param P       (output) large component at radius r
  * @param Q       (output) small component at radius r
  */
-static void dirac_continuum_PQ_closed(double E_el_eV, double z, int kappa_c,
-                                      double r, double &P, double &Q) {
+static void dirac_continuum_PQ_closed(double E_el_eV, double z, int kappa_c, double r, double &P, double &Q)
+  {
   ContinuumParams cp = dirac_continuum_params(E_el_eV, z, kappa_c);
-  if (cp.k < 1e-30) {
+  if (cp.k < 1e-30)
+    {
     P = 0.0;
     Q = 0.0;
     return;
-  }
+    }
 
   double kr = cp.k * r;
   complex<double> eikr(cos(kr), sin(kr));
   complex<double> f, g;
   hypconfl_cmplx(cp.a.real(), cp.a.imag(), 2.0 * cp.s, 0.0, -2.0 * kr, f);
-  hypconfl_cmplx(cp.a.real() + 1.0, cp.a.imag(), 2.0 * cp.s + 1.0, 0.0,
-                 -2.0 * kr, g);
+  hypconfl_cmplx(cp.a.real() + 1.0, cp.a.imag(), 2.0 * cp.s + 1.0, 0.0, -2.0 * kr, g);
   // u1' = ik e^{ikr} [1F1(a;2s;z) - (a/s) 1F1(a+1;2s+1;z)]
   complex<double> u1 = eikr * f;
-  complex<double> u1p = complex<double>(0.0, cp.k) * eikr *
-                        (f - (cp.a / cp.s) * g);
+  complex<double> u1p = complex<double>(0.0, cp.k) * eikr * (f - (cp.a / cp.s) * g);
   complex<double> u2 = (u1p - cp.b1 * u1) / cp.c12;
 
   double rpow = pow(r, cp.s) * cp.N;
   P = rpow * real(u1 + u2);
   Q = rpow * real(cp.q0 * u1 + cp.q2 * u2);
-}
+  }
 
 ////////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -410,16 +419,17 @@ static void dirac_continuum_PQ_closed(double E_el_eV, double z, int kappa_c,
  *
  * The a_coef, b_coef already carry the (2 lam)^i scale.
  */
-struct BoundWaveParams {
+struct BoundWaveParams
+  {
   double gamma; ///< first amplitude factor
-  double eps; ///< second amplitude factor
-  double lam; ///< decay constant
+  double eps;   ///< second amplitude factor
+  double lam;   ///< decay constant
   double two_lam;
-  double C;  ///< nomalization constant
+  double C; ///< nomalization constant
   int nr;
-  vector<double> a_coef;  ///< coefficients in P_b = C sqrt(1+eps) (2 lam r)^gamma e^{-lam r} sum_i a_coef[i] r^i
-  vector<double> b_coef;  ///< coefficients in Q_b = C sqrt(1-eps) (2 lam r)^gamma e^{-lam r} sum_i b_coef[i] r^i
-};
+  vector<double> a_coef; ///< coefficients in P_b = C sqrt(1+eps) (2 lam r)^gamma e^{-lam r} sum_i a_coef[i] r^i
+  vector<double> b_coef; ///< coefficients in Q_b = C sqrt(1-eps) (2 lam r)^gamma e^{-lam r} sum_i b_coef[i] r^i
+  };
 
 
 ////////////////////////////////////////////////////////////////////////////////////////
@@ -428,9 +438,10 @@ struct BoundWaveParams {
  *
  * @param z nuclear charge
  * @param n principal qauntum number
- * @param kappa relativistic angular momentum quantum number 
+ * @param kappa relativistic angular momentum quantum number
  */
- static BoundWaveParams dirac_bound_wave_params(double z, int n, int kappa) {
+static BoundWaveParams dirac_bound_wave_params(double z, int n, int kappa)
+  {
   using hydroconst::alpha;
   BoundWaveParams bw;
   double za = z * alpha;
@@ -438,13 +449,12 @@ struct BoundWaveParams {
   bw.gamma = sqrt(kappa * kappa - za * za);
   double Nprime = bw.nr + bw.gamma;
   bw.eps = 1.0 / sqrt(1.0 + za * za / (Nprime * Nprime));
-  bw.lam = z / sqrt(Nprime * Nprime + za * za);   // a.u.
+  bw.lam = z / sqrt(Nprime * Nprime + za * za); // a.u.
   bw.two_lam = 2.0 * bw.lam;
   bw.C = dirac_normalisation(z, n, kappa);
-  build_FG_coeffs(kappa, bw.nr, bw.gamma, bw.eps, bw.two_lam, z,
-                  bw.a_coef, bw.b_coef);
+  build_FG_coeffs(kappa, bw.nr, bw.gamma, bw.eps, bw.two_lam, z, bw.a_coef, bw.b_coef);
   return bw;
-}
+  }
 
 ///////////////////////////////////////////////////////////////////////////////////
 /**
@@ -475,19 +485,20 @@ struct BoundWaveParams {
  * @param bw parameters describing the bound-state wave function
  * @param on exit: R_bf = int_0^inf r [P_b P_c + Q_b Q_c] dr
  *
- * @return true/false if evaluation was successful/unsuccessful 
+ * @return true/false if evaluation was successful/unsuccessful
  */
-static bool dirac_rr_bf_analytic(double E_el_eV, double z, int kappa_c,
-                                 const BoundWaveParams &bw, double &R_bf) {
+static bool dirac_rr_bf_analytic(double E_el_eV, double z, int kappa_c, const BoundWaveParams &bw, double &R_bf)
+  {
   ContinuumParams cp = dirac_continuum_params(E_el_eV, z, kappa_c);
-  if (cp.k < 1e-30) {
+  if (cp.k < 1e-30)
+    {
     R_bf = 0.0;
     return true;
-  }
+    }
 
   complex<double> ik(0.0, cp.k);
-  complex<double> mu(bw.lam, -cp.k);        // lam - i k
-  complex<double> z2f1 = (-2.0 * ik) / mu;  // -2ik/(lam-ik)
+  complex<double> mu(bw.lam, -cp.k);       // lam - i k
+  complex<double> z2f1 = (-2.0 * ik) / mu; // -2ik/(lam-ik)
   complex<double> logmu = log(mu);
 
   // Branch coefficients of u1+u2 and q0 u1 + q2 u2 in f = 1F1(a;2s;z) and
@@ -501,25 +512,24 @@ static bool dirac_rr_bf_analytic(double E_el_eV, double z, int kappa_c,
   complex<double> cQ_g = cp.q2 * c_g0;
 
   complex<double> total(0.0, 0.0);
-  for (int i = 0; i <= bw.nr; i++) {
+  for (int i = 0; i <= bw.nr; i++)
+    {
     double nu = bw.gamma + cp.s + i + 2;
     complex<double> gpref = exp(std::lgamma(nu) - nu * logmu);
     complex<double> F1, F2;
-    if (!hypgeo2_cmplx(cp.a, complex<double>(nu, 0.0),
-                       complex<double>(2.0 * cp.s, 0.0), z2f1, F1))
+    if (!hypgeo2_cmplx(cp.a, complex<double>(nu, 0.0), complex<double>(2.0 * cp.s, 0.0), z2f1, F1))
       return false;
-    if (!hypgeo2_cmplx(cp.a + 1.0, complex<double>(nu, 0.0),
-                       complex<double>(2.0 * cp.s + 1.0, 0.0), z2f1, F2))
+    if (!hypgeo2_cmplx(cp.a + 1.0, complex<double>(nu, 0.0), complex<double>(2.0 * cp.s + 1.0, 0.0), z2f1, F2))
       return false;
     complex<double> ap = sqrt(1.0 + bw.eps) * bw.a_coef[i];
     complex<double> aq = sqrt(1.0 - bw.eps) * bw.b_coef[i];
     complex<double> Aamp = bw.C * (ap * (1.0 + c_f0) + aq * cQ_f);
     complex<double> Bamp = bw.C * (ap * c_g0 + aq * cQ_g);
     total += (Aamp * F1 + Bamp * F2) * gpref;
-  }
+    }
   R_bf = cp.N * exp(bw.gamma * log(bw.two_lam)) * real(total);
   return true;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -537,8 +547,8 @@ static bool dirac_rr_bf_analytic(double E_el_eV, double z, int kappa_c,
  * @param P       (output) large component at radius r
  * @param Q       (output) small component at radius r
  */
-static void dirac_continuum_PQ(double E_el_eV, double z, int kappa_c,
-                                double r, double &P, double &Q) {
+static void dirac_continuum_PQ(double E_el_eV, double z, int kappa_c, double r, double &P, double &Q)
+  {
   using hydroconst::alpha;
 
   double c = 1.0 / alpha;
@@ -546,7 +556,12 @@ static void dirac_continuum_PQ(double E_el_eV, double z, int kappa_c,
 
   // Relativistic wave number
   double k = sqrt(E_el * (E_el + 2.0 * c * c)) / c;
-  if (k < 1e-30) { P = 0.0; Q = 0.0; return; }
+  if (k < 1e-30)
+    {
+    P = 0.0;
+    Q = 0.0;
+    return;
+    }
 
   double za = z * alpha;
   double gamma_c = sqrt(kappa_c * kappa_c - za * za);
@@ -590,7 +605,12 @@ static void dirac_continuum_PQ(double E_el_eV, double z, int kappa_c,
   // Energy normalisation gives: A = sqrt(2/(πk)) * sqrt(1 + E_el/c²)
   double A_asymp = sqrt(2.0 / (hydroconst::pi * k)) * sqrt(1.0 + E_el / (c * c));
 
-  if (r <= r0) { P = P0 * A_asymp; Q = Q0 * A_asymp; return; }
+  if (r <= r0)
+    {
+    P = P0 * A_asymp;
+    Q = Q0 * A_asymp;
+    return;
+    }
 
   // The normalisation constant only depends on (E_el_eV, z, kappa_c), not
   // on r, but finding it requires integrating well past r into the
@@ -616,10 +636,10 @@ static void dirac_continuum_PQ(double E_el_eV, double z, int kappa_c,
   static thread_local double cached_P_last = 0.0;
   static thread_local double cached_Q_last = 0.0;
 
-  bool cache_hit =
-      (cached_kappa == kappa_c && cached_z == z && cached_E == E_el_eV);
+  bool cache_hit = (cached_kappa == kappa_c && cached_z == z && cached_E == E_el_eV);
 
-  if (!cache_hit) {
+  if (!cache_hit)
+    {
     // Integrate outward period by period, tracking the RMS envelope
     // amplitude sqrt(P^2+Q^2) sampled across each period, until it stops
     // changing (envelope has reached its asymptotic, slowly-varying
@@ -685,34 +705,43 @@ static void dirac_continuum_PQ(double E_el_eV, double z, int kappa_c,
     std::vector<double> hist;
     hist.reserve(max_periods);
 
-    for (int iper = 0; iper < max_periods; iper++) {
+    for (int iper = 0; iper < max_periods; iper++)
+      {
       double k_local = k + eta / std::max(rr, r_floor);
       double period = 2.0 * hydroconst::pi / k_local;
       double sumsq = 0.0;
-      for (int is = 0; is < nsamp_per_period; is++) {
+      for (int is = 0; is < nsamp_per_period; is++)
+        {
         double r_next = rr + period / nsamp_per_period;
         integrate_PQ(kappa_c, gamma_c, c, E_el, z, rr, r_next, Pw, Qw);
         rr = r_next;
         sumsq += Pw * Pw + Qw * Qw;
-      }
+        }
       amp_rms = sqrt(sumsq / nsamp_per_period);
       hist.push_back(amp_rms);
       int n = (int)hist.size();
-      if (n >= 2 * window) {
+      if (n >= 2 * window)
+        {
         double sum_prev = 0.0, sum_cur = 0.0;
-        for (int j = n - 2 * window; j < n - window; j++) sum_prev += hist[j];
-        for (int j = n - window; j < n; j++) sum_cur += hist[j];
+        for (int j = n - 2 * window; j < n - window; j++)
+          sum_prev += hist[j];
+        for (int j = n - window; j < n; j++)
+          sum_cur += hist[j];
         double mean_prev = sum_prev / window;
         double mean_cur = sum_cur / window;
-        if (fabs(mean_cur - mean_prev) < tol * mean_cur) {
+        if (fabs(mean_cur - mean_prev) < tol * mean_cur)
+          {
           consec++;
           amp_rms = mean_cur;
-          if (consec >= consec_needed) break;
-        } else {
+          if (consec >= consec_needed)
+            break;
+          }
+        else
+          {
           consec = 0;
+          }
         }
       }
-    }
 
     cached_norm = (amp_rms > 1e-300) ? A_asymp / amp_rms : 1.0;
     cached_E = E_el_eV;
@@ -721,14 +750,15 @@ static void dirac_continuum_PQ(double E_el_eV, double z, int kappa_c,
     cached_r_last = r0;
     cached_P_last = P0;
     cached_Q_last = Q0;
-  }
+    }
 
   double r_from = r0, Pr = P0, Qr = Q0;
-  if (cache_hit && r >= cached_r_last) {
+  if (cache_hit && r >= cached_r_last)
+    {
     r_from = cached_r_last;
     Pr = cached_P_last;
     Qr = cached_Q_last;
-  }
+    }
   integrate_PQ(kappa_c, gamma_c, c, E_el, z, r_from, r, Pr, Qr);
   cached_r_last = r;
   cached_P_last = Pr;
@@ -736,7 +766,7 @@ static void dirac_continuum_PQ(double E_el_eV, double z, int kappa_c,
 
   P = Pr * cached_norm;
   Q = Qr * cached_norm;
-}
+  }
 
 ////////////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -777,22 +807,21 @@ static void dirac_continuum_PQ(double E_el_eV, double z, int kappa_c,
  * them with the small-kp Taylor series (dirac_rr_bf_retarded_taylor), which
  *case the caller falls back to dirac_rr_bf_retarded_numeric.
  */
-static bool dirac_rr_bf_retarded(double E_el_eV, double z, int kappa_c,
-                                 const BoundWaveParams &bw, double kp,
-                                 int Lmax, vector<double> &Rp,
-                                 vector<double> &Rm,
-                                 vector<char> &unreliable) {
+static bool dirac_rr_bf_retarded(double E_el_eV, double z, int kappa_c, const BoundWaveParams &bw, double kp, int Lmax,
+                                 vector<double> &Rp, vector<double> &Rm, vector<char> &unreliable)
+  {
   ContinuumParams cp = dirac_continuum_params(E_el_eV, z, kappa_c);
   unreliable.assign(Lmax + 1, 0);
-  if (cp.k < 1e-30) {
+  if (cp.k < 1e-30)
+    {
     Rp.assign(Lmax + 1, 0.0);
     Rm.assign(Lmax + 1, 0.0);
     return true;
-  }
+    }
 
   complex<double> ik(0.0, cp.k);
-  complex<double> mu_plus(bw.lam, -(cp.k + kp));   // lam - i(kc+kp)
-  complex<double> mu_minus(bw.lam, -(cp.k - kp));  // lam - i(kc-kp)
+  complex<double> mu_plus(bw.lam, -(cp.k + kp));  // lam - i(kc+kp)
+  complex<double> mu_minus(bw.lam, -(cp.k - kp)); // lam - i(kc-kp)
   complex<double> z2_plus = (-2.0 * ik) / mu_plus;
   complex<double> z2_minus = (-2.0 * ik) / mu_minus;
   complex<double> logmu_plus = log(mu_plus);
@@ -807,13 +836,13 @@ static bool dirac_rr_bf_retarded(double E_el_eV, double z, int kappa_c,
 
   // (1i)^n for the j_L branch phases; the e^{-ikp r} branch uses
   // (-1i)^n = conj((1i)^n).  Period 4, valid for negative n as well.
-  auto ipow = [](int n) {
+  auto ipow = [](int n)
+  {
     int r = n % 4;
-    if (r < 0) r += 4;
-    static const complex<double> t[4] = {complex<double>(1.0, 0.0),
-                                         complex<double>(0.0, 1.0),
-                                         complex<double>(-1.0, 0.0),
-                                         complex<double>(0.0, -1.0)};
+    if (r < 0)
+      r += 4;
+    static const complex<double> t[4] = {complex<double>(1.0, 0.0), complex<double>(0.0, 1.0),
+                                         complex<double>(-1.0, 0.0), complex<double>(0.0, -1.0)};
     return t[r];
   };
 
@@ -826,13 +855,16 @@ static bool dirac_rr_bf_retarded(double E_el_eV, double z, int kappa_c,
 
   // The hypergeometric values depend only on (i, m, branch), not on L (nu
   // is shared by every L >= m): cache them once per (i, m) and reuse.
-  struct HTerm {
+  struct HTerm
+    {
     complex<double> gp, F1, F2;
-  };
+    };
   int ntab = (bw.nr + 1) * (Lmax + 1);
   vector<HTerm> term_plus(ntab), term_minus(ntab);
-  for (int i = 0; i <= bw.nr; i++) {
-    for (int m = 0; m <= Lmax; m++) {
+  for (int i = 0; i <= bw.nr; i++)
+    {
+    for (int m = 0; m <= Lmax; m++)
+      {
       double nu = bw.gamma + cp.s + i - m;
       complex<double> cnu(nu, 0.0);
       int idx = i * (Lmax + 1) + m;
@@ -843,26 +875,20 @@ static bool dirac_rr_bf_retarded(double E_el_eV, double z, int kappa_c,
       double gsign = (nu >= 0.0) ? 1.0 : (((int)floor(nu) % 2) ? -1.0 : 1.0);
       term_plus[idx].gp = gsign * exp(lgnu - nu * logmu_plus);
       term_minus[idx].gp = gsign * exp(lgnu - nu * logmu_minus);
-      if (!hypgeo2_cmplx(cp.a, cnu, complex<double>(2.0 * cp.s, 0.0),
-                         z2_plus, term_plus[idx].F1))
+      if (!hypgeo2_cmplx(cp.a, cnu, complex<double>(2.0 * cp.s, 0.0), z2_plus, term_plus[idx].F1))
         return false;
-      if (!hypgeo2_cmplx(cp.a + 1.0, cnu,
-                         complex<double>(2.0 * cp.s + 1.0, 0.0), z2_plus,
-                         term_plus[idx].F2))
+      if (!hypgeo2_cmplx(cp.a + 1.0, cnu, complex<double>(2.0 * cp.s + 1.0, 0.0), z2_plus, term_plus[idx].F2))
         return false;
-      if (!hypgeo2_cmplx(cp.a, cnu, complex<double>(2.0 * cp.s, 0.0),
-                         z2_minus, term_minus[idx].F1))
+      if (!hypgeo2_cmplx(cp.a, cnu, complex<double>(2.0 * cp.s, 0.0), z2_minus, term_minus[idx].F1))
         return false;
-      if (!hypgeo2_cmplx(cp.a + 1.0, cnu,
-                         complex<double>(2.0 * cp.s + 1.0, 0.0), z2_minus,
-                         term_minus[idx].F2))
+      if (!hypgeo2_cmplx(cp.a + 1.0, cnu, complex<double>(2.0 * cp.s + 1.0, 0.0), z2_minus, term_minus[idx].F2))
         return false;
+      }
     }
-  }
 
   double pref = cp.N * bw.C * exp(bw.gamma * log(bw.two_lam));
-  double s1p = pref * sqrt(1.0 - bw.eps);  // Rp scale (Q_b)
-  double s1m = pref * sqrt(1.0 + bw.eps);  // Rm scale (P_b)
+  double s1p = pref * sqrt(1.0 - bw.eps); // Rp scale (Q_b)
+  double s1m = pref * sqrt(1.0 + bw.eps); // Rm scale (P_b)
   // Bound-state density is negligible beyond r ~ 2 N'/lam (N' = nr + gamma
   // the effective principal quantum number): there the j_L(kp r) turning
   // point L/kp lies beyond the wavefunction support and the multipole
@@ -875,13 +901,16 @@ static bool dirac_rr_bf_retarded(double E_el_eV, double z, int kappa_c,
 
   Rp.assign(Lmax + 1, 0.0);
   Rm.assign(Lmax + 1, 0.0);
-  for (int L = 0; L <= Lmax; L++) {
+  for (int L = 0; L <= Lmax; L++)
+    {
     // Kahan-compensated (two-sum) accumulation of the alternating m-sum.
     complex<double> total_p(0.0, 0.0), total_m(0.0, 0.0);
     complex<double> cpk(0.0, 0.0), cmk(0.0, 0.0);
     double peak_p = 0.0, peak_m = 0.0;
-    for (int i = 0; i <= bw.nr; i++) {
-      for (int m = 0; m <= L; m++) {
+    for (int i = 0; i <= bw.nr; i++)
+      {
+      for (int m = 0; m <= L; m++)
+        {
         int expn = m - L - 1;
         double logC = lfact[L + m] - m * log(2.0) - lfact[m] - lfact[L - m];
         complex<double> half = 0.5 * exp(logC - (m + 1.0) * logkp);
@@ -890,14 +919,10 @@ static bool dirac_rr_bf_retarded(double E_el_eV, double z, int kappa_c,
         int idx = i * (Lmax + 1) + m;
         const HTerm &tp = term_plus[idx];
         const HTerm &tm = term_minus[idx];
-        complex<double> pterm =
-            bw.b_coef[i] *
-            (coef_plus * tp.gp * ((1.0 + c_f0) * tp.F1 + c_g0 * tp.F2) +
-             coef_minus * tm.gp * ((1.0 + c_f0) * tm.F1 + c_g0 * tm.F2));
-        complex<double> mterm =
-            bw.a_coef[i] *
-            (coef_plus * tp.gp * (cQ_f * tp.F1 + cQ_g * tp.F2) +
-             coef_minus * tm.gp * (cQ_f * tm.F1 + cQ_g * tm.F2));
+        complex<double> pterm = bw.b_coef[i] * (coef_plus * tp.gp * ((1.0 + c_f0) * tp.F1 + c_g0 * tp.F2) +
+                                                coef_minus * tm.gp * ((1.0 + c_f0) * tm.F1 + c_g0 * tm.F2));
+        complex<double> mterm = bw.a_coef[i] * (coef_plus * tp.gp * (cQ_f * tp.F1 + cQ_g * tp.F2) +
+                                                coef_minus * tm.gp * (cQ_f * tm.F1 + cQ_g * tm.F2));
         peak_p = max(peak_p, abs(pterm));
         peak_m = max(peak_m, abs(mterm));
         complex<double> y = pterm - cpk;
@@ -908,8 +933,8 @@ static bool dirac_rr_bf_retarded(double E_el_eV, double z, int kappa_c,
         t = total_m + y;
         cmk = (t - total_m) - y;
         total_m = t;
+        }
       }
-    }
     double RpL = s1p * real(total_p);
     double RmL = s1m * real(total_m);
     // The m-branch expansion represents j_L(kp r) as a difference of terms of
@@ -926,18 +951,21 @@ static bool dirac_rr_bf_retarded(double E_el_eV, double z, int kappa_c,
     bool bad = !(RpL == RpL) || !(RmL == RmL);
     bool deep = depth_p > 1e12 || depth_m > 1e12;
     bool spur = beyond && (depth_p > 1e6 || depth_m > 1e6);
-    if (bad || deep || spur) {
+    if (bad || deep || spur)
+      {
       unreliable[L] = 1;
       Rp[L] = 0.0;
       Rm[L] = 0.0;
-    } else {
+      }
+    else
+      {
       unreliable[L] = 0;
       Rp[L] = RpL;
       Rm[L] = RmL;
+      }
     }
-  }
   return true;
-}
+  }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -968,21 +996,22 @@ static bool dirac_rr_bf_retarded(double E_el_eV, double z, int kappa_c,
  * instead.  Ip[p], Im[p] are cached per p, which is shared between the
  * (L, t) pairs with L + 2t = p.
  */
-static bool dirac_rr_bf_retarded_taylor(double E_el_eV, double z, int kappa_c,
-                                        const BoundWaveParams &bw, double kp,
-                                        int Lmax, vector<double> &Rp,
-                                        vector<double> &Rm) {
+static bool dirac_rr_bf_retarded_taylor(double E_el_eV, double z, int kappa_c, const BoundWaveParams &bw, double kp,
+                                        int Lmax, vector<double> &Rp, vector<double> &Rm)
+  {
   ContinuumParams cp = dirac_continuum_params(E_el_eV, z, kappa_c);
-  if (cp.k < 1e-30) {
+  if (cp.k < 1e-30)
+    {
     Rp.assign(Lmax + 1, 0.0);
     Rm.assign(Lmax + 1, 0.0);
     return true;
-  }
+    }
   const int tmax = 40;
-  if (bw.nr + Lmax + 2 * tmax > 1000) return false;  // coefficient arrays
+  if (bw.nr + Lmax + 2 * tmax > 1000)
+    return false; // coefficient arrays
 
   complex<double> ik(0.0, cp.k);
-  complex<double> mu(bw.lam, -cp.k);  // lam - i kc
+  complex<double> mu(bw.lam, -cp.k); // lam - i kc
   complex<double> logmu = log(mu);
   complex<double> z2 = (-2.0 * ik) / mu;
   complex<double> c_f0 = (ik - cp.b1) / cp.c12;
@@ -992,7 +1021,8 @@ static bool dirac_rr_bf_retarded_taylor(double E_el_eV, double z, int kappa_c,
 
   // log-factorials and log double factorials (2j+1)!! = prod_{k=0}^j (2k+1)
   vector<double> lfact(tmax + 1, 0.0);
-  for (int k = 1; k <= tmax; k++) lfact[k] = lfact[k - 1] + log((double)k);
+  for (int k = 1; k <= tmax; k++)
+    lfact[k] = lfact[k - 1] + log((double)k);
   vector<double> ldfact(Lmax + tmax + 1, 0.0);
   for (int j = 1; j <= Lmax + tmax; j++)
     ldfact[j] = ldfact[j - 1] + log(2.0 * j + 1.0);
@@ -1008,24 +1038,26 @@ static bool dirac_rr_bf_retarded_taylor(double E_el_eV, double z, int kappa_c,
   int pmax = Lmax + 2 * tmax;
   vector<double> Ip(pmax + 1, 0.0), Im(pmax + 1, 0.0);
   vector<char> have(pmax + 1, 0);
-  auto power_int = [&](int p) -> bool {
-    if (have[p]) return true;
+  auto power_int = [&](int p) -> bool
+  {
+    if (have[p])
+      return true;
     complex<double> sp(0.0, 0.0), sm(0.0, 0.0);
-    for (int i = 0; i <= bw.nr; i++) {
+    for (int i = 0; i <= bw.nr; i++)
+      {
       double nu = bw.gamma + cp.s + i + p + 1.0;
-      if (nu > 175.0) return false;  // Gamma(nu) would overflow
+      if (nu > 175.0)
+        return false; // Gamma(nu) would overflow
       double lgnu = std::lgamma(nu);
       complex<double> gp = exp(lgnu - nu * logmu);
       complex<double> F1, F2;
-      if (!hypgeo2_cmplx(cp.a, complex<double>(nu, 0.0),
-                         complex<double>(2.0 * cp.s, 0.0), z2, F1))
+      if (!hypgeo2_cmplx(cp.a, complex<double>(nu, 0.0), complex<double>(2.0 * cp.s, 0.0), z2, F1))
         return false;
-      if (!hypgeo2_cmplx(cp.a + 1.0, complex<double>(nu, 0.0),
-                         complex<double>(2.0 * cp.s + 1.0, 0.0), z2, F2))
+      if (!hypgeo2_cmplx(cp.a + 1.0, complex<double>(nu, 0.0), complex<double>(2.0 * cp.s + 1.0, 0.0), z2, F2))
         return false;
       sp += bw.b_coef[i] * gp * ((1.0 + c_f0) * F1 + c_g0 * F2);
       sm += bw.a_coef[i] * gp * (cQ_f * F1 + cQ_g * F2);
-    }
+      }
     Ip[p] = s1p * sp.real();
     Im[p] = s1m * sm.real();
     have[p] = 1;
@@ -1034,47 +1066,54 @@ static bool dirac_rr_bf_retarded_taylor(double E_el_eV, double z, int kappa_c,
 
   Rp.assign(Lmax + 1, 0.0);
   Rm.assign(Lmax + 1, 0.0);
-  for (int L = 0; L <= Lmax; L++) {
+  for (int L = 0; L <= Lmax; L++)
+    {
     double rp = 0.0, rm = 0.0;
-    double ckp = 0.0, cmk = 0.0;  // Kahan compensations
+    double ckp = 0.0, cmk = 0.0; // Kahan compensations
     double absp = 0.0, absm = 0.0;
     int streak_p = 0, streak_m = 0;
     bool done = false;
-    for (int t = 0; t <= tmax && !done; t++) {
+    for (int t = 0; t <= tmax && !done; t++)
+      {
       int p = L + 2 * t;
       // log |a_t|, a_t = (-1)^t kp^p / (2^t t! (2L+2t+1)!!)
-      double loga = (double)p * logkp - (double)t * log(2.0) - lfact[t] -
-                    ldfact[L + t];
-      if (loga > 690.0) return false;
+      double loga = (double)p * logkp - (double)t * log(2.0) - lfact[t] - ldfact[L + t];
+      if (loga > 690.0)
+        return false;
       double a = (t % 2) ? -exp(loga) : exp(loga);
-      if (!power_int(p)) return false;
+      if (!power_int(p))
+        return false;
       double termp = a * Ip[p], termm = a * Im[p];
       absp += fabs(termp);
       absm += fabs(termm);
-      {
+        {
         double y = termp - ckp;
         double tt = rp + y;
         ckp = (tt - rp) - y;
         rp = tt;
-      }
-      {
+        }
+        {
         double y = termm - cmk;
         double tt = rm + y;
         cmk = (tt - rm) - y;
         rm = tt;
-      }
+        }
       streak_p = (fabs(termp) < 1e-14 * absp) ? streak_p + 1 : 0;
       streak_m = (fabs(termm) < 1e-14 * absm) ? streak_m + 1 : 0;
-      if (streak_p >= 2 && streak_m >= 2) done = true;
-    }
-    if (!done) return false;  // t-series did not converge
-    if (absp > 1e12 * fabs(rp) + 1e-300) return false;
-    if (absm > 1e12 * fabs(rm) + 1e-300) return false;
+      if (streak_p >= 2 && streak_m >= 2)
+        done = true;
+      }
+    if (!done)
+      return false; // t-series did not converge
+    if (absp > 1e12 * fabs(rp) + 1e-300)
+      return false;
+    if (absm > 1e12 * fabs(rm) + 1e-300)
+      return false;
     Rp[L] = rp;
     Rm[L] = rm;
-  }
+    }
   return true;
-}
+  }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -1102,11 +1141,9 @@ static bool dirac_rr_bf_retarded_taylor(double E_el_eV, double z, int kappa_c,
  * FLINT still carry that bias (they have no exact 1F1 engine); it is
  * documented in sec:ichiharavalidation of DiracTransitionRates.tex.
  */
-static void dirac_rr_bf_retarded_numeric(double E_el_eV, double z,
-                                         int kappa_c,
-                                         const BoundWaveParams &bw, double kp,
-                                         int Lmax, vector<double> &Rp,
-                                         vector<double> &Rm) {
+static void dirac_rr_bf_retarded_numeric(double E_el_eV, double z, int kappa_c, const BoundWaveParams &bw, double kp,
+                                         int Lmax, vector<double> &Rp, vector<double> &Rm)
+  {
   using hydroconst::alpha;
   using hydroconst::pi;
   double c = 1.0 / alpha;
@@ -1121,10 +1158,12 @@ static void dirac_rr_bf_retarded_numeric(double E_el_eV, double z,
   Rp.assign(Lmax + 1, 0.0);
   Rm.assign(Lmax + 1, 0.0);
   vector<double> jL(Lmax + 1);
-  for (int ig = 0; ig < N; ig++) {
+  for (int ig = 0; ig < N; ig++)
+    {
     double r = h * ig;
     double Pc = 0.0, Qc = 0.0, Pb = 0.0, Qb = 0.0;
-    if (ig > 0) {
+    if (ig > 0)
+      {
 #ifdef HYDROCAL_HAVE_ACB_HYPGEOM
       // Exact 1F1 continuum: the ODE envelope-matched normalisation of
       // dirac_continuum_PQ is under-converged at large Sommerfeld parameter
@@ -1137,21 +1176,24 @@ static void dirac_rr_bf_retarded_numeric(double E_el_eV, double z,
       double rpow = pow(bw.two_lam * r, bw.gamma);
       double expfac = exp(-bw.lam * r);
       double Fsum = 0.0, Gsum = 0.0;
-      for (int i = 0; i <= bw.nr; i++) {
+      for (int i = 0; i <= bw.nr; i++)
+        {
         Fsum += bw.a_coef[i] * pow(r, i);
         Gsum += bw.b_coef[i] * pow(r, i);
-      }
+        }
       Pb = bw.C * sqrt(1.0 + bw.eps) * rpow * expfac * Fsum;
       Qb = bw.C * sqrt(1.0 - bw.eps) * rpow * expfac * Gsum;
-    }
-    for (int L = 0; L <= Lmax; L++) jL[L] = sbesj(L, kp * r);
+      }
+    for (int L = 0; L <= Lmax; L++)
+      jL[L] = sbesj(L, kp * r);
     double w = (ig == 0 || ig == N - 1) ? 0.5 * h : h;
-    for (int L = 0; L <= Lmax; L++) {
+    for (int L = 0; L <= Lmax; L++)
+      {
       Rp[L] += w * Pc * Qb * jL[L];
       Rm[L] += w * Qc * Pb * jL[L];
+      }
     }
   }
-}
 
 ////////////////////////////////////////////////////////////////////////////
 /**
@@ -1164,14 +1206,15 @@ static void dirac_rr_bf_retarded_numeric(double E_el_eV, double z,
  * - My =    [(A0B3) - (A1B2) - (A2B1) + (A3B0)]
  * with (large a x small b: +i) and (small a x large b: -i).
  */
- static double retarded_channel_tot(double E_el_eV, double z, int kappa,
-                                   int kappa_c, const BoundWaveParams &bw,
-                                   double kp, bool numeric, bool &ok) {
+static double retarded_channel_tot(double E_el_eV, double z, int kappa, int kappa_c, const BoundWaveParams &bw,
+                                   double kp, bool numeric, bool &ok)
+  {
   int lc, lb;
   double jc, jb;
   lj_from_kappa(kappa_c, lc, jc);
   lj_from_kappa(kappa, lb, jb);
-  auto l_of = [](int kp_in) {
+  auto l_of = [](int kp_in)
+  {
     int l;
     double j;
     lj_from_kappa(kp_in, l, j);
@@ -1180,25 +1223,33 @@ static void dirac_rr_bf_retarded_numeric(double E_el_eV, double z,
   int Lmax = max(l_of(kappa_c) + l_of(-kappa), l_of(-kappa_c) + lb);
 
   vector<double> Rp, Rm;
-  if (numeric) {
+  if (numeric)
+    {
     dirac_rr_bf_retarded_numeric(E_el_eV, z, kappa_c, bw, kp, Lmax, Rp, Rm);
-  } else {
+    }
+  else
+    {
     // The branch form is well-conditioned for kp of order unity and above but
     // cancels to garbage below (kp < ~0.5); the Taylor form is well-condi-
     // tioned exactly there.  Below the threshold evaluate the whole channel
     // in the Taylor series; otherwise take the closed form and patch only
     // the multipoles the branch form flags as unreliable.
-    if (kp < 0.5) {
-      if (!dirac_rr_bf_retarded_taylor(E_el_eV, z, kappa_c, bw, kp, Lmax, Rp, Rm)) {
+    if (kp < 0.5)
+      {
+      if (!dirac_rr_bf_retarded_taylor(E_el_eV, z, kappa_c, bw, kp, Lmax, Rp, Rm))
+        {
         ok = false;
         return 0.0;
+        }
       }
-    } else {
+    else
+      {
       vector<char> unreliable;
-      if (!dirac_rr_bf_retarded(E_el_eV, z, kappa_c, bw, kp, Lmax, Rp, Rm, unreliable)) {
+      if (!dirac_rr_bf_retarded(E_el_eV, z, kappa_c, bw, kp, Lmax, Rp, Rm, unreliable))
+        {
         ok = false;
         return 0.0;
-      }
+        }
       // Multipoles the branch form flagged (NaN, cancellation depth beyond
       // ~1e12, or spurious moderate-cancellation values beyond the turning
       // point) are recomputed on the grid.  The direct quadrature has no
@@ -1208,45 +1259,53 @@ static void dirac_rr_bf_retarded_numeric(double E_el_eV, double z,
       // fallback is used freely whenever the closed form is not trustworthy.
       bool need_numeric = false;
       for (size_t L = 0; L < unreliable.size(); L++)
-        if (unreliable[L]) need_numeric = true;
-      if (need_numeric) {
+        if (unreliable[L])
+          need_numeric = true;
+      if (need_numeric)
+        {
         dirac_rr_bf_retarded_numeric(E_el_eV, z, kappa_c, bw, kp, Lmax, Rp, Rm);
+        }
       }
     }
-  }
 
   double tot = 0.0;
   int ma_min = -(int)(2.0 * jc), ma_max = (int)(2.0 * jc);
   int mb_min = -(int)(2.0 * jb), mb_max = (int)(2.0 * jb);
-  for (int ms2a = ma_min; ms2a <= ma_max; ms2a += 2) {
+  for (int ms2a = ma_min; ms2a <= ma_max; ms2a += 2)
+    {
     AngComp A0, A1, A2, A3;
     spinor_harm(kappa_c, ms2a, A0, A1);
     spinor_harm(-kappa_c, ms2a, A2, A3);
-    for (int ms2b = mb_min; ms2b <= mb_max; ms2b += 2) {
+    for (int ms2b = mb_min; ms2b <= mb_max; ms2b += 2)
+      {
       AngComp B0, B1, B2, B3;
       spinor_harm(kappa, ms2b, B0, B1);
       spinor_harm(-kappa, ms2b, B2, B3);
       complex<double> S0(0.0, 0.0), S1(0.0, 0.0), S2(0.0, 0.0), S3(0.0, 0.0);
-      {
-        vector<complex<double> > ac = ang_int(A0.l, A0.m, B3.l, B3.m);
+        {
+        vector<complex<double>> ac = ang_int(A0.l, A0.m, B3.l, B3.m);
         for (size_t L = 0; L < ac.size(); L++)
-          if (ac[L] != complex<double>(0.0, 0.0)) S0 += ac[L] * Rp[L];
-      }
-      {
-        vector<complex<double> > ac = ang_int(A1.l, A1.m, B2.l, B2.m);
+          if (ac[L] != complex<double>(0.0, 0.0))
+            S0 += ac[L] * Rp[L];
+        }
+        {
+        vector<complex<double>> ac = ang_int(A1.l, A1.m, B2.l, B2.m);
         for (size_t L = 0; L < ac.size(); L++)
-          if (ac[L] != complex<double>(0.0, 0.0)) S1 += ac[L] * Rp[L];
-      }
-      {
-        vector<complex<double> > ac = ang_int(A2.l, A2.m, B1.l, B1.m);
+          if (ac[L] != complex<double>(0.0, 0.0))
+            S1 += ac[L] * Rp[L];
+        }
+        {
+        vector<complex<double>> ac = ang_int(A2.l, A2.m, B1.l, B1.m);
         for (size_t L = 0; L < ac.size(); L++)
-          if (ac[L] != complex<double>(0.0, 0.0)) S2 += ac[L] * Rm[L];
-      }
-      {
-        vector<complex<double> > ac = ang_int(A3.l, A3.m, B0.l, B0.m);
+          if (ac[L] != complex<double>(0.0, 0.0))
+            S2 += ac[L] * Rm[L];
+        }
+        {
+        vector<complex<double>> ac = ang_int(A3.l, A3.m, B0.l, B0.m);
         for (size_t L = 0; L < ac.size(); L++)
-          if (ac[L] != complex<double>(0.0, 0.0)) S3 += ac[L] * Rm[L];
-      }
+          if (ac[L] != complex<double>(0.0, 0.0))
+            S3 += ac[L] * Rm[L];
+        }
       complex<double> c03 = A0.coeff * B3.coeff * S0;
       complex<double> c12 = A1.coeff * B2.coeff * S1;
       complex<double> c21 = A2.coeff * B1.coeff * S2;
@@ -1254,11 +1313,11 @@ static void dirac_rr_bf_retarded_numeric(double E_el_eV, double z,
       complex<double> Mx = complex<double>(0.0, 1.0) * (c03 + c12 - c21 - c30);
       complex<double> My = c03 - c12 - c21 + c30;
       tot += norm(Mx) + norm(My);
+      }
     }
-  }
   ok = true;
   return tot;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////
 /**
@@ -1269,7 +1328,7 @@ static void dirac_rr_bf_retarded_numeric(double E_el_eV, double z,
  * and (unlike the E1 dipole cross seection) both parities, and is the
  * physically complete description; it matches the "exact relativistic" tables
  * of Ichihara & Eichler (which include all multipole orders and finite nuclear
- * size) to the level of the point-nucleus idealisation.  
+ * size) to the level of the point-nucleus idealisation.
  *
  * The closed-form retarded radial integrals require the exact 2F1 engine from
  * FLINT; without it (HYDROCAL_HAVE_ACB_HYPGEOM undefined) every channel is
@@ -1306,24 +1365,27 @@ static void dirac_rr_bf_retarded_numeric(double E_el_eV, double z,
  * @return  0.0 for a non-existent state, non-positive energy, or an
  *          evaluation that could not be completed
  */
-double dirac_rr_xsec_retarded(double E_el_eV, double z, int n, int kappa, double rel_tol, int dj_max,  int &dj_conv)
-{
-  using hydroconst::alpha;
+double dirac_rr_xsec_retarded(double E_el_eV, double z, int n, int kappa, double rel_tol, int dj_max, int &dj_conv)
+  {
   using hydroconst::a0_cm;
-  using hydroconst::Ryd_eV;
+  using hydroconst::alpha;
   using hydroconst::pi;
+  using hydroconst::Ryd_eV;
 
-  if (E_el_eV <= 0.0) return 0.0;
+  if (E_el_eV <= 0.0)
+    return 0.0;
   // Reject non-existent bound states (l >= n)
-  if (!valid_kappa(n, kappa)) return 0.0;
-  int lb; double jb; // bound state angular momenta
-  lj_from_kappa(kappa, lb, jb); 
+  if (!valid_kappa(n, kappa))
+    return 0.0;
+  int lb;
+  double jb; // bound state angular momenta
+  lj_from_kappa(kappa, lb, jb);
 
-  double E_el = E_el_eV / (2.0 * Ryd_eV); // Hartree
+  double E_el = E_el_eV / (2.0 * Ryd_eV);            // Hartree
   double E_bind = dirac_binding_energy(z, n, kappa); // eV, negative
   double omega_eV = E_el_eV + fabs(E_bind);
   double omega = omega_eV / (2.0 * Ryd_eV); // Hartree
-  double kp = omega * alpha;  // photon wavenumber in a.u. (omega Hartree)
+  double kp = omega * alpha;                // photon wavenumber in a.u. (omega Hartree)
   double k_el = sqrt(E_el * (E_el + 2.0 / (alpha * alpha))) * alpha;
 
   // Bound-state wavefunction parameters
@@ -1337,72 +1399,87 @@ double dirac_rr_xsec_retarded(double E_el_eV, double z, int n, int kappa, double
   // false or an untrustworthy value in exactly the deep-cancellation regime
   // the radial integrals live in -- so the quadrature, which needs no
   // hypergeometric engine, becomes the default instead of an error return.
-  static const bool numeric = [] {
+  static const bool numeric = []
+  {
     const char *env = getenv("HYDROCAL_DIRAC_RETARDED_NUMERIC");
-    if (env != nullptr && *env != '\0' && strcmp(env, "0") != 0) return true;
+    if (env != nullptr && *env != '\0' && strcmp(env, "0") != 0)
+      return true;
 #ifndef HYDROCAL_HAVE_ACB_HYPGEOM
-    return true;  // no exact 2F1 engine: grid quadrature for every channel
+    return true; // no exact 2F1 engine: grid quadrature for every channel
 #else
     return false;
 #endif
   }();
-  static const bool dbg = [] {
+  static const bool dbg = []
+  {
     const char *env = getenv("HYDROCAL_DIRAC_DEBUG");
     return env != nullptr && *env != '\0' && strcmp(env, "0") != 0;
   }();
 
-  //const double rel_tol = 1e-4;
-  //const int dj_max = 99;
-  // Per-shell channel sums are independent, so the expensive part (the
-  // closed-form 2F1 evaluations, one per channel) is parallelised over dj.
-  // The shells are then accumulated in ascending order, preserving the
-  // sequential convergence semantics.
+  // const double rel_tol = 1e-4;
+  // const int dj_max = 99;
+  //  Per-shell channel sums are independent, so the expensive part (the
+  //  closed-form 2F1 evaluations, one per channel) is parallelised over dj.
+  //  The shells are then accumulated in ascending order, preserving the
+  //  sequential convergence semantics.
   vector<double> shell_arr(dj_max + 1, 0.0);
   vector<int> any_arr(dj_max + 1, 0);
 #pragma omp parallel for schedule(dynamic, 4)
-  for (int dj = 0; dj <= dj_max; dj++) {
+  for (int dj = 0; dj <= dj_max; dj++)
+    {
     double shell = 0.0;
     int any = 0;
-    for (int sg = -1; sg <= 1; sg += 2) {
-      if (dj == 0 && sg < 0) continue;  // jc = jb counted once at dj = 0
+    for (int sg = -1; sg <= 1; sg += 2)
+      {
+      if (dj == 0 && sg < 0)
+        continue; // jc = jb counted once at dj = 0
       double jc = jb + sg * dj;
-      if (jc < 0.5) continue;
-      int jh = (int)(2.0 * (jc + 0.5) + 0.5);  // 2*jc+1 (exact integer)
-      int kapc = jh / 2;                        // jc + 1/2
-      for (int ks = -1; ks <= 1; ks += 2) {
+      if (jc < 0.5)
+        continue;
+      int jh = (int)(2.0 * (jc + 0.5) + 0.5); // 2*jc+1 (exact integer)
+      int kapc = jh / 2;                      // jc + 1/2
+      for (int ks = -1; ks <= 1; ks += 2)
+        {
         int kappa_c = ks * kapc;
-        if (kappa_c == 0) continue;
+        if (kappa_c == 0)
+          continue;
         double gamma_c = sqrt(kappa_c * kappa_c - za * za);
-        if (gamma_c <= 0.0) continue;
+        if (gamma_c <= 0.0)
+          continue;
         bool ok = false;
         double ch = retarded_channel_tot(E_el_eV, z, kappa, kappa_c, bw, kp, numeric, ok);
         if (dbg)
-          fprintf(stderr, "  dj=%d jc=%.2f kc=%d ch=%.6e ok=%d\n", dj, jc,
-                  kappa_c, ch, (int)ok);
-        if (ok) {
+          fprintf(stderr, "  dj=%d jc=%.2f kc=%d ch=%.6e ok=%d\n", dj, jc, kappa_c, ch, (int)ok);
+        if (ok)
+          {
           any = 1;
           shell += ch;
+          }
         }
       }
-    }
     shell_arr[dj] = shell;
     any_arr[dj] = any;
-    if (dbg) fprintf(stderr, "dj=%d shell=%.6e\n", dj, shell);
-  }
+    if (dbg)
+      fprintf(stderr, "dj=%d shell=%.6e\n", dj, shell);
+    }
   double tot = 0.0;
   bool any_ok = false;
   bool converged = false;
   dj_conv = 0;
-  for (int dj = 0; dj <= dj_max; dj++) {
-    if (any_arr[dj]) any_ok = true;
+  for (int dj = 0; dj <= dj_max; dj++)
+    {
+    if (any_arr[dj])
+      any_ok = true;
     tot += shell_arr[dj];
-    if (any_ok && dj > 0 && shell_arr[dj] < rel_tol * tot) {
+    if (any_ok && dj > 0 && shell_arr[dj] < rel_tol * tot)
+      {
       converged = true;
       dj_conv = dj;
       break;
+      }
     }
-  }
-  if (!any_ok || tot < 1e-300) return 0.0;
+  if (!any_ok || tot < 1e-300)
+    return 0.0;
   if (!converged)
     fprintf(stderr,
             "WARNING: retarded RR channel series not converged at E=%.4g eV "
@@ -1412,14 +1489,14 @@ double dirac_rr_xsec_retarded(double E_el_eV, double z, int n, int kappa, double
   double sigma_au = 2.0 * pi * pi / (alpha * omega) * tot / (2.0 * jb + 1.0);
   sigma_au *= alpha * alpha * omega * omega / (2.0 * k_el * k_el);
   return sigma_au * a0_cm * a0_cm;
-}
+  }
 
 //////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 /**
  * @brief relativistic hydrogenic RR cross section (dipole approximation)
  *
- * This is a long-wavelength (dipole, E1-only) cross section. 
+ * This is a long-wavelength (dipole, E1-only) cross section.
  * Uses the Milne (detailed-balance relation:
  *   sigma_RR = pi^2 alpha^3 a0^2 x (2j+1) x (omega/k)^2 x (df/dE)
  * where df/dE is the bound-free oscillator strength per unit energy
@@ -1446,14 +1523,17 @@ double dirac_rr_xsec_retarded(double E_el_eV, double z, int n, int kappa, double
  * @return sigma_RR in cm^2, 0 for a non-existent state or non-positive
  *         energy
  */
-double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa) {
-  using hydroconst::alpha;
+double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa)
+  {
   using hydroconst::a0_cm;
+  using hydroconst::alpha;
   using hydroconst::Ryd_eV;
 
-  if (E_el_eV <= 0.0) return 0.0;
+  if (E_el_eV <= 0.0)
+    return 0.0;
   // Reject non-existent bound states (l >= n)
-  if (!valid_kappa(n, kappa)) return 0.0;
+  if (!valid_kappa(n, kappa))
+    return 0.0;
   double E_el = E_el_eV / (2.0 * Ryd_eV); // Hartree
 
   // Continuum-wavefunction selection (hybrid by default).
@@ -1479,16 +1559,18 @@ double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa) {
   // cross-check; slower per grid point, and the exact 1F1 engine is used
   // only when built with FLINT).
   static const double closed_eta_thr = 350.0;
-  static const int closed_mode = [] {
+  static const int closed_mode = []
+  {
     const char *env = getenv("HYDROCAL_DIRAC_CLOSED");
-    if (env == nullptr || *env == '\0') return -1;  // hybrid
-    if (strcmp(env, "0") == 0) return 0;            // force ODE
-    return 1;                                       // force closed
+    if (env == nullptr || *env == '\0')
+      return -1; // hybrid
+    if (strcmp(env, "0") == 0)
+      return 0; // force ODE
+    return 1;   // force closed
   }();
   double k_sel = sqrt(E_el * (E_el + 2.0 / (alpha * alpha))) * alpha;
   double eta = z * (1.0 + E_el * alpha * alpha) / k_sel;
-  bool use_closed_form = (closed_mode == 1) ||
-                         (closed_mode == -1 && eta > closed_eta_thr);
+  bool use_closed_form = (closed_mode == 1) || (closed_mode == -1 && eta > closed_eta_thr);
 
   int l;
   double j;
@@ -1516,15 +1598,17 @@ double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa) {
   // builds without FLINT and as a cross-check.
   // HYDROCAL_DIRAC_GORDON=0 forces the legacy path; =1 forces the analytic
   // path even without FLINT (portable 2F1, best effort).
-  static const int gordon_mode = [] {
+  static const int gordon_mode = []
+  {
     const char *env = getenv("HYDROCAL_DIRAC_GORDON");
-    if (env == nullptr || *env == '\0') {
+    if (env == nullptr || *env == '\0')
+      {
 #ifdef HYDROCAL_HAVE_ACB_HYPGEOM
-      return 1;  // analytic by default when FLINT is available
+      return 1; // analytic by default when FLINT is available
 #else
-      return 0;  // legacy by default otherwise
+      return 0; // legacy by default otherwise
 #endif
-    }
+      }
     return (strcmp(env, "0") == 0) ? 0 : 1;
   }();
 
@@ -1533,24 +1617,32 @@ double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa) {
   double total_me_sq = 0.0;
   int kappa_candidates[] = {kappa + 1, kappa - 1, -kappa};
 
-  for (int ik = 0; ik < 3; ik++) {
+  for (int ik = 0; ik < 3; ik++)
+    {
     int kappa_c = kappa_candidates[ik];
     // Check validity
-    int lc; double jc;
+    int lc;
+    double jc;
     lj_from_kappa(kappa_c, lc, jc);
     // Parity selection: l + lc + 1 must be even
-    if ((l + lc + 1) % 2 != 0) continue;
+    if ((l + lc + 1) % 2 != 0)
+      continue;
     // Finite angular momentum: |jc - j| <= 1, j > 0
-    if (fabs(jc - j) > 1.01) continue;
-    if (j < 0.01 && jc < 0.01) continue;
+    if (fabs(jc - j) > 1.01)
+      continue;
+    if (j < 0.01 && jc < 0.01)
+      continue;
 
-    if (kappa_c == 0) continue;
+    if (kappa_c == 0)
+      continue;
     double gamma_c = sqrt(kappa_c * kappa_c - za * za);
-    if (gamma_c <= 0.0) continue;
+    if (gamma_c <= 0.0)
+      continue;
 
     // 3j symbol for the angular factor
     double tj = ThreeJ(jc, 1.0, j, -0.5, 0.0, 0.5);
-    if (fabs(tj) < 1e-15) continue;
+    if (fabs(tj) < 1e-15)
+      continue;
 
     // Bound-free radial integral.  Analytic (relativistic-Gordon) term-sum
     // by default (see the gordon_mode selection above): a finite sum of
@@ -1559,10 +1651,12 @@ double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa) {
     // fallback when the analytic engine is unavailable or did not produce
     // a trustworthy 2F1 (portable engine only).
     double R_bf = 0.0;
-    if (gordon_mode == 1 &&
-        dirac_rr_bf_analytic(E_el_eV, z, kappa_c, bw, R_bf)) {
+    if (gordon_mode == 1 && dirac_rr_bf_analytic(E_el_eV, z, kappa_c, bw, R_bf))
+      {
       // Analytic path: nothing more to do.
-    } else { // +++++++++++++++++++ start of numerical path  ++++++++++++++++++++++++++++++++ 
+      }
+    else
+      { // +++++++++++++++++++ start of numerical path  ++++++++++++++++++++++++++++++++
       // Legacy numerical path: integrate the wavefunctions on a
       // logarithmic grid (trapezoidal rule), substituting the
       // nonrelativistic Gordon element with a runtime-calibrated
@@ -1593,7 +1687,8 @@ double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa) {
       // trapezoidal R_bf suffers catastrophic cancellation.
       double e_scaled = E_el_eV / (z * z * Ryd_eV);
       vector<double> Rbcp(n + 1, 0.0), Rbcm(n + 1, 0.0);
-      if (e_scaled > 0.0) CalcRbc(1.0 / sqrt(e_scaled), n, Rbcp, Rbcm);
+      if (e_scaled > 0.0)
+        CalcRbc(1.0 / sqrt(e_scaled), n, Rbcp, Rbcm);
 
       // Runtime calibration of the conversion factor
       // c = R_bf/((2/z^2)*R_gordon), averaged over all reliable channels
@@ -1605,13 +1700,14 @@ double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa) {
       static double cal_E = -1.0, cal_z = -1.0, cal_c_sum = 0.0;
       static double cal_c_sqsum = 0.0;
       static int cal_c_n = 0;
-      if (cal_E != E_el_eV || cal_z != z) {
+      if (cal_E != E_el_eV || cal_z != z)
+        {
         cal_E = E_el_eV;
         cal_z = z;
         cal_c_sum = 0.0;
         cal_c_sqsum = 0.0;
         cal_c_n = 0;
-      }
+        }
 
       // The Gordon substitution is only trustworthy where the
       // non-relativistic element approximates the Dirac element: small
@@ -1639,15 +1735,15 @@ double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa) {
       double r_min = 1e-6;
       double c_grid = 1.0 / alpha;
       double k_grid = sqrt(E_el * (E_el + 2.0 * c_grid * c_grid)) / c_grid;
-      double period_grid =
-          k_grid > 0.0 ? 2.0 * hydroconst::pi / k_grid : r_max;
+      double period_grid = k_grid > 0.0 ? 2.0 * hydroconst::pi / k_grid : r_max;
       double log_range = log(r_max / r_min);
       int ng = std::max(2000, (int)(32.0 * r_max * log_range / period_grid) + 1);
       ng = std::min(ng, 2000000);
 
       // Precompute bound state on grid
       vector<double> P_b(ng), Q_b(ng), P_c(ng), Q_c(ng), rr(ng);
-      for (int ig = 0; ig < ng; ig++) { 
+      for (int ig = 0; ig < ng; ig++)
+        {
         double t = (double)ig / (ng - 1);
         double r_grid = r_min * exp(t * log(r_max / r_min));
         rr[ig] = r_grid;
@@ -1656,32 +1752,32 @@ double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa) {
         double rpow = pow(bw.two_lam * r_grid, bw.gamma);
         double expfac = exp(-bw.lam * r_grid);
         double Fsum = 0.0, Gsum = 0.0;
-        for (int i = 0; i <= bw.nr; i++) {
+        for (int i = 0; i <= bw.nr; i++)
+          {
           Fsum += bw.a_coef[i] * pow(r_grid, i);
           Gsum += bw.b_coef[i] * pow(r_grid, i);
-        }
+          }
         P_b[ig] = bw.C * sqrt(1.0 + bw.eps) * rpow * expfac * Fsum;
         Q_b[ig] = bw.C * sqrt(1.0 - bw.eps) * rpow * expfac * Gsum;
 
         // Continuum state
         if (use_closed_form)
-          dirac_continuum_PQ_closed(E_el_eV, z, kappa_c, r_grid, P_c[ig],
-                                    Q_c[ig]);
+          dirac_continuum_PQ_closed(E_el_eV, z, kappa_c, r_grid, P_c[ig], Q_c[ig]);
         else
           dirac_continuum_PQ(E_el_eV, z, kappa_c, r_grid, P_c[ig], Q_c[ig]);
-      }  // end (for ig ...)
+        } // end (for ig ...)
 
       // Integrate ∫ r (P_b P_c + Q_b Q_c) dr using trapezoidal rule
       R_bf = 0.0;
-      double S_max = 0.0;  // peak |running partial sum| (cancellation probe)
-      for (int ig = 1; ig < ng; ig++) {
-        double dr = rr[ig] - rr[ig-1];
-        double f_prev = rr[ig-1] * (P_b[ig-1] * P_c[ig-1] +
-                                    Q_b[ig-1] * Q_c[ig-1]);
+      double S_max = 0.0; // peak |running partial sum| (cancellation probe)
+      for (int ig = 1; ig < ng; ig++)
+        {
+        double dr = rr[ig] - rr[ig - 1];
+        double f_prev = rr[ig - 1] * (P_b[ig - 1] * P_c[ig - 1] + Q_b[ig - 1] * Q_c[ig - 1]);
         double f_cur = rr[ig] * (P_b[ig] * P_c[ig] + Q_b[ig] * Q_c[ig]);
         R_bf += 0.5 * dr * (f_prev + f_cur);
         S_max = std::max(S_max, fabs(R_bf));
-      } // end for(ig ...)
+        } // end for(ig ...)
 
       // Reliability test: when the oscillatory bound-continuum overlap
       // cancels almost completely (|R_bf| << peak |partial sum|), the
@@ -1693,20 +1789,26 @@ double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa) {
       // channel uses Rbcp[l].
       bool reliable = (S_max > 0.0) && (fabs(R_bf) > 1e-8 * S_max);
       double g_el = 0.0;
-      if (lc == l + 1) g_el = Rbcm[l + 1];
-      else if (lc == l - 1) g_el = Rbcp[l];
+      if (lc == l + 1)
+        g_el = Rbcm[l + 1];
+      else if (lc == l - 1)
+        g_el = Rbcp[l];
       double R_bf_gordon = (2.0 / (z * z)) * g_el;
-      if (reliable) {
+      if (reliable)
+        {
         // Calibrate the residual factor c from reliable channels of this
         // (E, z) (c drifts with the relativistic kinematics, ~1.0003 at
         // low energy to ~0.978 at 10 keV for Z=1)
-        if (R_bf_gordon != 0.0) {
+        if (R_bf_gordon != 0.0)
+          {
           double c = R_bf / R_bf_gordon;
           cal_c_sum += c;
           cal_c_sqsum += c * c;
           cal_c_n++;
+          }
         }
-      } else if (R_bf_gordon != 0.0) {
+      else if (R_bf_gordon != 0.0)
+        {
         // Substitution guard: apply the Gordon fallback only where it is a
         // legitimate asymptotic approximation -- small (Z*alpha)^2 -- and
         // where the calibrated c is consistent across the reliable channels
@@ -1718,30 +1820,35 @@ double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa) {
         // wrong value.
         double c_cal = 1.0;
         bool scatter_ok = true;
-        if (cal_c_n > 0) {
+        if (cal_c_n > 0)
+          {
           double c_mean = cal_c_sum / cal_c_n;
           c_cal = c_mean;
           double var = cal_c_sqsum / cal_c_n - c_mean * c_mean;
-          if (var < 0.0) var = 0.0;
+          if (var < 0.0)
+            var = 0.0;
           scatter_ok = (c_mean > 0.0) && (sqrt(var) / c_mean < 0.2);
-        }
-        if (gordon_ok && scatter_ok) R_bf = c_cal * R_bf_gordon;
-        else R_bf = 0.0;
-      } // end if(R_bf_gordon!=)
-    } // +++++++++++++++++++ end of numerical path  ++++++++++++++++++++++++++++++++++ 
+          }
+        if (gordon_ok && scatter_ok)
+          R_bf = c_cal * R_bf_gordon;
+        else
+          R_bf = 0.0;
+        } // end if(R_bf_gordon!=)
+      } // +++++++++++++++++++ end of numerical path  ++++++++++++++++++++++++++++++++++
 
     // Reduced matrix element squared:
     // |⟨κ_c||C^(1)||κ⟩|² = (2jc+1)(2j+1) × [3j(jc,1,j;-1/2,0,1/2)]²
     double ang = (2.0 * jc + 1.0) * (2.0 * j + 1.0) * tj * tj;
 
     total_me_sq += ang * R_bf * R_bf;
-  }
+    }
 
   // total_me_sq is a sum of non-negative channel contributions ang*R_bf^2,
   // each of which is either a reliable numeric integral or the exact Gordon
   // fallback, so a very low floor is safe. Higher-l high-energy channels
   // legitimately reach R_bf^2 well below 1e-30 and must not be discarded.
-  if (total_me_sq < 1e-100) return 0.0;
+  if (total_me_sq < 1e-100)
+    return 0.0;
 
   // Bound-free oscillator strength per unit energy (Hartree⁻¹):
   //   df/dE = (2/3) × ω × |⟨κ_f||C^(1)||κ_i⟩|² × R² / (2j_i+1)
@@ -1764,11 +1871,11 @@ double dirac_rr_xsec_dipole(double E_el_eV, double z, int n, int kappa) {
   // nonrelativistic Milne cross section per vacancy.
   double c2 = 1.0 / (alpha * alpha);
   double k2 = E_el * (E_el + 2.0 * c2) / c2;
-  double sigma_au = hydroconst::pi * hydroconst::pi * alpha * alpha * alpha *
-                    a0_cm * a0_cm * omega * omega / k2 * dfdE;
+  double sigma_au = hydroconst::pi * hydroconst::pi * alpha * alpha * alpha * a0_cm * a0_cm * omega * omega / k2 * dfdE;
 
   // Convert from a.u. to cm²: 1 a₀² = a0_cm²
   // The formula above already uses a0_cm, so sigma_au is in cm²
-  if (sigma_au < 0.0) return 0.0;
+  if (sigma_au < 0.0)
+    return 0.0;
   return sigma_au;
-}
+  }

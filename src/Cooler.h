@@ -19,39 +19,48 @@ world
 
 #include "outputheader.h"
 
-class COOLER {
+class COOLER
+  {
 public:
   /**
    * @enum StorageRingIDs
    *
    * @brief identifies the storage ring in use
    */
-  enum StorageRingIDs {
+  enum StorageRingIDs
+    {
     NO_STORAGE_RING,
     CRY_STORAGE_RING, // CRYRING
     CSR_STORAGE_RING,
     ESR_STORAGE_RING,
     CROSSED_BEAMS
-  };
+    };
 
-  static int SelectStorageRing(bool crossed_beams_flag = false) {
+  static int SelectStorageRing(bool crossed_beams_flag = false)
+    {
     std::cout << std::endl << " " << CRY_STORAGE_RING << ") CRYRING";
     std::cout << std::endl << " " << CSR_STORAGE_RING << ") CSR";
     std::cout << std::endl << " " << ESR_STORAGE_RING << ") ESR";
-    if (crossed_beams_flag) {
+    if (crossed_beams_flag)
+      {
       std::cout << std::endl << " " << CROSSED_BEAMS << ") crossed beams";
-    }
+      }
     int id = 0;
-    std::cout << std::endl
-              << " Make a choice ..........................................: ";
+    std::cout << std::endl << " Make a choice ..........................................: ";
     std::cin >> id;
     return id;
-  }
+    }
 
   COOLER(int id, bool short_init_flag = false); // constructur
-  ~COOLER() { storage_ring_id = NO_STORAGE_RING; } // destructor
+  ~COOLER()
+    {
+    storage_ring_id = NO_STORAGE_RING;
+    } // destructor
 
-  bool Initialized() { return storage_ring_id != NO_STORAGE_RING; }
+  bool Initialized()
+    {
+    return storage_ring_id != NO_STORAGE_RING;
+    }
   // appends the cooler parameters to `meta` for inclusion in the standard
   // output file header (see outputheader.h)
   void Print(std::vector<outputheader::line_t> &meta) const;
@@ -59,30 +68,75 @@ public:
 
   void SetCoolingEnergy(double value);
   void SetLaboratoryEnergy(double value);
-  void SetIonChargeMassRatio(double value) { ion_charge_mass_ratio = value; }
-  void SetExpansionFactor(double value) { expansion_factor = value; }
-  void SetNominalOverlapLength(double value) { nominal_overlap_length = value; }
-  double RingCircumference() { return ring_circumference; }
-  double ElectronCurrent() { return electron_current; }
-  double ExpansionFactor() { return expansion_factor; }
-  double NominalOverlapLength() { return nominal_overlap_length; }
-  double MaxOverlapLength() { return max_overlap_length; }
-  double CoolingVoltage() { return cooling_voltage; }
-  double CoolingEnergy() { return cooling_energy; }
-  double CathodeVoltage() { return cathode_voltage; }
-  bool DriftTubeScanFlag() { return drifttube_scan_flag; }
-  double CathodeRadius() { return cathode_radius; }
-  double TubeBeamRatio() {
+  void SetIonChargeMassRatio(double value)
+    {
+    ion_charge_mass_ratio = value;
+    }
+  void SetExpansionFactor(double value)
+    {
+    expansion_factor = value;
+    }
+  void SetNominalOverlapLength(double value)
+    {
+    nominal_overlap_length = value;
+    }
+  double RingCircumference()
+    {
+    return ring_circumference;
+    }
+  double ElectronCurrent()
+    {
+    return electron_current;
+    }
+  double ExpansionFactor()
+    {
+    return expansion_factor;
+    }
+  double NominalOverlapLength()
+    {
+    return nominal_overlap_length;
+    }
+  double MaxOverlapLength()
+    {
+    return max_overlap_length;
+    }
+  double CoolingVoltage()
+    {
+    return cooling_voltage;
+    }
+  double CoolingEnergy()
+    {
+    return cooling_energy;
+    }
+  double CathodeVoltage()
+    {
+    return cathode_voltage;
+    }
+  bool DriftTubeScanFlag()
+    {
+    return drifttube_scan_flag;
+    }
+  double CathodeRadius()
+    {
+    return cathode_radius;
+    }
+  double TubeBeamRatio()
+    {
     return beam_radius > 1E-3 ? drifttube_radius / beam_radius : 0.0;
-  }
+    }
   double CalcDriftTubeVoltage(double zpos);
-  double DriftTubeVoltage() { return electron_lab_voltage - cathode_voltage; }
-  double BeamRadius() { return beam_radius; }
+  double DriftTubeVoltage()
+    {
+    return electron_lab_voltage - cathode_voltage;
+    }
+  double BeamRadius()
+    {
+    return beam_radius;
+    }
   double BeamDensity(double zpos);
   bool BeamAngle(double zpos, double &angle, double &y);
 #pragma omp declare simd
-  bool BeamBeta(double zpos, double &ion_gamma, double &ele_beta_x,
-                double &ele_beta_y, double &ele_beta_z);
+  bool BeamBeta(double zpos, double &ion_gamma, double &ele_beta_x, double &ele_beta_y, double &ele_beta_z);
 
 private:
   void CBinit(bool);
@@ -128,4 +182,4 @@ private:
   bool drifttube_scan_flag;
   bool cryring_old_flag;
 
-}; // end class COOLER
+  }; // end class COOLER

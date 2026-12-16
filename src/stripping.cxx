@@ -32,13 +32,14 @@ using namespace std;
  *
  * @return mean charge state
  */
-double MeanChargeGas(double vp, double Zp, double Zt, double &x) {
+double MeanChargeGas(double vp, double Zp, double Zt, double &x)
+  {
   double vZp = vp * pow(Zp, -0.52);
   x = pow(vZp * pow(Zt, 0.03 - 0.017 * vZp), 1.0 + 0.4 / Zp);
   double x3 = x * x * x;
   double x6 = x3 * x3;
   return Zp * (376.0 * x + x6) / (1428.0 - 1206.0 * sqrt(x) + 690.0 * x + x6);
-}
+  }
 
 ////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -53,14 +54,14 @@ double MeanChargeGas(double vp, double Zp, double Zt, double &x) {
  *
  * @return mean charge state
  */
-double MeanChargeSolid(double vp, double Zp, double Zt, double &x) {
+double MeanChargeSolid(double vp, double Zp, double Zt, double &x)
+  {
   double vZp = vp * pow(Zp, -0.52);
   x = pow(vZp * pow(Zt, -0.019 * vZp) / 1.68, 1.0 + 1.8 / Zp);
   double x2 = x * x;
   double x4 = x2 * x2;
-  return Zp * (12.0 * x + x4) /
-         (0.07 / x + 6.0 + 0.3 * sqrt(x) + 10.37 * x + x4);
-}
+  return Zp * (12.0 * x + x4) / (0.07 / x + 6.0 + 0.3 * sqrt(x) + 10.37 * x + x4);
+  }
 
 ////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -74,13 +75,14 @@ double MeanChargeSolid(double vp, double Zp, double Zt, double &x) {
  *
  * @return mean charge state
  */
-double MeanChargeWidth(double Zp, double Zt, double qmean) {
+double MeanChargeWidth(double Zp, double Zt, double qmean)
+  {
   const double w = 0.7;
   double a = 0.37 * pow(Zp, 0.6);
   double f1 = sqrt((qmean + a) / qmean);
   double f2 = sqrt((Zp - qmean + a) / (Zp - qmean));
   return w / (pow(Zp, -0.27) * pow(Zt, 0.035 - 0.0009 * Zp) * f1 * f2);
-}
+  }
 
 ////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -92,11 +94,12 @@ double MeanChargeWidth(double Zp, double Zt, double qmean) {
  *
  * @return charge state fraction
  */
-double MeanChargeGauss(double q, double qmean, double width) {
+double MeanChargeGauss(double q, double qmean, double width)
+  {
   const double fac = 0.39894228040143; // 1/sqrt(2 pi)
   double arg = (q - qmean) / width;
   return fac / width * exp(-0.5 * arg * arg);
-}
+  }
 
 ////////////////////////////////////////////////////////////////////////////////////
 /**
@@ -105,31 +108,31 @@ double MeanChargeGauss(double q, double qmean, double width) {
  *
  * The user is prompted for input. Results are written to a worksheet.
  */
-void stripping(void) {
-  const double muc2 =
-      hydroconst::muc2_MeV; // [MeV] energy equivalent of atomic mass unit
-  const double clight =
-      1.0 / hydroconst::alpha; // inverse fine structure constant
+void stripping(void)
+  {
+  const double muc2 = hydroconst::muc2_MeV;      // [MeV] energy equivalent of atomic mass unit
+  const double clight = 1.0 / hydroconst::alpha; // inverse fine structure constant
 
   double Ep, Mp, Zp, Zt;
   int striptype;
   char answer;
 
   cout << endl;
-  cout << " Calculation of Gaussian equilibrium charge state distributions"
-       << endl;
-  cout << " after stripping, using semi-empirical formulae of G. Schiwietz"
-       << endl;
+  cout << " Calculation of Gaussian equilibrium charge state distributions" << endl;
+  cout << " after stripping, using semi-empirical formulae of G. Schiwietz" << endl;
   cout << " and J. P. Grande [NIMB 175-177 (2001) 125-131]." << endl;
   cout << endl << " Give type of stripper, foil or gas (f/g): ";
   cin >> answer;
-  if ((answer == 'f') || (answer == 'F')) {
+  if ((answer == 'f') || (answer == 'F'))
+    {
     striptype = 1;
     cout << endl << " Give nuclear charge of foil target .......: ";
-  } else {
+    }
+  else
+    {
     striptype = 0;
     cout << endl << " Give nuclear charge of gas target ........: ";
-  }
+    }
   cin >> Zt;
 
   cout << endl << " Give nuclear charge of projectile ........: ";
@@ -138,7 +141,8 @@ void stripping(void) {
   cout << endl << " Give atomic mass number of projectile ....: ";
   cin >> Mp;
 
-  for (;;) {
+  for (;;)
+    {
     cout << endl << " Give projectile energy in MeV (0 quits) ..: ";
     cin >> Ep;
     if (Ep < 0.1)
@@ -148,23 +152,28 @@ void stripping(void) {
     double vp = clight * sqrt(1.0 - 1.0 / (gamma * gamma));
 
     double qmean, x;
-    if (striptype == 0) {
+    if (striptype == 0)
+      {
       qmean = MeanChargeGas(vp, Zp, Zt, x);
-    } else {
+      }
+    else
+      {
       qmean = MeanChargeSolid(vp, Zp, Zt, x);
-    }
+      }
     double width = MeanChargeWidth(Zp, Zt, qmean);
 
     cout << endl << " mean charge state : " << qmean;
     cout << endl << " distribution width: " << width << endl;
     double thres = 0.1;
-    for (int q = 0; q <= Zp + 0.1; q++) {
+    for (int q = 0; q <= Zp + 0.1; q++)
+      {
       double frac = 100.0 * MeanChargeGauss(q, qmean, width);
       frac = 0.1 * floor(10 * frac + 0.5);
-      if (frac > thres) {
+      if (frac > thres)
+        {
         cout << " fq(" << setw(2) << q << ") = ";
         cout << setw(5) << setprecision(1) << fixed << frac << " %" << endl;
+        }
       }
-    }
-  } // end for
-}
+    } // end for
+  }

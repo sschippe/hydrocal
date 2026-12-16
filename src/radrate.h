@@ -16,13 +16,13 @@
 
 #include <vector>
 
-class RADRATE {
+class RADRATE
+  {
   /**
    * dynamical arrays with size depending on nmax for storage of calculated
    * quantities
    */
-  std::vector<double> transrate_array, branch_array, lifetime_array,
-      pdecay_array;
+  std::vector<double> transrate_array, branch_array, lifetime_array, pdecay_array;
   int maxn;
 
 public:
@@ -66,4 +66,4 @@ public:
    * destructor, clears internal storage
    */
   void print() const;
-};
+  };

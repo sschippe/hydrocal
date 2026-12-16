@@ -11,8 +11,7 @@
 
 #pragma once
 
-typedef void (*BOUNDARIES)(double, double, double, int, int *, int *, double *,
-                           double);
+typedef void (*BOUNDARIES)(double, double, double, int, int *, int *, double *, double);
 //  Procedure defining starting values for the Numerov quadrature
 //  which proceeds from both ends of the integration interval up
 //  to a matching point where the difference between the derivatives is
@@ -30,9 +29,8 @@ typedef void (*BOUNDARIES)(double, double, double, int, int *, int *, double *,
 
 ////////////////////////////////////////////////////////////////////////////
 
-double Eigenvalue(double xlo, double xhi, double dx, int npts, int nodes,
-                  double *V, double *Psi, BOUNDARIES b, double EVlo,
-                  double EVhi);
+double Eigenvalue(double xlo, double xhi, double dx, int npts, int nodes, double *V, double *Psi, BOUNDARIES b,
+                  double EVlo, double EVhi);
 // returns the Eigenvalue
 // Solves the DEQ over the interval [xlo,xhi] where the potential V has to
 // be defined at npts equidistant points. dx is the distance between two
@@ -45,23 +43,21 @@ double Eigenvalue(double xlo, double xhi, double dx, int npts, int nodes,
 
 ////////////////////////////////////////////////////////////////////////////
 
-double Eigenvalue(double xlo, double xhi, double dx, int npts, int nodes,
-                  double *V, double *Psi, BOUNDARIES b);
+double Eigenvalue(double xlo, double xhi, double dx, int npts, int nodes, double *V, double *Psi, BOUNDARIES b);
 // same as above with automatic trial values EVlo and EVhi
 
 ////////////////////////////////////////////////////////////////////////////
 
-double CalcPsi(double xlo, double xhi, double dx, int npts, double *V,
-               double *Psi, double *DPSI, double EV, BOUNDARIES b);
+double CalcPsi(double xlo, double xhi, double dx, int npts, double *V, double *Psi, double *DPSI, double EV,
+               BOUNDARIES b);
 
 // returns the maximum amplitude and the solution
 // Psi(x) and its derivative DPsi(x) for xlo<=x<=xhi
 
 ////////////////////////////////////////////////////////////////////////////
 
-void WritePsi(double xlo, double xhi, double dx, int npts, double *V,
-              double *Psi, double EV, BOUNDARIES b, const char *filename,
-              double dxout);
+void WritePsi(double xlo, double xhi, double dx, int npts, double *V, double *Psi, double EV, BOUNDARIES b,
+              const char *filename, double dxout);
 // Writes out three colums containing the coordinate x the wavefunction
 // Psi(x) and the potential V(x) for all npts grid points in the interval
 // [xlo,xhi]. Supply the correct eigenvalue EV, a filename and the distance

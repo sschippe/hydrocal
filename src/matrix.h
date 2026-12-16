@@ -14,7 +14,8 @@
 
 #include <vector>
 
-template <typename T> class matrix {
+template<typename T> class matrix
+  {
 
 public:
   matrix(unsigned _rows, unsigned _cols, const T &_initial);
@@ -55,6 +56,6 @@ private:
   std::vector<std::vector<T>> mat;
   unsigned rows;
   unsigned cols;
-};
+  };
 
 #include "matrix.cxx"
