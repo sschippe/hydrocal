@@ -12,7 +12,7 @@
   "operatingSystem": "Linux, Windows",
   "programmingLanguage": "C++",
   "dateCreated": "2026-10-02",
-  "dateModified": "2026-12-15",
+  "dateModified": "2026-12-16",
   "releaseNotes": {
     "@id": "https://github.com/sschippe/hydrocal/blob/main/CHANGELOG.md"
   },

@@ -204,16 +204,16 @@ If you use hydrocal in your research, please cite the software itself:
   author       = {Schippers, Stefan},
   title        = {{hydrocal}: hydrogenic atomic structure calculations
                   and radiative transition rates},
-  version      = {1.0.4},
+  version      = {1.0.5},
   year         = {2026},
-  month        = nov,
+  month        = dec,
   publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.24189550},
-  url          = {https://doi.org/10.5281/zenodo.24189550},
+  doi          = {10.5281/zenodo.25281012},
+  url          = {https://doi.org/10.5281/zenodo.25281012},
   license      = {MIT},
   repository   = {github.com/sschippe/hydrocal},
   orcid        = {0000-0002-6166-7138},
-  note         = {Revision 2139; release \url{https://github.com/sschippe/hydrocal/releases/tag/v1.0.4}}
+  note         = {Revision 2166; release \url{https://github.com/sschippe/hydrocal/releases/tag/v1.0.5}}
 }
 ```
 
