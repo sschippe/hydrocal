@@ -79,6 +79,19 @@ make -C build doc-html
 
 The documentation can be accessed at `~/hydrocal/doc/html/index.html`. 
 
+### Docker
+
+A container image (CLI + GUI, test suite run as part of the image
+build) is published to the GitHub Container Registry on every push and
+release:
+
+```bash
+# one-time: any fine-grained PAT with public-package read access suffices
+echo "$GHCR_TOKEN" | docker login -u "$GH_USER" --password-stdin ghcr.io
+docker pull ghcr.io/sschippe/hydrocal:v1.0.5
+docker run --rm -i ghcr.io/sschippe/hydrocal:v1.0.5 < input.hcin
+```
+
 ### Windows (cross-compiling from Linux)
 
 Install mingw-w64 (`apt install g++-mingw-w64-x86-64`), then:

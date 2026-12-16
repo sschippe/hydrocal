@@ -1,0 +1,14 @@
+# build artefacts and local scratch
+build
+build-*
+test
+*.log
+*.result
+.claude
+
+# generated documentation
+doc/html
+doc/latex
+
+# the git history is kept on purpose: the build uses `git describe`
+# for the git id embedded in the binaries (buildinfo.h).

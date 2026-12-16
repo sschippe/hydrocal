@@ -5,6 +5,21 @@ tagged (`vX.Y.Z`) and archived on Zenodo through the Zenodo GitHub
 integration (the "revision" values are the `REVISION` counter at the tag,
 see [README](README.md#version-numbering)).
 
+## [Unreleased]
+
+### Added
+- CI: code-format check (clang-format 19 over the whole tree), a
+  test-coverage baseline job (lcov, CLI and library), and a container
+  image published to `ghcr.io/sschippe/hydrocal` on every push and
+  release (test suite runs inside the image build).
+- `doc/misc/CoolerDeconvolution.tex`: short LaTeX note on the cooler
+  deconvolution (measurement model, Lampert iteration, direct solve,
+  covariance-based uncertainties).
+
+### Changed
+- The whole source tree is formatted per the repository `.clang-format`
+  (120-column limit).
+
 ## [1.0.5] — 2026-12-15 (revision 2166)
 
 ### Added
