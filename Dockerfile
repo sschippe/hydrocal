@@ -10,17 +10,27 @@ FROM ubuntu:24.04
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Build dependencies: CMake, g++ (OpenMP via libgomp), FLINT, Boost
-# (headers), FLTK + Cairo for the GUI.
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-        build-essential \
-        cmake \
-        g++ \
-        libboost-dev \
-        libflint-dev \
-        libfltk1.3-dev \
-        libcairo2-dev \
-    && rm -rf /var/lib/apt/lists/*
+# (headers), FLTK + Cairo for the GUI. The update+install is retried so a
+# transient apt list/mirror desync (404 on a just-superseded .deb)
+# self-heals by refreshing the list.
+RUN set -ex; \
+    ok=0; \
+    for i in 1 2 3 4 5; do \
+        if apt-get update \
+            && apt-get install -y --no-install-recommends \
+                build-essential \
+                cmake \
+                g++ \
+                libboost-dev \
+                libflint-dev \
+                libfltk1.3-dev \
+                libcairo2-dev; \
+        then ok=1; break; fi; \
+        echo "apt failed (attempt $i), refreshing list and retrying"; \
+        sleep 5; \
+    done; \
+    [ "$ok" = "1" ]; \
+    rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/hydrocal
 COPY . .
