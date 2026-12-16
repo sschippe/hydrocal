@@ -511,7 +511,9 @@ add_test(
   "${CMAKE_CURRENT_SOURCE_DIR}/doc/examples/Pb82RRphotons.hcin"
   "${CMAKE_CURRENT_BINARY_DIR}/Pb82RRphotons.result"
 )
-set_tests_properties(Pb82RRphotons PROPERTIES TIMEOUT 300)
+# hang guard; generous enough for instrumented (coverage) builds, where the
+# 358-peak Voigt sum on a 10501-point grid is several times slower
+set_tests_properties(Pb82RRphotons PROPERTIES TIMEOUT 900)
 add_test(
   NAME Ds3p32DiracRR
   COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/run_test.sh
