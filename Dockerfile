@@ -3,16 +3,21 @@
 #   docker build -t hydrocal .
 #   docker run --rm -i hydrocal < input.hcin
 #
-# Contains the CLI (hydrocal); the GUI (hydrocalGUI, needs an X display)
-# is installed when the base distribution's FLTK packaging allows it
-# (on Ubuntu 24.04 the fluid binary is missing, so the image is
-# CLI-only). The test suite runs as part of the image build, so a
+# Contains the CLI (hydrocal) and the GUI (hydrocalGUI, needs an X
+# display). The test suite runs as part of the image build, so a
 # successful build is a verified build.
-FROM ubuntu:24.04
+#
+# Base choice: Debian stable (trixie). Its package set (FLINT 3.1,
+# FLTK 1.4 + fluid) is the combination the full test suite is verified
+# against. Ubuntu 24.04's FLINT 3.0.1 package does not link (the
+# arb/acb/arf symbols are missing from its libflint), and FLINT is
+# mandatory for the DiracRR cross sections at full precision.
+FROM debian:trixie
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Build dependencies: CMake, g++ (OpenMP via libgomp), FLINT, Boost
-# (headers), FLTK + Cairo for the optional GUI.
+# Build dependencies: CMake, g++ (OpenMP via libgomp), FLINT (exact
+# 1F1/2F1 engines -- mandatory for DiracRR precision), Boost (headers),
+# FLTK + fluid + Cairo for the GUI.
 # The update+install is retried so a transient apt list/mirror desync
 # (404 on a just-superseded .deb) self-heals by refreshing the list.
 RUN set -ex; \
@@ -25,7 +30,8 @@ RUN set -ex; \
                 g++ \
                 libboost-dev \
                 libflint-dev \
-                libfltk1.3-dev \
+                libfltk1.4-dev \
+                fluid \
                 libcairo2-dev; \
         then ok=1; break; fi; \
         echo "apt failed (attempt $i), refreshing list and retrying"; \
