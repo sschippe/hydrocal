@@ -3,6 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    # version tags: runs the full gate on the release commit and lets the
+    # container job publish the version-tagged image (type=ref,event=tag)
+    tags: ["v*"]
   pull_request:
 
 jobs:
