@@ -81,13 +81,14 @@ The documentation can be accessed at `~/hydrocal/doc/html/index.html`.
 
 ### Docker
 
-The [`Dockerfile`](Dockerfile) builds the full-featured binaries on an
-Ubuntu 24.04 base (with all optional dependencies: Boost, FLINT, FLTK +
-Cairo), **runs the 17-case test suite as part of the image build** (so a
-successful `docker build` is a verified build), installs `hydrocal` and
-`hydrocalGUI` into the image, and runs them as an unprivileged user with
-`hydrocal` as the entry point. A container image is published to the
-GitHub Container Registry on every push and release:
+The [`Dockerfile`](Dockerfile) builds the binaries on an Ubuntu 24.04
+base (with all optional dependencies: Boost, FLINT, FLTK + Cairo),
+**runs the 17-case test suite as part of the image build** (so a
+successful `docker build` is a verified build), installs `hydrocal`
+(and `hydrocalGUI`, when the base distribution's FLTK packaging allows
+it — the Ubuntu 24.04 image is CLI-only) into the image, and runs as an
+unprivileged user with `hydrocal` as the entry point. A container image
+is published to the GitHub Container Registry on every push and release:
 
 ```bash
 # one-time: any fine-grained PAT with public-package read access suffices

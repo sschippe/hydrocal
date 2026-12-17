@@ -339,12 +339,25 @@ target_link_libraries(hydrocal PUBLIC hydrocal_lib)
 # ---------------------------------------------------------------------------
 # GUI executable (requires FLTK + Cairo)
 # ---------------------------------------------------------------------------
-find_package(FLTK QUIET)
+# Some distributions (e.g. Ubuntu) ship the FLTK CMake config in the dev
+# package, but the imported "fluid" target references the fluid binary
+# from a separate package; when that binary is missing, find_package(FLTK)
+# fails fatally at generation time. Probe for it first and skip GUI
+# support gracefully when it is not present.
+find_program(FLUID_EXECUTABLE NAMES fluid)
+if(FLUID_EXECUTABLE)
+  find_package(FLTK QUIET)
+endif()
 if(FLTK_FOUND)
   execute_process(COMMAND fltk-config --version OUTPUT_VARIABLE FLTK_VERSION OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
   message(STATUS "FLTK ${FLTK_VERSION} found")
 else()
-  message(STATUS "FLTK not found")
+  if(NOT FLUID_EXECUTABLE)
+    message(STATUS "FLTK GUI support disabled: fluid executable not found "
+                   "(some distributions ship it in a separate package)")
+  else()
+    message(STATUS "FLTK not found")
+  endif()
 endif()
 
 find_package(PkgConfig QUIET)
