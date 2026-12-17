@@ -94,9 +94,12 @@ release:
 ```bash
 # one-time: any fine-grained PAT with public-package read access suffices
 echo "$GHCR_TOKEN" | docker login -u "$GH_USER" --password-stdin ghcr.io
-docker pull ghcr.io/sschippe/hydrocal:v1.0.5
-docker run --rm -i ghcr.io/sschippe/hydrocal:v1.0.5 < input.hcin
+docker pull ghcr.io/sschippe/hydrocal:latest
+docker run --rm -i ghcr.io/sschippe/hydrocal:latest < input.hcin
 ```
+
+Images are tagged `latest` (main) and `sha-<commit>`; release tags get
+their own image tag from the next release (v1.0.6) onwards.
 
 To build the image locally from a checkout: `docker build -t hydrocal .`
 and run it with `docker run --rm -i hydrocal < input.hcin`.
